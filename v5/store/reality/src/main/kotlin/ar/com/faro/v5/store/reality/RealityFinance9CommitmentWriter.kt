@@ -13,22 +13,33 @@ import ar.com.faro.v5.owner.finance.api.FinanceCommitmentId
 import ar.com.faro.v5.owner.finance.api.FinanceCommitmentPayment
 import ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode
 import ar.com.faro.v5.owner.finance.api.FinanceEntrySnapshot
+import ar.com.faro.v5.owner.finance.api.FinanceEntryKind
 import ar.com.faro.v5.owner.finance.api.FinanceScheduleRecurrence
 import java.time.LocalDate
 import java.time.YearMonth
 
 /** Uses the single Reality connection inside the caller's active AtomicApply transaction. */
 internal class RealityFinance9CommitmentWriter(private val connection: SQLiteConnection) {
+    private val v2 by lazy { RealityAlphaFinanceCommitmentSchemaV2.isInstalled(connection) }
+    private val attrs get()=if(v2) ",title,direction" else ",NULL,'EXPENSE'"
+    private fun requireAttributes(title:String?,direction:FinanceEntryKind) {
+        if(!v2) require(title==null && direction==FinanceEntryKind.EXPENSE)
+    }
+    private fun SQLiteStatement.bindAttributes(start:Int,title:String?,direction:FinanceEntryKind) {
+        if(title==null)bindNull(start) else bindText(start,title)
+        bindText(start+1,direction.name)
+    }
+    private fun SQLiteStatement.optionalText(index:Int):String?=if(isNull(index))null else getText(index)
     /** Exact typed image for the authenticated beta profile. Includes retired/cancelled rows. */
     fun betaRows(): BetaCommitmentRows {
         val debts=connection.prepare("SELECT debt_id,title,creditor,currency_code,principal_minor,revision,created_at_ms,updated_at_ms FROM finance_debt ORDER BY debt_id").use { st ->
             buildList { while(st.step()) add(BetaDebtRow(st.getText(0),st.getText(1),st.getText(2),st.getText(3),st.getLong(4),st.getLong(5),st.getLong(6),st.getLong(7))) }.associateBy { it.id }
         }
-        val schedules=connection.prepare("SELECT schedule_id,debt_id,currency_code,installment_minor,start_period,total_count,recurrence,version,active,updated_at_ms FROM finance_schedule ORDER BY schedule_id").use { st ->
-            buildList { while(st.step()) add(BetaScheduleRow(st.getText(0),if(st.isNull(1))null else st.getText(1),st.getText(2),st.getLong(3),st.getText(4),if(st.isNull(5))null else st.getLong(5),st.getText(6),st.getLong(7),st.getLong(8),st.getLong(9))) }.associateBy { it.id }
+        val schedules=connection.prepare("SELECT schedule_id,debt_id,currency_code,installment_minor,start_period,total_count,recurrence,version,active,updated_at_ms$attrs FROM finance_schedule ORDER BY schedule_id").use { st ->
+            buildList { while(st.step()) add(BetaScheduleRow(st.getText(0),if(st.isNull(1))null else st.getText(1),st.getText(2),st.getLong(3),st.getText(4),if(st.isNull(5))null else st.getLong(5),st.getText(6),st.getLong(7),st.getLong(8),st.getLong(9),st.optionalText(10),FinanceEntryKind.valueOf(st.getText(11)))) }.associateBy { it.id }
         }
-        val items=connection.prepare("SELECT plan_item_id,schedule_id,schedule_version,debt_id,period,ordinal,due_local_date,currency_code,expected_minor,state,updated_at_ms FROM finance_plan_item ORDER BY plan_item_id").use { st ->
-            buildList { while(st.step()) add(BetaPlanItemRow(st.getText(0),if(st.isNull(1))null else st.getText(1),if(st.isNull(2))null else st.getLong(2),if(st.isNull(3))null else st.getText(3),st.getText(4),st.getLong(5),st.getText(6),st.getText(7),st.getLong(8),st.getText(9),st.getLong(10))) }.associateBy { it.id }
+        val items=connection.prepare("SELECT plan_item_id,schedule_id,schedule_version,debt_id,period,ordinal,due_local_date,currency_code,expected_minor,state,updated_at_ms$attrs FROM finance_plan_item ORDER BY plan_item_id").use { st ->
+            buildList { while(st.step()) add(BetaPlanItemRow(st.getText(0),if(st.isNull(1))null else st.getText(1),if(st.isNull(2))null else st.getLong(2),if(st.isNull(3))null else st.getText(3),st.getText(4),st.getLong(5),st.getText(6),st.getText(7),st.getLong(8),st.getText(9),st.getLong(10),st.optionalText(11),FinanceEntryKind.valueOf(st.getText(12)))) }.associateBy { it.id }
         }
         val payments=connection.prepare("SELECT plan_item_id,entry_id,amount_minor FROM finance_plan_item_payment ORDER BY plan_item_id,entry_id").use { st ->
             buildList { while(st.step()) add(BetaPaymentRow(st.getText(0),st.getText(1),st.getLong(2))) }
@@ -54,9 +65,9 @@ internal class RealityFinance9CommitmentWriter(private val connection: SQLiteCon
 
     fun recordPayment(payment: FinanceCommitmentPayment, recordExpense: () -> FinanceEntrySnapshot) {
         requireMatchingDebt(payment.debtId, payment.currency)
-        val expected = connection.prepare(
+        val (expected,direction) = connection.prepare(
             """
-            SELECT expected_minor, debt_id FROM finance_plan_item
+            SELECT expected_minor, debt_id, ${if(v2)"direction" else "'EXPENSE'"} FROM finance_plan_item
             WHERE plan_item_id = ? AND currency_code = ? AND state = 'PLANNED'
             """.trimIndent(),
         ).use { statement ->
@@ -65,8 +76,9 @@ internal class RealityFinance9CommitmentWriter(private val connection: SQLiteCon
             check(statement.step()) { "Commitment payment needs a planned item in the declared currency" }
             val debtId = if (statement.isNull(1)) null else statement.getText(1)
             check(debtId == payment.debtId?.value) { "Commitment payment debt changed" }
-            statement.getLong(0)
+            statement.getLong(0) to FinanceEntryKind.valueOf(statement.getText(2))
         }
+        check(payment.expense.kind==direction && (v2 || direction==FinanceEntryKind.EXPENSE))
 
         val paid = connection.prepare(
             """
@@ -80,7 +92,7 @@ internal class RealityFinance9CommitmentWriter(private val connection: SQLiteCon
             var total = 0L
             while (statement.step()) {
                 val amount = statement.getLong(0)
-                check(amount > 0L && !statement.isNull(1) && statement.getText(1) == "EXPENSE" &&
+                check(amount > 0L && !statement.isNull(1) && statement.getText(1) == direction.name &&
                     statement.getLong(2) == amount && statement.getText(3) == payment.currency.value
                 ) { "Inconsistent commitment payment history" }
                 total = Math.addExact(total, amount)
@@ -93,7 +105,7 @@ internal class RealityFinance9CommitmentWriter(private val connection: SQLiteCon
         }
 
         val expense = recordExpense()
-        check(expense.currency == payment.currency) { "Commitment payment account currency differs" }
+        check(expense.currency == payment.currency && expense.kind==direction) { "Commitment payment account currency differs" }
         connection.prepare(
             "INSERT INTO finance_plan_item_payment(plan_item_id, entry_id, amount_minor) VALUES (?, ?, ?)",
         ).use { statement ->
@@ -120,11 +132,12 @@ internal class RealityFinance9CommitmentWriter(private val connection: SQLiteCon
     private fun editSchedule(command: FinanceCommitmentLifecycle.Edit) {
         val replacement = command.replacement
         requireMatchingDebt(replacement.debtId, replacement.currency)
+        requireAttributes(replacement.title,replacement.direction)
         connection.prepare(
             """
             UPDATE finance_schedule SET debt_id = ?, installment_minor = ?, start_period = ?,
-                total_count = ?, recurrence = ?, updated_at_ms = ?, version = ?
-            WHERE schedule_id = ? AND version = ? AND currency_code = ? AND updated_at_ms <= ?
+                total_count = ?, recurrence = ?, updated_at_ms = ?, version = ?${if(v2)", title=?" else ""}
+            WHERE schedule_id = ? AND version = ? AND currency_code = ? AND updated_at_ms <= ?${if(v2)" AND direction=?" else ""}
             """.trimIndent(),
         ).use { st ->
             st.bindCommitmentId(1, replacement.debtId)
@@ -135,10 +148,13 @@ internal class RealityFinance9CommitmentWriter(private val connection: SQLiteCon
             st.bindText(5, replacement.recurrence.name)
             st.bindLong(6, command.recordedAtEpochMillis)
             st.bindLong(7, nextVersion(command.expectedVersion))
-            st.bindText(8, command.id.value)
-            st.bindLong(9, command.expectedVersion)
-            st.bindText(10, replacement.currency.value)
-            st.bindLong(11, command.recordedAtEpochMillis)
+            var index=8
+            if(v2){ val title=replacement.title;if(title==null)st.bindNull(index++) else st.bindText(index++,title) }
+            st.bindText(index++,command.id.value)
+            st.bindLong(index++,command.expectedVersion)
+            st.bindText(index++,replacement.currency.value)
+            st.bindLong(index++,command.recordedAtEpochMillis)
+            if(v2)st.bindText(index,replacement.direction.name)
             st.step()
         }
     }
@@ -222,7 +238,7 @@ internal class RealityFinance9CommitmentWriter(private val connection: SQLiteCon
         connection.prepare(
             """
             SELECT schedule_id, debt_id, installment_minor, start_period, recurrence,
-                total_count, updated_at_ms, version, active
+                total_count, updated_at_ms, version, active$attrs
             FROM finance_schedule WHERE currency_code = ? AND version < ?
             ORDER BY schedule_id LIMIT 2001
             """.trimIndent(),
@@ -236,7 +252,7 @@ internal class RealityFinance9CommitmentWriter(private val connection: SQLiteCon
                         FinanceCommitmentCreate.Schedule(
                             FinanceCommitmentId(st.getText(0)), st.commitmentIdOrNull(1), currency, st.getLong(2),
                             YearMonth.parse(st.getText(3)), FinanceScheduleRecurrence.valueOf(st.getText(4)),
-                            if (st.isNull(5)) null else Math.toIntExact(st.getLong(5)), st.getLong(6),
+                            if (st.isNull(5)) null else Math.toIntExact(st.getLong(5)), st.getLong(6),st.optionalText(9),FinanceEntryKind.valueOf(st.getText(10)),
                         ),
                         st.getLong(7), st.getLong(8) == 1L,
                     ))
@@ -251,10 +267,10 @@ internal class RealityFinance9CommitmentWriter(private val connection: SQLiteCon
         connection.prepare(
             """
             SELECT p.plan_item_id, p.schedule_id, p.schedule_version, p.debt_id, p.due_local_date,
-                p.expected_minor, p.state, COALESCE(SUM(a.amount_minor), 0), COUNT(a.entry_id), COUNT(e.entry_id)
+                p.expected_minor, p.state, COALESCE(SUM(a.amount_minor), 0), COUNT(a.entry_id), COUNT(e.entry_id)${if(v2)",p.title,p.direction" else ",NULL,'EXPENSE'"}
             FROM finance_plan_item p
             LEFT JOIN finance_plan_item_payment a ON p.plan_item_id = a.plan_item_id
-            LEFT JOIN finance_entry e ON e.entry_id = a.entry_id AND e.kind = 'EXPENSE'
+            LEFT JOIN finance_entry e ON e.entry_id = a.entry_id AND e.kind = ${if(v2)"p.direction" else "'EXPENSE'"}
                 AND e.currency_code = p.currency_code AND e.amount_minor = a.amount_minor
             WHERE p.currency_code = ? AND p.period BETWEEN ? AND ?
                 ${if (id != null) "AND p.plan_item_id = ?" else ""}
@@ -288,7 +304,7 @@ internal class RealityFinance9CommitmentWriter(private val connection: SQLiteCon
                     }
                     add(FinanceCalendarItem(
                         FinanceCommitmentId(st.getText(0)), scheduled, st.commitmentIdOrNull(3), dueDate,
-                        expected, paid, remaining, state, due,
+                        expected, paid, remaining, state, due,st.optionalText(10),FinanceEntryKind.valueOf(st.getText(11)),
                     ))
                 }
             }
@@ -317,12 +333,13 @@ internal class RealityFinance9CommitmentWriter(private val connection: SQLiteCon
 
     private fun insertSchedule(schedule: FinanceCommitmentCreate.Schedule) {
         requireMatchingDebt(schedule.debtId, schedule.currency)
+        requireAttributes(schedule.title,schedule.direction)
         connection.prepare(
             """
             INSERT INTO finance_schedule(
                 schedule_id, debt_id, currency_code, installment_minor, start_period, total_count,
-                recurrence, version, active, updated_at_ms
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, 1, ?)
+                recurrence, version, active, updated_at_ms${if(v2)",title,direction" else ""}
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, 1, 1, ?${if(v2)",?,?" else ""})
             """.trimIndent(),
         ).use { statement ->
             statement.bindText(1, schedule.id.value)
@@ -334,19 +351,21 @@ internal class RealityFinance9CommitmentWriter(private val connection: SQLiteCon
             if (total == null) statement.bindNull(6) else statement.bindLong(6, total.toLong())
             statement.bindText(7, schedule.recurrence.name)
             statement.bindLong(8, schedule.recordedAtEpochMillis)
+            if(v2)statement.bindAttributes(9,schedule.title,schedule.direction)
             statement.step()
         }
     }
 
     private fun insertPlanItem(item: FinanceCommitmentCreate.PlanItem) {
         requireMatchingDebt(item.debtId, item.currency)
+        requireAttributes(item.title,item.direction)
         item.schedule?.let { requireMatchingSchedule(item, it) }
         connection.prepare(
             """
             INSERT INTO finance_plan_item(
                 plan_item_id, schedule_id, schedule_version, debt_id, period, ordinal,
-                due_local_date, currency_code, expected_minor, state, updated_at_ms
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PLANNED', ?)
+                due_local_date, currency_code, expected_minor, state, updated_at_ms${if(v2)",title,direction" else ""}
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PLANNED', ?${if(v2)",?,?" else ""})
             """.trimIndent(),
         ).use { statement ->
             statement.bindText(1, item.id.value)
@@ -360,6 +379,7 @@ internal class RealityFinance9CommitmentWriter(private val connection: SQLiteCon
             statement.bindText(8, item.currency.value)
             statement.bindLong(9, item.expectedMinor)
             statement.bindLong(10, item.recordedAtEpochMillis)
+            if(v2)statement.bindAttributes(11,item.title,item.direction)
             statement.step()
         }
     }
@@ -379,7 +399,7 @@ internal class RealityFinance9CommitmentWriter(private val connection: SQLiteCon
     ) {
         connection.prepare(
             """
-            SELECT debt_id, installment_minor, start_period, total_count, recurrence FROM finance_schedule
+            SELECT debt_id, installment_minor, start_period, total_count, recurrence$attrs FROM finance_schedule
             WHERE schedule_id = ? AND version = ? AND currency_code = ? AND active = 1
             """.trimIndent(),
         ).use { statement ->
@@ -392,6 +412,7 @@ internal class RealityFinance9CommitmentWriter(private val connection: SQLiteCon
             check(debtId == item.debtId?.value && statement.getLong(1) == item.expectedMinor) {
                 "Finance installment debt or amount differs from the schedule"
             }
+            check(statement.optionalText(5)==item.title && FinanceEntryKind.valueOf(statement.getText(6))==item.direction)
             val ordinal = item.ordinal.toLong()
             val recurrence = FinanceScheduleRecurrence.valueOf(statement.getText(4))
             check((statement.isNull(3) || ordinal <= statement.getLong(3)) &&

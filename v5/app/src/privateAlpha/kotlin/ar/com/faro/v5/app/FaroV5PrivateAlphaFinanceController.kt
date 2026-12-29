@@ -196,9 +196,9 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
                 known(draft.account)
                 check(product?.dashboard?.stamp?.revision == cut.snapshot.revision &&
                     product?.calendar?.items?.singleOrNull { it.id == draft.item.id } == draft.item)
-                require(draft.item.debtId == null && draft.amountMinor in 1..draft.item.outstandingMinor)
+                require(draft.item.debtId == null && draft.item.title!=null && draft.amountMinor in 1..draft.item.outstandingMinor)
                 val expense = FinanceEntryRecord(FinanceEntryId.of("alpha-entry-" + id),draft.account,
-                    draft.amountMinor,FinanceEntryKind.EXPENSE,FinanceEntryConcept.of(draft.concept),
+                    draft.amountMinor,draft.item.direction,FinanceEntryConcept.of(draft.concept),
                     FinanceEntryCategory.of(draft.category),time(draft.date),now,"alpha-local-manual")
                 Command.Payment(BetaFinanceCommitmentPaymentCommand(FinanceOperations.PLAN_ITEM_EXECUTE,
                     FinanceCommitmentPayment(draft.item.id,null,FinanceCurrencyCode.of("ARS"),draft.item.paidMinor,expense)))
@@ -209,25 +209,28 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
         fun name(id: FinanceAccountId) = snapshot.accounts.singleOrNull { it.accountId == id }?.displayName?.value ?: id.value
         fun money(minor: Long) = "ARS " + BigDecimal.valueOf(minor, 2).toPlainString()
         fun date(ms:Long) = java.time.Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDate().toString()
+        fun kind(k:FinanceEntryKind)=if(k==FinanceEntryKind.INCOME)"Ingreso previsto" else "Gasto previsto"
+        fun scheduleName(id:FinanceCommitmentId)=product?.calendar?.schedules?.singleOrNull{it.definition.id==id}?.definition?.title ?: id.value
+        fun itemName(id:FinanceCommitmentId)=product?.calendar?.items?.singleOrNull{it.id==id}?.title ?: id.value
         val text = when(val cmd = p.command) {
             is Command.Account -> "Cuenta: ${cmd.value.displayName.value} · ${cmd.value.nature.name} · saldo inicial ${money(cmd.value.openingBalanceMinor)}"
             is Command.Entry -> "${if(cmd.value.kind == FinanceEntryKind.INCOME) "Ingreso" else "Gasto"} · ${name(cmd.value.accountId)} · ${money(cmd.value.amountMinor)} · ${cmd.value.concept.value} · ${cmd.value.category.value} · ${date(cmd.value.effectiveAtEpochMillis)}"
             is Command.Transfer -> "Transferencia: ${name(cmd.value.fromAccountId)} → ${name(cmd.value.toAccountId)} · ${money(cmd.value.amountMinor)} · ${cmd.value.concept.value} · ${date(cmd.value.effectiveAtEpochMillis)}"
             is Command.Commitment -> when(val v = cmd.value) {
                 is BetaFinanceCommitmentCommand.Create -> when(val q=v.value) {
-                    is FinanceCommitmentCreate.Schedule -> "Crear calendario ${q.id.value} · ${money(q.installmentMinor)} · desde ${q.startPeriod} · ${q.recurrence} · cuotas ${q.totalCount ?: "sin límite"}"
-                    is FinanceCommitmentCreate.PlanItem -> "Crear vencimiento ${q.id.value} · ${money(q.expectedMinor)} · ${q.dueDate} · calendario ${q.schedule?.id?.value ?: "manual"}"
+                    is FinanceCommitmentCreate.Schedule -> "Crear calendario ${q.title ?: q.id.value} · ${kind(q.direction)} · ${money(q.installmentMinor)} · desde ${q.startPeriod} · ${q.recurrence} · cuotas ${q.totalCount ?: "sin límite"}"
+                    is FinanceCommitmentCreate.PlanItem -> "Crear vencimiento ${q.title ?: q.id.value} · ${kind(q.direction)} · ${money(q.expectedMinor)} · ${q.dueDate} · calendario ${q.schedule?.id?.let(::scheduleName) ?: "manual"}"
                     is FinanceCommitmentCreate.Debt -> error("Deuda fuera de alcance")
                 }
                 is BetaFinanceCommitmentCommand.Lifecycle -> when(val q=v.value) {
-                    is FinanceCommitmentLifecycle.Edit -> "Modificar calendario ${q.id.value} v${q.expectedVersion} · nuevo importe ${money(q.replacement.installmentMinor)} · desde ${q.replacement.startPeriod} · ${q.replacement.recurrence} · cuotas ${q.replacement.totalCount ?: "sin límite"}"
-                    is FinanceCommitmentLifecycle.SetActive -> (if(q.active) "Reactivar " else "Pausar ") + q.id.value + " v" + q.expectedVersion
-                    is FinanceCommitmentLifecycle.Retire -> "Retirar calendario sin historial ${q.id.value} v${q.expectedVersion}"
-                    is FinanceCommitmentLifecycle.Cancel -> "Cancelar vencimiento impago ${q.id.value}"
+                    is FinanceCommitmentLifecycle.Edit -> "Modificar calendario ${scheduleName(q.id)} v${q.expectedVersion} · nuevo nombre ${q.replacement.title} · ${kind(q.replacement.direction)} · nuevo importe ${money(q.replacement.installmentMinor)} · desde ${q.replacement.startPeriod} · ${q.replacement.recurrence} · cuotas ${q.replacement.totalCount ?: "sin límite"}"
+                    is FinanceCommitmentLifecycle.SetActive -> (if(q.active) "Reactivar " else "Pausar ") + scheduleName(q.id) + " v" + q.expectedVersion
+                    is FinanceCommitmentLifecycle.Retire -> "Retirar calendario sin historial ${scheduleName(q.id)} v${q.expectedVersion}"
+                    is FinanceCommitmentLifecycle.Cancel -> "Cancelar vencimiento sin registros ${itemName(q.id)}"
                 }
             }
             is Command.Payment -> cmd.value.value.let { q ->
-                "Pago local ${money(q.expense.amountMinor)} · ${name(q.expense.accountId)} · vencimiento ${q.planItemId.value} · ya pagado ${money(q.expectedPreviouslyPaidMinor)} · ${q.expense.concept.value} · ${date(q.expense.effectiveAtEpochMillis)}. No envía dinero."
+                "${if(q.expense.kind==FinanceEntryKind.INCOME)"Cobro local" else "Pago local"} ${money(q.expense.amountMinor)} · ${name(q.expense.accountId)} · vencimiento ${itemName(q.planItemId)} · registrado antes ${money(q.expectedPreviouslyPaidMinor)} · ${q.expense.concept.value} · ${date(q.expense.effectiveAtEpochMillis)}. No envía dinero."
             }
         }
         return AlphaFinancePreview(text, p.state)
@@ -256,17 +259,18 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
                 FinanceAccountCreatePayload.FORMAT_ID -> Command.Account(checkNotNull(FinanceAccountCreatePayload.decode(payload)))
                 FinanceEntryRecordPayload.FORMAT_ID -> Command.Entry(checkNotNull(FinanceEntryRecordPayload.decode(payload)))
                 FinanceTransferRecordPayload.FORMAT_ID -> Command.Transfer(checkNotNull(FinanceTransferRecordPayload.decode(payload)))
-                "${FinanceOperations.SCHEDULE_CREATE.value}.v1", "${FinanceOperations.PLAN_ITEM_CREATE.value}.v1" -> {
-                    val op = if(format == "${FinanceOperations.SCHEDULE_CREATE.value}.v1") FinanceOperations.SCHEDULE_CREATE else FinanceOperations.PLAN_ITEM_CREATE
+                "${FinanceOperations.SCHEDULE_CREATE.value}.v1", "${FinanceOperations.PLAN_ITEM_CREATE.value}.v1",
+                "${FinanceOperations.SCHEDULE_CREATE.value}.v2", "${FinanceOperations.PLAN_ITEM_CREATE.value}.v2" -> {
+                    val op=if(format.substringBeforeLast('.')==FinanceOperations.SCHEDULE_CREATE.value) FinanceOperations.SCHEDULE_CREATE else FinanceOperations.PLAN_ITEM_CREATE
                     Command.Commitment(BetaFinanceCommitmentCommand.Create(checkNotNull(FinanceCommitmentCreatePayload.decode(op,payload))))
                 }
-                "${FinanceOperations.SCHEDULE_UPDATE.value}.v1", "${FinanceOperations.SCHEDULE_SET_ACTIVE.value}.v1",
+                "${FinanceOperations.SCHEDULE_UPDATE.value}.v1", "${FinanceOperations.SCHEDULE_UPDATE.value}.v2", "${FinanceOperations.SCHEDULE_SET_ACTIVE.value}.v1",
                 "${FinanceOperations.SCHEDULE_DELETE.value}.v1", "${FinanceOperations.PLAN_ITEM_CANCEL.value}.v1" -> {
                     val op = listOf(FinanceOperations.SCHEDULE_UPDATE,FinanceOperations.SCHEDULE_SET_ACTIVE,
-                        FinanceOperations.SCHEDULE_DELETE,FinanceOperations.PLAN_ITEM_CANCEL).single { "${it.value}.v1" == format }
+                        FinanceOperations.SCHEDULE_DELETE,FinanceOperations.PLAN_ITEM_CANCEL).single { it.value==format.substringBeforeLast('.') }
                     Command.Commitment(BetaFinanceCommitmentCommand.Lifecycle(checkNotNull(FinanceCommitmentLifecyclePayload.decode(op,payload))))
                 }
-                "${FinanceOperations.PLAN_ITEM_EXECUTE.value}.v1" -> Command.Payment(BetaFinanceCommitmentPaymentCommand(
+                "${FinanceOperations.PLAN_ITEM_EXECUTE.value}.v1", "${FinanceOperations.PLAN_ITEM_EXECUTE.value}.v2" -> Command.Payment(BetaFinanceCommitmentPaymentCommand(
                     FinanceOperations.PLAN_ITEM_EXECUTE,checkNotNull(FinanceCommitmentPaymentPayload.decode(FinanceOperations.PLAN_ITEM_EXECUTE,payload))))
                 else -> error("Unknown pending action")
             }

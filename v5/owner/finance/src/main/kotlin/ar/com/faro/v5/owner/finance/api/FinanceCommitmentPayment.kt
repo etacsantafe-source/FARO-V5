@@ -17,7 +17,7 @@ data class FinanceCommitmentPayment(
 ) {
     init {
         require(expectedPreviouslyPaidMinor >= 0)
-        require(expense.kind == FinanceEntryKind.EXPENSE)
+        require(expense.kind == FinanceEntryKind.EXPENSE || debtId==null)
         require(expense.effectiveAtEpochMillis >= 0)
     }
 }
@@ -25,12 +25,12 @@ data class FinanceCommitmentPayment(
 object FinanceCommitmentPaymentPayload {
     fun payload(operationId: OperationId, payment: FinanceCommitmentPayment): CanonicalPayload {
         require(operationId == FinanceOperations.DEBT_PAYMENT_RECORD || operationId == FinanceOperations.PLAN_ITEM_EXECUTE)
-        require(operationId != FinanceOperations.DEBT_PAYMENT_RECORD || payment.debtId != null)
-        return CanonicalPayload.fromEncoded("${operationId.value}.v1", encode(payment))
+        require(operationId != FinanceOperations.DEBT_PAYMENT_RECORD || (payment.debtId != null && payment.expense.kind==FinanceEntryKind.EXPENSE))
+        return CanonicalPayload.fromEncoded("${operationId.value}.${if(payment.expense.kind==FinanceEntryKind.INCOME)"v2" else "v1"}", encode(payment))
     }
 
     fun decode(operationId: OperationId, payload: CanonicalPayload): FinanceCommitmentPayment? {
-        if (payload.formatId != "${operationId.value}.v1") return null
+        if(payload.formatId !in setOf("${operationId.value}.v1","${operationId.value}.v2"))return null
         val bytes = payload.copyBytes()
         return runCatching {
             DataInputStream(ByteArrayInputStream(bytes)).use { input ->
@@ -42,7 +42,7 @@ object FinanceCommitmentPaymentPayload {
                     FinanceEntryRecordPayload.FORMAT_ID, ByteArray(input.available()).also(input::readFully),
                 )))
                 val payment = FinanceCommitmentPayment(itemId, debtId, currency, reviewedPaid, expense)
-                require(this.payload(operationId, payment).copyBytes().contentEquals(bytes))
+                require(this.payload(operationId,payment).formatId==payload.formatId && this.payload(operationId, payment).copyBytes().contentEquals(bytes))
                 payment
             }
         }.getOrNull()

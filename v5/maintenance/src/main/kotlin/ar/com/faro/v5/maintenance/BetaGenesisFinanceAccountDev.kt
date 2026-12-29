@@ -358,6 +358,7 @@ internal class BetaGenesisFinanceMaterialScope(
         if (physical.isAlphaFinance) {
             if (requestedLane != BetaFinanceInputLane.ALPHA_MANUAL || requested.chat != ALPHA_FINANCE_WORKSPACE ||
                 budgetIntent != null || commitmentIntent?.command?.operation == FinanceOperations.DEBT_CREATE ||
+                (commitmentIntent!=null && commitmentIntent.command.operation in setOf(FinanceOperations.SCHEDULE_CREATE,FinanceOperations.SCHEDULE_UPDATE,FinanceOperations.PLAN_ITEM_CREATE) && !commitmentIntent.command.payload.formatId.endsWith(".v2")) ||
                 (paymentIntent != null && (paymentIntent.command.operation != FinanceOperations.PLAN_ITEM_EXECUTE || paymentIntent.command.value.debtId != null))) return BetaFinanceResult.Denied
         } else if (requestedLane == BetaFinanceInputLane.ALPHA_MANUAL) return BetaFinanceResult.Denied
         val operation = when {
@@ -984,7 +985,7 @@ class BetaGenesisFinanceCommitmentPaymentDev private constructor(private val del
     }
 }
 
-/** Exact local Alpha ledger and expense-side commitment controls; no arbitrary DEV owner. */
+/** Exact local Alpha ledger and named commitment controls, with linked income or expense; no arbitrary DEV owner. */
 class BetaGenesisAlphaFinanceLedger private constructor(private val owner: BetaGenesisFinanceAccountDev) : AutoCloseable {
     fun foregroundEntered() = owner.foregroundEnteredDev()
     fun foregroundLost() = owner.foregroundLostDev()

@@ -9,9 +9,9 @@ import java.nio.file.Path
 data class BetaFinanceCommitmentPaymentCommand(val operation: OperationId, val value: FinanceCommitmentPayment) {
     init {
         require(operation == FinanceOperations.PLAN_ITEM_EXECUTE || operation == FinanceOperations.DEBT_PAYMENT_RECORD)
-        require(operation != FinanceOperations.DEBT_PAYMENT_RECORD || value.debtId != null)
-        require(value.currency == FinanceCurrencyCode.of("ARS") && value.expense.kind == FinanceEntryKind.EXPENSE &&
-            value.expense.provenanceLabel in setOf("beta-local-synthetic-dev", "alpha-local-manual"))
+        require(operation != FinanceOperations.DEBT_PAYMENT_RECORD || (value.debtId != null && value.expense.kind==FinanceEntryKind.EXPENSE))
+        require(value.currency == FinanceCurrencyCode.of("ARS") && value.expense.provenanceLabel in setOf("beta-local-synthetic-dev", "alpha-local-manual"))
+        require(value.expense.kind==FinanceEntryKind.EXPENSE || (value.debtId==null && value.expense.provenanceLabel=="alpha-local-manual"))
     }
     val payload get() = FinanceCommitmentPaymentPayload.payload(operation,value)
 }
@@ -37,7 +37,7 @@ class Sql16DevFinanceCommitmentPaymentAdmission(
         require(sequence == 1L && expectedRevision in 0L until Long.MAX_VALUE && (fence != null) == (witness != null))
         if (physical.isAlphaFinance) require(command.operation == FinanceOperations.PLAN_ITEM_EXECUTE && command.value.debtId == null &&
             command.value.expense.provenanceLabel == "alpha-local-manual" && command.value.expense.entryId.value.startsWith("alpha-entry-"))
-        else require(command.value.expense.provenanceLabel == "beta-local-synthetic-dev")
+        else require(command.value.expense.provenanceLabel == "beta-local-synthetic-dev" && command.value.expense.kind==FinanceEntryKind.EXPENSE)
         require(contract.operationId == command.operation &&
             contract.capabilityId == (if (command.operation == FinanceOperations.DEBT_PAYMENT_RECORD) FinanceOperations.CAPABILITY_ID else CapabilityId("N-027")) &&
             contract.canonicalExecutor == FinanceOperations.EXECUTOR_ID && contract.executionProfile == ExecutionProfile.REALITY_MUTATION &&
@@ -81,12 +81,12 @@ private fun FinanceCommitmentPayment.entrySnapshot() = expense.let {
 private fun BetaCommitmentImage.paid(payment: FinanceCommitmentPayment): Long {
     val item=checkNotNull(rows.items[payment.planItemId.value])
     check(item.state=="PLANNED" && item.currency==payment.currency.value && item.debt==payment.debtId?.value &&
-        (item.debt==null || rows.debts[item.debt]?.currency==item.currency))
+        (item.debt==null || rows.debts[item.debt]?.currency==item.currency) && item.direction==payment.expense.kind)
     val links=rows.payments.filter { it.item==item.id }
     check(links.map { it.entry }.distinct().size==links.size)
     val total=links.fold(0L) { sum,link ->
         val entry=ledger.entries.single { it.entryId.value==link.entry }
-        check(link.amount>0 && entry.kind==FinanceEntryKind.EXPENSE && entry.currency==payment.currency &&
+        check(link.amount>0 && entry.kind==item.direction && entry.currency==payment.currency &&
             entry.amountMinor==link.amount)
         Math.addExact(sum,link.amount)
     }
@@ -98,9 +98,11 @@ internal fun BetaCommitmentImage.paymentChanged(payment: FinanceCommitmentPaymen
     val account=ledger.accounts.single { it.accountId==expense.accountId }
     check(account.currency==payment.currency && (alpha || (account.nature==FinanceAccountNature.CASH && account.openingBalanceMinor==0L)))
     if (alpha) check(payment.debtId == null && payment.planItemId.value.let { it.startsWith("alpha-plan-") || it.startsWith("schedule-item-") })
-    check(ledger.ledgerMinor(account.accountId)>=expense.amountMinor)
+    if(expense.kind==FinanceEntryKind.EXPENSE) check(ledger.ledgerMinor(account.accountId)>=expense.amountMinor)
+    else { check(alpha);Math.addExact(ledger.ledgerMinor(account.accountId),expense.amountMinor) }
     val total=paid(payment)
     val item=checkNotNull(rows.items[payment.planItemId.value])
+    if(alpha)check(item.title!=null)
     check(total==payment.expectedPreviouslyPaidMinor && expense.amountMinor<=item.amount-total)
     check(ledger.entries.none { it.entryId==expense.entryId } && rows.payments.none { it.entry==expense.entryId.value })
     val entry=payment.entrySnapshot()
@@ -111,6 +113,8 @@ internal fun BetaCommitmentImage.paymentChanged(payment: FinanceCommitmentPaymen
 internal fun BetaCommitmentImage.provesPayment(payment: FinanceCommitmentPayment, alpha: Boolean = false): Boolean = runCatching {
     val entry=payment.entrySnapshot()
     val total=paid(payment)
+    if(alpha)check(rows.items[payment.planItemId.value]?.title!=null)
+    else check(entry.kind==FinanceEntryKind.EXPENSE)
     val account=ledger.accounts.single { it.accountId==entry.accountId }
     account.currency==payment.currency && (alpha || (account.nature==FinanceAccountNature.CASH && account.openingBalanceMinor==0L)) &&
         total>=Math.addExact(payment.expectedPreviouslyPaidMinor,entry.amountMinor) &&
@@ -122,8 +126,8 @@ internal fun BetaCommitmentImage.describePayment(payment: FinanceCommitmentPayme
     val item=checkNotNull(rows.items[payment.planItemId.value])
     val account=ledger.accounts.single { it.accountId==payment.expense.accountId }
     fun money(n:Long)="ARS "+n/100L+"."+(n%100L).toString().padStart(2,'0')
-    return (if (alpha) "Registrar pago local: " else "Registrar pago sintético DEV: ")+money(payment.expense.amountMinor)+" · "+account.displayName.value+
-        " · cuota "+item.id+" · "+item.due+" · período "+item.period+" · deuda "+(item.debt?:"sin deuda")+
+    return (if(alpha && item.direction==FinanceEntryKind.INCOME) "Registrar cobro local: " else if(alpha) "Registrar pago local: " else "Registrar pago sintético DEV: ")+money(payment.expense.amountMinor)+" · "+account.displayName.value+
+        " · cuota "+(item.title ?: item.id)+" · "+item.due+" · período "+item.period+" · deuda "+(item.debt?:"sin deuda")+
         " · pagado antes "+money(payment.expectedPreviouslyPaidMinor)+" · restante después "+
         money(item.amount-payment.expectedPreviouslyPaidMinor-payment.expense.amountMinor)+". Sin dinero real ni pago externo."
 }

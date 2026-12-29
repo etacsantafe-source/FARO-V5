@@ -494,7 +494,7 @@ internal class FaroV5ProductFinanceReadView(
         dashboardDaily.visibility=if(projection!=null) View.VISIBLE else View.GONE
         if(projection!=null) {
             d25.showDaily(dashboardDaily,projection.days,{formatMinor("ARS",it)},{visibleNow()&&!state.busy})
-            dashboardDaily.addView(d25.note("Proyección según gastos registrados; ingresos previstos aún no incluidos."))
+            dashboardDaily.addView(d25.note("Proyección según ingresos y gastos previstos. El dinero libre excluye ingresos no realizados."))
         }
         dashboardPlan.removeAllViews()
         dashboardPlan.visibility=if(projection!=null) View.VISIBLE else View.GONE

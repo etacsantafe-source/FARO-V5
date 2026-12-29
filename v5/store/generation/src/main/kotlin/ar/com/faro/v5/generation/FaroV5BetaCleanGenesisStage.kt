@@ -48,7 +48,7 @@ internal class FaroV5BetaCleanGenesisStage(
             val request = scope.request
             buildUnderCustody(scope.root, request.descriptor, request.operation, finishedAtMillis,
                 setOf("finance9-dev-root.lock", scope.protectedMarkerName), scope::requireLive,
-                scope::quarantineAfterUnverifiedClose, prepareDirectories = { scope.prepareFreshAndroidDirectories(*it.toTypedArray()) })
+                scope::quarantineAfterUnverifiedClose, prepareDirectories = { scope.prepareFreshAndroidDirectories(*it.toTypedArray()) },alphaFinanceV2=scope.alphaFinanceV2)
         }
 
     /** The builder's physical member fence remains live until seal publication completes. */
@@ -58,7 +58,7 @@ internal class FaroV5BetaCleanGenesisStage(
             var evidence: FileBetaGenesisRootCustodian.SealEvidence? = null
             buildUnderCustody(scope.root, request.descriptor, request.operation, finishedAtMillis,
                 setOf("finance9-dev-root.lock", scope.protectedMarkerName), scope::requireLive,
-                scope::quarantineAfterUnverifiedClose, prepareDirectories = { scope.prepareFreshAndroidDirectories(*it.toTypedArray()) }) { result, fence ->
+                scope::quarantineAfterUnverifiedClose, prepareDirectories = { scope.prepareFreshAndroidDirectories(*it.toTypedArray()) },alphaFinanceV2=scope.alphaFinanceV2) { result, fence ->
                 afterClosedStep("before-genesis-seal", result.staged)
                 fence()
                 evidence = scope.sealCompletedDev(result.financeSourceFingerprint, result.closedStageFingerprint,
@@ -78,6 +78,7 @@ internal class FaroV5BetaCleanGenesisStage(
         requireCustody: () -> Unit,
         quarantine: (StoreCloseUnverified) -> Unit,
         prepareDirectories: (List<Path>) -> Unit = {},
+        alphaFinanceV2:Boolean=false,
         afterVerified: (Result, () -> Unit) -> Unit = { _, _ -> },
     ): Result {
         requireCustody()
@@ -178,11 +179,12 @@ internal class FaroV5BetaCleanGenesisStage(
             // Materialize canonical planning extension definitions only in a new, no-pointer
             // genesis before the authentic original seal binds sqlite_master.
             step("planning16-schema") { RealityBetaPlanningGenesisSchemaDev.prepareFreshStagedSixteen(db, ::fence) }
+            if(alphaFinanceV2) step("alpha-finance-v2-schema") { RealityAlphaFinanceCommitmentSchemaV2.prepareFreshStagedSixteen(db,::fence) }
             sealed()
             val before = FaroV5Household13Evidence2DevJournaledCutover.fingerprint(staged, false)
             FaroV5GenerationStoreGraph.requireSealedHousehold16ArchiveStage(staged, evidence2 = true)
             sealed()
-            val versions = BetaGenesisEmptyStoreReadback.verify(directory, operation.value, source, finishedAtMillis, ::sealed)
+            val versions = BetaGenesisEmptyStoreReadback.verifyProfile(directory, operation.value, source, finishedAtMillis, ::sealed,alphaFinanceV2)
             sealed()
             check(before == FaroV5Household13Evidence2DevJournaledCutover.fingerprint(staged, false)) {
                 "Genesis verification changed closed database bytes"

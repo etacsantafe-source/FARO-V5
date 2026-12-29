@@ -93,9 +93,9 @@ internal class RealityW08ProjectionSources(private val db: SQLiteConnection) {
     }
 
     private data class Item(val id: String, val schedule: String?, val period: YearMonth, val ordinal: Long,
-                            val due: LocalDate, val amount: Long, val cancelled: Boolean, val updated: Long)
+                            val due: LocalDate, val amount: Long, val cancelled: Boolean, val updated: Long,val title:String?,val direction:FinanceEntryKind)
     private data class Schedule(val id: String, val minor: Long, val start: YearMonth,
-                                val recurrence: FinanceScheduleRecurrence, val count: Long?, val updated: Long)
+                                val recurrence: FinanceScheduleRecurrence, val count: Long?, val updated: Long,val title:String?,val direction:FinanceEntryKind)
     private data class Payment(val entry: FinanceEntryId, val minor: Long)
 
     fun openings(now: Long): Map<FinanceAccountId, W.Opening> = db.prepare("SELECT account_id,amount_minor,confirmed_at_ms FROM finance_opening_confirmation " +
@@ -119,7 +119,9 @@ internal class RealityW08ProjectionSources(private val db: SQLiteConnection) {
         require(month.year in 2..9989)
         val through = month.plusMonths(maxOf(5, q.offsetMonths + 5).toLong())
         val opening = openings(now)
-        val items = db.prepare("SELECT plan_item_id,schedule_id,period,ordinal,due_local_date,expected_minor,state,updated_at_ms " +
+        val named=RealityAlphaFinanceCommitmentSchemaV2.isInstalled(db)
+        val attrs=if(named)",title,direction" else ",NULL,'EXPENSE'"
+        val items = db.prepare("SELECT plan_item_id,schedule_id,period,ordinal,due_local_date,expected_minor,state,updated_at_ms$attrs " +
             "FROM finance_plan_item WHERE currency_code=? AND period<=? ORDER BY period,plan_item_id LIMIT 2001").use {
             it.bindText(1, c.value); it.bindText(2, through.toString())
             buildList {
@@ -129,7 +131,7 @@ internal class RealityW08ProjectionSources(private val db: SQLiteConnection) {
                     val period = YearMonth.parse(it.getText(2))
                     check(YearMonth.from(due) == period)
                     add(Item(it.getText(0), if (it.isNull(1)) null else it.getText(1), period, it.getLong(3),
-                        due, it.getLong(5), it.getText(6) == "CANCELLED", it.getLong(7)))
+                        due, it.getLong(5), it.getText(6) == "CANCELLED", it.getLong(7),if(it.isNull(8))null else it.getText(8),FinanceEntryKind.valueOf(it.getText(9))))
                 }
             }
         }
@@ -144,14 +146,14 @@ internal class RealityW08ProjectionSources(private val db: SQLiteConnection) {
                 }
             }.groupBy({ it.first }, { it.second })
         }
-        val schedules = db.prepare("SELECT schedule_id,installment_minor,start_period,recurrence,total_count,updated_at_ms " +
+        val schedules = db.prepare("SELECT schedule_id,installment_minor,start_period,recurrence,total_count,updated_at_ms$attrs " +
             "FROM finance_schedule WHERE currency_code=? AND active=1 ORDER BY schedule_id LIMIT 2001").use {
             it.bindText(1,c.value)
             buildList {
                 while (it.step()) {
                     check(size < 2000)
                     add(Schedule(it.getText(0),it.getLong(1),YearMonth.parse(it.getText(2)),
-                        FinanceScheduleRecurrence.valueOf(it.getText(3)),if (it.isNull(4)) null else it.getLong(4),it.getLong(5)))
+                        FinanceScheduleRecurrence.valueOf(it.getText(3)),if (it.isNull(4)) null else it.getLong(4),it.getLong(5),if(it.isNull(6))null else it.getText(6),FinanceEntryKind.valueOf(it.getText(7))))
                 }
             }
         }
@@ -159,12 +161,13 @@ internal class RealityW08ProjectionSources(private val db: SQLiteConnection) {
         val recorded = ledger.entries.associateBy { it.entryId }
         val slots = items.filter { it.schedule != null }.groupBy { it.schedule to it.period }
         val rows = mutableListOf<W.Commitment>()
+        val titles=mutableMapOf<String,String?>()
         for (item in items) {
             if (item.updated > now) continue
             val pay = links[item.id].orEmpty()
             val exact = pay.all { x ->
                 val ent = recorded[x.entry]
-                ent != null && ent.amountMinor == x.minor && ent.currency == c && ent.kind == FinanceEntryKind.EXPENSE &&
+                ent != null && ent.amountMinor == x.minor && ent.currency == c && ent.kind == item.direction &&
                     ent.effectiveAtEpochMillis in 0L..now && ent.recordedAtEpochMillis in 0L..now
             }
             val sum = pay.fold(BigInteger.ZERO) { n,x -> n + BigInteger.valueOf(x.minor) }
@@ -176,7 +179,8 @@ internal class RealityW08ProjectionSources(private val db: SQLiteConnection) {
                 sum == expected -> W.CommitmentState.PAID
                 else -> W.CommitmentState.PENDING
             }
-            rows += W.Commitment("item:" + item.id,c,null,item.due,item.amount,FinanceEntryKind.EXPENSE,state,
+            titles["item:"+item.id]=item.title
+            rows += W.Commitment("item:" + item.id,c,null,item.due,item.amount,item.direction,state,
                 paidEntries = if (exact) pay.map { it.entry } else emptyList())
         }
         for (schedule in schedules) {
@@ -198,8 +202,10 @@ internal class RealityW08ProjectionSources(private val db: SQLiteConnection) {
                 if (p > through) break
                 val existing = slots[schedule.id to p].orEmpty()
                 if (existing.isEmpty()) {
-                    rows += W.Commitment("schedule:" + schedule.id + ":" + p, c, null, p.atEndOfMonth(),
-                        schedule.minor, FinanceEntryKind.EXPENSE, exactDueDay = false)
+                    val key="schedule:"+schedule.id+":"+p
+                    titles[key]=schedule.title
+                    rows += W.Commitment(key, c, null, p.atEndOfMonth(),
+                        schedule.minor, schedule.direction, exactDueDay = false)
                 }
                 check(rows.size <= 5000)
                 n++
@@ -211,6 +217,7 @@ internal class RealityW08ProjectionSources(private val db: SQLiteConnection) {
             val item = CanonicalHashBuilder.domain("faro.w08.finance9.commitment.v1").string("id",row.id)
                 .string("date",row.due.toString()).string("exact-day",row.exactDueDay.toString())
                 .string("amount",row.minor.toString()).string("state",row.state.name)
+            if(named){item.string("direction",row.kind.name);item.string("title",titles[row.id].orEmpty())}
             row.paidEntries.forEachIndexed { i,v -> item.string("payment:" + i, v.value) }
             version.string("row:" + index, item.sha256Hex())
         }

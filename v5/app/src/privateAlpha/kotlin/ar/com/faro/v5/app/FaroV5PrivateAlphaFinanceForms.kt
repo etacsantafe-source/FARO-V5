@@ -104,7 +104,7 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
         addView(amount); addView(date); addView(concept); addView(category); addView(entryButton); addView(entryError)
         addView(entryStatus); addView(movementReview.view)
     }
-    // F2A: real selected-month calendar controls, using canonical IDs until F2B durable labels.
+    // Named real selected-month calendar controls; income and expense remain distinct.
     private val planMonth=field("Mes AAAA-MM","alpha-plan-month").apply { setText(YearMonth.now().toString()) }
     private val planStatus=d25.note("").apply { tag="alpha-plan-status" }
     private val planError=d25.note("").apply { tag="alpha-plan-input-error" }
@@ -116,14 +116,18 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
     private val schedules=spinner("alpha-schedule-selection",emptyList())
     private val items=spinner("alpha-plan-selection",emptyList())
     private val payAccount=spinner("alpha-plan-payment-account",emptyList())
+    private val scheduleTitle=field("Nombre del ingreso o gasto","alpha-schedule-title")
+    private val scheduleDirection=spinner("alpha-schedule-direction",listOf("Gasto previsto","Ingreso previsto"))
     private val installment=field("Importe de calendario ARS","alpha-schedule-amount",InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
     private val recurrence=spinner("alpha-schedule-recurrence",listOf("Una vez","Mensual"))
     private val count=field("Cantidad (vacío: mensual sin límite)","alpha-schedule-count",InputType.TYPE_CLASS_NUMBER)
     private val dueDate=field("Fecha exacta AAAA-MM-DD","alpha-plan-due").apply { setText(LocalDate.now().toString()) }
+    private val planTitle=field("Nombre del vencimiento","alpha-plan-title")
+    private val planDirection=spinner("alpha-plan-direction",listOf("Gasto previsto","Ingreso previsto"))
     private val plannedAmount=field("Importe previsto ARS","alpha-plan-amount",InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
-    private val paidAmount=field("Importe pagado ARS","alpha-plan-payment-amount",InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
-    private val paidDate=field("Fecha del pago AAAA-MM-DD","alpha-plan-payment-date").apply { setText(LocalDate.now().toString()) }
-    private val paidConcept=field("Concepto de pago","alpha-plan-payment-concept")
+    private val paidAmount=field("Importe pagado o cobrado ARS","alpha-plan-payment-amount",InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+    private val paidDate=field("Fecha del pago o cobro AAAA-MM-DD","alpha-plan-payment-date").apply { setText(LocalDate.now().toString()) }
+    private val paidConcept=field("Concepto de pago o cobro","alpha-plan-payment-concept")
     private val paidCategory=field("Categoría","alpha-plan-payment-category")
     private var displayedMonth:YearMonth? = null
     private var scheduleRows:List<FinanceCalendarSchedule> = emptyList()
@@ -135,6 +139,8 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
     }
     private fun planCommand(v:FinanceCommitmentCreate) = controller.prepare(AlphaFinanceDraft.Commitment(BetaFinanceCommitmentCommand.Create(v)))
     private fun planCommand(v:FinanceCommitmentLifecycle) = controller.prepare(AlphaFinanceDraft.Commitment(BetaFinanceCommitmentCommand.Lifecycle(v)))
+    private fun direction(spinner:Spinner)=if(spinner.selectedItemPosition==1) FinanceEntryKind.INCOME else FinanceEntryKind.EXPENSE
+    private fun kindText(kind:FinanceEntryKind)=if(kind==FinanceEntryKind.INCOME)"Ingreso previsto" else "Gasto previsto"
     private fun selectedMonth():YearMonth=YearMonth.parse(planMonth.text.toString()).also { require(it==displayedMonth) }
     private fun selectedSchedule()=scheduleRows[schedules.selectedItemPosition].also { selectedMonth() }
     private fun selectedItem()=itemRows[items.selectedItemPosition].also { selectedMonth() }
@@ -142,13 +148,13 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
         val r=if(recurrence.selectedItemPosition==0) FinanceScheduleRecurrence.ONCE else FinanceScheduleRecurrence.MONTHLY
         val n=if(r==FinanceScheduleRecurrence.ONCE) 1 else count.text.toString().trim().takeIf{it.isNotEmpty()}?.toInt()
         return FinanceCommitmentCreate.Schedule(id,null,FinanceCurrencyCode.of("ARS"),
-            parseMinor(installment.text.toString(),false),selectedMonth(),r,n,System.currentTimeMillis())
+            parseMinor(installment.text.toString(),false),selectedMonth(),r,n,System.currentTimeMillis(),scheduleTitle.text.toString().trim(),direction(scheduleDirection))
     }
     private val scheduleCreate=d25.action("Crear calendario") {
         planInput { planCommand(scheduleDefinition(FinanceCommitmentId("alpha-schedule-"+UUID.randomUUID()))) }
     }.apply { tag="alpha-schedule-create" }
     private val scheduleEdit=d25.action("Modificar calendario seleccionado") {
-        planInput { val old=selectedSchedule();planCommand(FinanceCommitmentLifecycle.Edit(scheduleDefinition(old.definition.id),old.version)) }
+        planInput { val old=selectedSchedule();val next=scheduleDefinition(old.definition.id);require(next.direction==old.definition.direction);planCommand(FinanceCommitmentLifecycle.Edit(next,old.version)) }
     }.apply { tag="alpha-schedule-update" }
     private val scheduleActive=d25.action("Pausar / reactivar calendario") {
         planInput { val old=selectedSchedule();planCommand(FinanceCommitmentLifecycle.SetActive(old.definition.id,old.version,!old.active,System.currentTimeMillis())) }
@@ -161,7 +167,7 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
             val due=LocalDate.parse(dueDate.text.toString())
             require(YearMonth.from(due)==selectedMonth())
             planCommand(FinanceCommitmentCreate.PlanItem(FinanceCommitmentId("alpha-plan-"+UUID.randomUUID()),null,null,
-                YearMonth.from(due),1,due,FinanceCurrencyCode.of("ARS"),parseMinor(plannedAmount.text.toString(),false),System.currentTimeMillis()))
+                YearMonth.from(due),1,due,FinanceCurrencyCode.of("ARS"),parseMinor(plannedAmount.text.toString(),false),System.currentTimeMillis(),planTitle.text.toString().trim(),direction(planDirection)))
         }
     }.apply { tag="alpha-plan-create" }
     private val planMaterialize=d25.action("Asignar fecha exacta a cuota") {
@@ -170,13 +176,13 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
             require(month==selectedMonth())
             val ordinal=Math.toIntExact(ChronoUnit.MONTHS.between(old.definition.startPeriod,month)+1L)
             planCommand(FinanceCommitmentCreate.PlanItem(null,FinanceCommitmentCreate.ScheduleReference(old.definition.id,old.version),null,
-                month,ordinal,due,FinanceCurrencyCode.of("ARS"),old.definition.installmentMinor,System.currentTimeMillis()))
+                month,ordinal,due,FinanceCurrencyCode.of("ARS"),old.definition.installmentMinor,System.currentTimeMillis(),checkNotNull(old.definition.title),old.definition.direction))
         }
     }.apply { tag="alpha-plan-materialize" }
     private val planCancel=d25.action("Cancelar vencimiento sin pagos") {
         planInput { planCommand(FinanceCommitmentLifecycle.Cancel(selectedItem().id,System.currentTimeMillis())) }
     }.apply { tag="alpha-plan-cancel" }
-    private val planPayment=d25.action("Registrar pago local") {
+    private val planPayment=d25.action("Registrar pago / cobro local") {
         planInput {
             controller.prepare(AlphaFinanceDraft.Payment(selectedItem(),payAccounts[payAccount.selectedItemPosition].accountId,
                 parseMinor(paidAmount.text.toString(),false),LocalDate.parse(paidDate.text.toString()),
@@ -185,15 +191,15 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
     }.apply { tag="alpha-plan-pay" }
     val plan=column().apply {
         tag="alpha-manual-plan"
-        addView(d25.note("Calendario de gastos y vencimientos. Ingresos previstos aún no incluidos."))
+        addView(d25.note("Calendario de ingresos y gastos previstos. Lo esperado no es saldo real."))
         addView(planMonth);addView(planRead);addView(planStatus);addView(planForecast);addView(planRows)
         addView(d25.note("Calendario mensual sin día exacto hasta asignar fecha a una cuota."))
-        addView(schedules);addView(installment);addView(recurrence);addView(count)
+        addView(schedules);addView(scheduleTitle);addView(scheduleDirection);addView(installment);addView(recurrence);addView(count)
         addView(scheduleCreate);addView(scheduleEdit);addView(scheduleActive);addView(scheduleRetire)
         addView(d25.note("Vencimiento con fecha exacta"))
-        addView(dueDate);addView(plannedAmount);addView(planCreate);addView(planMaterialize)
+        addView(planTitle);addView(planDirection);addView(dueDate);addView(plannedAmount);addView(planCreate);addView(planMaterialize)
         addView(items);addView(planCancel)
-        addView(d25.note("Registrar pago realizado. No envía dinero."))
+        addView(d25.note("Registrar pago o cobro realizado. No envía ni solicita dinero."))
         addView(payAccount);addView(paidAmount);addView(paidDate);addView(paidConcept);addView(paidCategory);addView(planPayment)
         addView(planError);addView(planReview.view)
     }
@@ -208,13 +214,13 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
         if(scheduleRows!=newSchedules) {
             val old=scheduleRows.getOrNull(schedules.selectedItemPosition)?.definition?.id
             scheduleRows=newSchedules
-            setChoices(schedules,scheduleRows.map{it.definition.id.value+" · "+money(it.definition.installmentMinor)+" · v"+it.version+" · "+(if(it.active)"Activo" else "Pausado")})
+            setChoices(schedules,scheduleRows.map{(it.definition.title ?: it.definition.id.value)+" · "+kindText(it.definition.direction)+" · "+money(it.definition.installmentMinor)+" · v"+it.version+" · "+(if(it.active)"Activo" else "Pausado")})
             val i=scheduleRows.indexOfFirst{it.definition.id==old};if(i>=0)schedules.setSelection(i)
         }
         if(itemRows!=newItems) {
             val old=itemRows.getOrNull(items.selectedItemPosition)?.id
             itemRows=newItems
-            setChoices(items,itemRows.map{it.id.value+" · "+it.dueDate+" · "+it.state.name+" · resta "+money(it.outstandingMinor)})
+            setChoices(items,itemRows.map{(it.title ?: it.id.value)+" · "+kindText(it.direction)+" · "+it.dueDate+" · "+it.state.name+" · resta "+money(it.outstandingMinor)})
             val i=itemRows.indexOfFirst{it.id==old};if(i>=0)items.setSelection(i)
         }
         if(payAccounts!=newAccounts){payAccounts=newAccounts;setChoices(payAccount,payAccounts.map{it.displayName.value})}
@@ -227,10 +233,10 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
         planRows.removeAllViews()
         val close=product?.monthClose
         planForecast.text=if(close==null) "Proyección no disponible." else
-            "${close.period} · cierre estimado (solo gastos registrados): "+money(close.valueMinor)+" · "+close.coverage.name
+            "${close.period} · cierre estimado (ingresos y gastos previstos): "+money(close.valueMinor)+" · "+close.coverage.name
         if(product!=null) {
-            scheduleRows.forEach{r->planRows.addView(d25.note("Calendario "+r.definition.id.value+" · "+money(r.definition.installmentMinor)+" · "+(if(r.active)"Activo" else "Pausado")))}
-            itemRows.forEach{r->planRows.addView(d25.note("Vencimiento "+r.id.value+" · "+r.dueDate+" · previsto "+money(r.expectedMinor)+" · pagado "+money(r.paidMinor)+" · resta "+money(r.outstandingMinor)+" · "+r.state.name))}
+            scheduleRows.forEach{r->planRows.addView(d25.note("Calendario "+(r.definition.title ?: r.definition.id.value)+" · "+kindText(r.definition.direction)+" · "+money(r.definition.installmentMinor)+" · "+(if(r.active)"Activo" else "Pausado")))}
+            itemRows.forEach{r->planRows.addView(d25.note("Vencimiento "+(r.title ?: r.id.value)+" · "+kindText(r.direction)+" · "+r.dueDate+" · previsto "+money(r.expectedMinor)+" · registrado "+money(r.paidMinor)+" · resta "+money(r.outstandingMinor)+" · "+r.state.name))}
         }
     }
     fun render(state: AlphaFinanceUiState) {

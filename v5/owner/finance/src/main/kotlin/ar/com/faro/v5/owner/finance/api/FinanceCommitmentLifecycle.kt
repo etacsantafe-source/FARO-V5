@@ -75,6 +75,8 @@ data class FinanceCalendarItem(
     val outstandingMinor: Long,
     val state: FinanceCommitmentState,
     val due: Boolean,
+    val title:String?=null,
+    val direction:FinanceEntryKind=FinanceEntryKind.EXPENSE,
 )
 
 data class FinanceCommitmentCalendar(
@@ -96,10 +98,11 @@ object FinanceCommitmentLifecyclePayload {
     }
 
     fun payload(command: FinanceCommitmentLifecycle): CanonicalPayload =
-        CanonicalPayload.fromEncoded("${operation(command).value}.v1", encode(command))
+        CanonicalPayload.fromEncoded("${operation(command).value}.${if(command is FinanceCommitmentLifecycle.Edit && command.replacement.title!=null)"v2" else "v1"}", encode(command))
 
     fun decode(operation: OperationId, payload: CanonicalPayload): FinanceCommitmentLifecycle? {
-        if (payload.formatId != "${operation.value}.v1") return null
+        val v2=payload.formatId=="${operation.value}.v2"
+        if(!v2 && payload.formatId!="${operation.value}.v1")return null
         val bytes = payload.copyBytes()
         return runCatching {
             DataInputStream(ByteArrayInputStream(bytes)).use { input ->
@@ -109,7 +112,7 @@ object FinanceCommitmentLifecyclePayload {
                         val data = ByteArray(input.available()).also(input::readFully)
                         val schedule = FinanceCommitmentCreatePayload.decode(
                             FinanceOperations.SCHEDULE_CREATE,
-                            CanonicalPayload.fromEncoded("${FinanceOperations.SCHEDULE_CREATE.value}.v1", data),
+                            CanonicalPayload.fromEncoded("${FinanceOperations.SCHEDULE_CREATE.value}.${if(v2)"v2" else "v1"}", data),
                         ) as? FinanceCommitmentCreate.Schedule ?: return null
                         FinanceCommitmentLifecycle.Edit(schedule, version)
                     }
@@ -124,7 +127,7 @@ object FinanceCommitmentLifecyclePayload {
                     )
                     else -> return null
                 }
-                require(encode(command).contentEquals(bytes))
+                require(input.read()==-1 && this.payload(command).formatId==payload.formatId && encode(command).contentEquals(bytes))
                 command
             }
         }.getOrNull()

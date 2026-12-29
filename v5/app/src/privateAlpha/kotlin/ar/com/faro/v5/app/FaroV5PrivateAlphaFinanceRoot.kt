@@ -25,9 +25,9 @@ internal object FaroV5PrivateAlphaFinanceRoot {
     internal const val REQUEST = "faro-alpha-finance-install-request-v1.txt"
     private const val PREFIX = "faro-alpha-finance-platform-"
     private const val KEY_PREFIX = "faro_alpha_finance_v1_"
-    private const val SCHEMA = "alpha-finance-sql16-v1"
-    private const val OPERATION = "alpha-finance-genesis-v1"
-    private const val DOMAIN = "FARO_ALPHA_FINANCE_REQUEST_V1"
+    private const val SCHEMA = "alpha-finance-sql16-v2"
+    private const val OPERATION = "alpha-finance-genesis-v2"
+    private const val DOMAIN = "FARO_ALPHA_FINANCE_REQUEST_V2"
     private val privateFile = PosixFilePermissions.fromString("rw-------")
     internal val materialGate = SingleProcessMaterialWriteGate()
 

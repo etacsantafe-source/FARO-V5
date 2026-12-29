@@ -44,6 +44,7 @@ class Sql16DevFinanceCommitmentAdmission(
     private val witness: ((ExecutionReceipt, String) -> Unit)?,
 ) {
     internal val writable get() = fence != null
+    internal val isAlphaManual get()=physical.isAlphaFinance
     private var expected: BetaCommitmentImage? = null
     private var before: BetaCommitmentImage? = null
     init {
@@ -65,22 +66,33 @@ class Sql16DevFinanceCommitmentAdmission(
             op.payload.formatId == command.payload.formatId && op.payload.copyBytes().contentEquals(command.payload.copyBytes()))
     }
     private fun allowedAlpha(image: BetaCommitmentImage): Boolean {
-        if (!physical.isAlphaFinance) return true
+        if (!physical.isAlphaFinance) return when(val c=command) {
+            is BetaFinanceCommitmentCommand.Create -> when(val v=c.value) {
+                is FinanceCommitmentCreate.Debt -> true
+                is FinanceCommitmentCreate.Schedule -> v.title==null && v.direction==FinanceEntryKind.EXPENSE
+                is FinanceCommitmentCreate.PlanItem -> v.title==null && v.direction==FinanceEntryKind.EXPENSE
+            }
+            is BetaFinanceCommitmentCommand.Lifecycle -> when(val v=c.value) {
+                is FinanceCommitmentLifecycle.Edit -> v.replacement.title==null && v.replacement.direction==FinanceEntryKind.EXPENSE
+                else -> true
+            }
+        }
         fun ownSchedule(id: FinanceCommitmentId) = id.value.startsWith("alpha-schedule-") &&
-            image.rows.schedules[id.value]?.let { it.debt == null && it.currency == "ARS" } == true
+            image.rows.schedules[id.value]?.let { it.debt == null && it.currency == "ARS" && it.title!=null } == true
         fun ownItem(id: FinanceCommitmentId) = image.rows.items[id.value]?.let {
-            it.debt == null && it.currency == "ARS" &&
+            it.debt == null && it.currency == "ARS" && it.title!=null &&
                 (id.value.startsWith("alpha-plan-") || (it.schedule?.startsWith("alpha-schedule-") == true && id.value.startsWith("schedule-item-")))
         } == true
         return when (val c = command) {
             is BetaFinanceCommitmentCommand.Create -> when (val v = c.value) {
                 is FinanceCommitmentCreate.Debt -> false
-                is FinanceCommitmentCreate.Schedule -> v.debtId == null && v.id.value.startsWith("alpha-schedule-")
-                is FinanceCommitmentCreate.PlanItem -> v.debtId == null &&
+                is FinanceCommitmentCreate.Schedule -> v.debtId == null && v.title!=null && v.id.value.startsWith("alpha-schedule-")
+                is FinanceCommitmentCreate.PlanItem -> v.debtId == null && v.title!=null &&
                     (v.manualId?.value?.startsWith("alpha-plan-") == true || v.schedule?.let { ownSchedule(it.id) } == true)
             }
             is BetaFinanceCommitmentCommand.Lifecycle -> when (val v = c.value) {
-                is FinanceCommitmentLifecycle.Edit -> ownSchedule(v.id) && v.replacement.debtId == null
+                is FinanceCommitmentLifecycle.Edit -> ownSchedule(v.id) && v.replacement.debtId == null && v.replacement.title!=null &&
+                    image.rows.schedules[v.id.value]?.direction==v.replacement.direction
                 is FinanceCommitmentLifecycle.SetActive -> ownSchedule(v.id)
                 is FinanceCommitmentLifecycle.Retire -> ownSchedule(v.id)
                 is FinanceCommitmentLifecycle.Cancel -> ownItem(v.id)
@@ -108,9 +120,11 @@ class Sql16DevFinanceCommitmentAdmission(
 internal data class BetaDebtRow(val id: String,val title: String,val creditor: String,val currency: String,
     val principal: Long,val revision: Long,val created: Long,val updated: Long)
 internal data class BetaScheduleRow(val id: String,val debt: String?,val currency: String,val installment: Long,
-    val period: String,val total: Long?,val recurrence: String,val version: Long,val active: Long,val updated: Long)
+    val period: String,val total: Long?,val recurrence: String,val version: Long,val active: Long,val updated: Long,
+    val title:String?=null,val direction:FinanceEntryKind=FinanceEntryKind.EXPENSE)
 internal data class BetaPlanItemRow(val id: String,val schedule: String?,val scheduleVersion: Long?,val debt: String?,
-    val period: String,val ordinal: Long,val due: String,val currency: String,val amount: Long,val state: String,val updated: Long)
+    val period: String,val ordinal: Long,val due: String,val currency: String,val amount: Long,val state: String,val updated: Long,
+    val title:String?=null,val direction:FinanceEntryKind=FinanceEntryKind.EXPENSE)
 internal data class BetaPaymentRow(val item: String,val entry: String,val amount: Long)
 internal data class BetaCommitmentRows(val debts: Map<String,BetaDebtRow>,val schedules: Map<String,BetaScheduleRow>,
     val items: Map<String,BetaPlanItemRow>,val payments: List<BetaPaymentRow>)
@@ -120,10 +134,10 @@ internal data class BetaCommitmentImage(val ledger: FinanceSnapshot,val rows: Be
         c.principalMinor,0,c.recordedAtEpochMillis,c.recordedAtEpochMillis)
     private fun schedule(c: FinanceCommitmentCreate.Schedule,version: Long,active: Long) = BetaScheduleRow(c.id.value,
         c.debtId?.value,c.currency.value,c.installmentMinor,c.startPeriod.toString(),c.totalCount?.toLong(),
-        c.recurrence.name,version,active,c.recordedAtEpochMillis)
+        c.recurrence.name,version,active,c.recordedAtEpochMillis,c.title,c.direction)
     private fun item(c: FinanceCommitmentCreate.PlanItem) = BetaPlanItemRow(c.id.value,c.schedule?.id?.value,
         c.schedule?.version,c.debtId?.value,c.period.toString(),c.ordinal.toLong(),c.dueDate.toString(),
-        c.currency.value,c.expectedMinor,"PLANNED",c.recordedAtEpochMillis)
+        c.currency.value,c.expectedMinor,"PLANNED",c.recordedAtEpochMillis,c.title,c.direction)
     private fun debtExists(id: FinanceCommitmentId?,currency: String) =
         id == null || rows.debts[id.value]?.currency == currency
     private fun scheduleAllows(c: FinanceCommitmentCreate.PlanItem): Boolean {
@@ -131,6 +145,7 @@ internal data class BetaCommitmentImage(val ledger: FinanceSnapshot,val rows: Be
         val row=rows.schedules[reference.id.value] ?: return false
         return row.currency==c.currency.value && row.version==reference.version && row.active==1L &&
             row.version < Long.MAX_VALUE && row.debt==c.debtId?.value && row.installment==c.expectedMinor &&
+            row.direction==c.direction && row.title==c.title &&
             (row.total==null || c.ordinal.toLong()<=row.total) &&
             (row.recurrence=="MONTHLY" || c.ordinal==1) &&
             YearMonth.parse(row.period).plusMonths(c.ordinal.toLong()-1L)==c.period &&
@@ -155,7 +170,7 @@ internal data class BetaCommitmentImage(val ledger: FinanceSnapshot,val rows: Be
                 is FinanceCommitmentLifecycle.Edit -> {
                     val old=checkNotNull(rows.schedules[c.id.value])
                     check(old.currency=="ARS" && old.version==c.expectedVersion && old.version<Long.MAX_VALUE-1 &&
-                        old.updated<=c.recordedAtEpochMillis && debtExists(c.replacement.debtId,old.currency))
+                        old.updated<=c.recordedAtEpochMillis && debtExists(c.replacement.debtId,old.currency) && old.direction==c.replacement.direction)
                     rows.copy(schedules=rows.schedules+(old.id to schedule(c.replacement,old.version+1L,old.active)))
                 }
                 is FinanceCommitmentLifecycle.SetActive -> {
@@ -182,13 +197,13 @@ internal data class BetaCommitmentImage(val ledger: FinanceSnapshot,val rows: Be
     }.getOrNull()
     fun describe(command: BetaFinanceCommitmentCommand): String {
         fun money(minor:Long)="ARS " + (minor/100L) + "." + (minor%100L).toString().padStart(2,'0')
-        fun scheduleText(s:BetaScheduleRow)=s.id+" · "+money(s.installment)+" · "+s.period+" · "+s.recurrence+
+        fun scheduleText(s:BetaScheduleRow)=(s.title ?: s.id)+" · "+s.direction.name+" · "+money(s.installment)+" · "+s.period+" · "+s.recurrence+
             " · cuotas "+(s.total?.toString()?:"sin fin")+" · deuda "+(s.debt?:"sin deuda")+" · versión "+s.version
         val detail=when(command) {
             is BetaFinanceCommitmentCommand.Create -> when(val c=command.value) {
                 is FinanceCommitmentCreate.Debt -> "Declarar deuda "+c.title+" · "+c.creditor+" · "+money(c.principalMinor)+" · "+c.id.value
                 is FinanceCommitmentCreate.Schedule -> "Crear calendario "+scheduleText(schedule(c,1L,1L))
-                is FinanceCommitmentCreate.PlanItem -> "Crear cuota "+c.id.value+" · "+c.dueDate+" · "+money(c.expectedMinor)+
+                is FinanceCommitmentCreate.PlanItem -> "Crear cuota "+(c.title ?: c.id.value)+" · "+c.direction.name+" · "+c.dueDate+" · "+money(c.expectedMinor)+
                     " · período "+c.period+" · ordinal "+c.ordinal+" · deuda "+(c.debtId?.value?:"sin deuda")+
                     " · calendario "+(c.schedule?.let { it.id.value+" v"+it.version }?:"manual")
             }
@@ -197,7 +212,7 @@ internal data class BetaCommitmentImage(val ledger: FinanceSnapshot,val rows: Be
                     " → "+scheduleText(schedule(c.replacement,c.expectedVersion+1L,checkNotNull(rows.schedules[c.id.value]).active))
                 is FinanceCommitmentLifecycle.SetActive -> (if(c.active)"Reactivar " else "Pausar ")+scheduleText(checkNotNull(rows.schedules[c.id.value]))
                 is FinanceCommitmentLifecycle.Retire -> "Retirar calendario "+scheduleText(checkNotNull(rows.schedules[c.id.value]))
-                is FinanceCommitmentLifecycle.Cancel -> checkNotNull(rows.items[c.id.value]).let { "Cancelar cuota "+it.id+" · "+it.due+" · "+money(it.amount)+" · "+it.period+" · deuda "+(it.debt?:"sin deuda") }
+                is FinanceCommitmentLifecycle.Cancel -> checkNotNull(rows.items[c.id.value]).let { "Cancelar cuota "+(it.title ?: it.id)+" · "+it.direction.name+" · "+it.due+" · "+money(it.amount)+" · "+it.period+" · deuda "+(it.debt?:"sin deuda") }
             }
         }
         return "$detail. Sin movimiento de dinero."

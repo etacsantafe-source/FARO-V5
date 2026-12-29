@@ -994,8 +994,12 @@ class RealityStore(
         }
     }
 
-    private fun betaCommitmentImage() = BetaCommitmentImage(readFinance(),RealityFinance9CommitmentWriter(connection).betaRows(),
-        RealityFinance9Budget(connection).betaRows(),readBetaTransferLinks())
+    private fun betaCommitmentImage():BetaCommitmentImage {
+        financeCommitmentSql16Dev?.let { RealityAlphaFinanceCommitmentSchemaV2.verifyProfile(connection,it.isAlphaManual) }
+        financeCommitmentPaymentSql16Dev?.let { RealityAlphaFinanceCommitmentSchemaV2.verifyProfile(connection,it.isAlphaManual) }
+        return BetaCommitmentImage(readFinance(),RealityFinance9CommitmentWriter(connection).betaRows(),
+            RealityFinance9Budget(connection).betaRows(),readBetaTransferLinks())
+    }
 
     fun canReviewBetaSql16FinanceCommitment(command: BetaFinanceCommitmentCommand): Boolean = synchronized(lock) {
         checkOpen()

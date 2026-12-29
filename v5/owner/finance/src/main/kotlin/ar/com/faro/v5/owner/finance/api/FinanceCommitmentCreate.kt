@@ -48,9 +48,12 @@ sealed interface FinanceCommitmentCreate {
         val recurrence: FinanceScheduleRecurrence,
         val totalCount: Int?,
         override val recordedAtEpochMillis: Long,
+        val title: String? = null,
+        val direction: FinanceEntryKind = FinanceEntryKind.EXPENSE,
     ) : FinanceCommitmentCreate {
         init {
             require(installmentMinor > 0 && recordedAtEpochMillis >= 0)
+            requireCommitmentAttributes(title,direction,debtId)
             require(startPeriod.year in 1..9999)
             require(totalCount == null || totalCount > 0)
             require(recurrence != FinanceScheduleRecurrence.ONCE || totalCount == 1)
@@ -74,8 +77,11 @@ sealed interface FinanceCommitmentCreate {
         override val currency: FinanceCurrencyCode,
         val expectedMinor: Long,
         override val recordedAtEpochMillis: Long,
+        val title: String? = null,
+        val direction: FinanceEntryKind = FinanceEntryKind.EXPENSE,
     ) : FinanceCommitmentCreate {
         init {
+            requireCommitmentAttributes(title,direction,debtId)
             require((manualId == null) != (schedule == null))
             require(manualId == null || !manualId.value.startsWith(DERIVED_PREFIX))
             require(period.year in 1..9999 && YearMonth.from(dueDate) == period)
@@ -103,24 +109,40 @@ private fun requireDeclarationText(value: String) {
     require(value.none { it.isISOControl() } && Charsets.UTF_8.newEncoder().canEncode(value))
 }
 
+private fun requireCommitmentAttributes(title:String?,direction:FinanceEntryKind,debt:FinanceCommitmentId?) {
+    title?.let(::requireDeclarationText)
+    require(direction==FinanceEntryKind.EXPENSE || (title!=null && debt==null))
+}
+
 object FinanceCommitmentCreatePayload {
+    private fun title(command:FinanceCommitmentCreate):String?=when(command) {
+        is FinanceCommitmentCreate.Debt -> null
+        is FinanceCommitmentCreate.Schedule -> command.title
+        is FinanceCommitmentCreate.PlanItem -> command.title
+    }
+    private fun direction(command:FinanceCommitmentCreate):FinanceEntryKind=when(command) {
+        is FinanceCommitmentCreate.Debt -> FinanceEntryKind.EXPENSE
+        is FinanceCommitmentCreate.Schedule -> command.direction
+        is FinanceCommitmentCreate.PlanItem -> command.direction
+    }
     fun payload(command: FinanceCommitmentCreate): CanonicalPayload {
         val operationId = when (command) {
             is FinanceCommitmentCreate.Debt -> FinanceOperations.DEBT_CREATE
             is FinanceCommitmentCreate.Schedule -> FinanceOperations.SCHEDULE_CREATE
             is FinanceCommitmentCreate.PlanItem -> FinanceOperations.PLAN_ITEM_CREATE
         }
-        return CanonicalPayload.fromEncoded("${operationId.value}.v1", encode(command))
+        return CanonicalPayload.fromEncoded("${operationId.value}.${if(title(command)!=null)"v2" else "v1"}", encode(command))
     }
 
     fun decode(operationId: OperationId, payload: CanonicalPayload): FinanceCommitmentCreate? {
-        if (payload.formatId != "${operationId.value}.v1") return null
+        val v2=payload.formatId=="${operationId.value}.v2"
+        if(!v2 && payload.formatId!="${operationId.value}.v1")return null
         val bytes = payload.copyBytes()
         return runCatching {
             DataInputStream(ByteArrayInputStream(bytes)).use { input ->
                 val currency = FinanceCurrencyCode.of(input.readUTF())
                 val recordedAt = input.readLong()
-                val command = when (operationId) {
+                val base: FinanceCommitmentCreate = when (operationId) {
                     FinanceOperations.DEBT_CREATE -> FinanceCommitmentCreate.Debt(
                         FinanceCommitmentId(input.readUTF()), input.readUTF(), input.readUTF(),
                         currency, input.readLong(), recordedAt,
@@ -139,7 +161,15 @@ object FinanceCommitmentCreatePayload {
                     )
                     else -> return null
                 }
-                require(encode(command).contentEquals(bytes))
+                val command=if(v2) {
+                    val label=input.readUTF();val kind=FinanceEntryKind.valueOf(input.readUTF())
+                    when(base) {
+                        is FinanceCommitmentCreate.Schedule -> base.copy(title=label,direction=kind)
+                        is FinanceCommitmentCreate.PlanItem -> base.copy(title=label,direction=kind)
+                        is FinanceCommitmentCreate.Debt -> return null
+                    }
+                } else base
+                require(input.read()==-1 && this.payload(command).formatId==payload.formatId && encode(command).contentEquals(bytes))
                 command
             }
         }.getOrNull()
@@ -177,6 +207,7 @@ object FinanceCommitmentCreatePayload {
                         output.writeLong(command.expectedMinor)
                     }
                 }
+                title(command)?.let { output.writeUTF(it);output.writeUTF(direction(command).name) }
             }
             bytes.toByteArray()
         }
