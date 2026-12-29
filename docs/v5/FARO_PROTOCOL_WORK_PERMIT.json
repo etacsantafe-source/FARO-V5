@@ -1,10 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/build.gradle.kts",
-    ".github/workflows/faro-v5-private-alpha-a1-visual-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRIVATE_ALPHA_A1_VISUAL_ONLY",
   "reviewed_head": "79e13785c89b2e16c834df08c15af5ac19f41319",
   "pre_audit_head": "79e13785c89b2e16c834df08c15af5ac19f41319",
@@ -59,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,5 +81,5 @@
     "LOCAL_PREPUBLISH_VALIDATION_AND_GROUPED_ORIGINAL_XML"
   ],
   "pre_audit_guard_run_id": 52431464010,
-  "next": "READY exact2 after guard. Verify READY guard and preflight; rerun alpha only."
+  "next": "WAIT_CI alpha 52432016041 and guard52432016196; verified 5/5 original donor unaffected; no new functional permission."
 }
