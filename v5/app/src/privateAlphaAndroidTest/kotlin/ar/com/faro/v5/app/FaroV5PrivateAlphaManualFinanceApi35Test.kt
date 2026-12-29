@@ -82,12 +82,18 @@ class FaroV5PrivateAlphaManualFinanceApi35Test {
         val pos=(0 until s.count).single { s.getItemAtPosition(it).toString()==name }; s.setSelection(pos)
     }
     private fun awaitText(tag:String,part:String) {
-        rule.waitUntil(90_000) {
-            var ok=false
-            rule.activityRule.scenario.onActivity { a ->
-                val t=a.window.decorView.findViewWithTag<TextView>(tag)
-                ok=t?.text?.toString()?.contains(part)==true
-            };ok
+        var observed: String? = null
+        try {
+            rule.waitUntil(90_000) {
+                rule.activityRule.scenario.onActivity { a ->
+                    observed=a.window.decorView.findViewWithTag<TextView>(tag)?.text?.toString()
+                }
+                check(observed?.startsWith("Operación no disponible") != true) { "FARO Finance reported unavailable at $tag" }
+                observed?.contains(part)==true
+            }
+        } catch (failure: Exception) {
+            // All strings in this test are synthetic; record the actual UI condition before teardown.
+            throw AssertionError("Expected $part at $tag; observed=$observed", failure)
         }
     }
     private fun openFinance() {
@@ -95,7 +101,7 @@ class FaroV5PrivateAlphaManualFinanceApi35Test {
         rule.waitUntil(60_000){runCatching{rule.onAllNodes(nav).fetchSemanticsNodes().size==1}.getOrDefault(false)}
         rule.onNode(nav).performTouchInput{click(center)}; rule.waitForIdle()
         tap("alpha-finance-activate")
-        awaitText("p003a-status","Saldos locales actualizados")
+        awaitText("alpha-finance-home-status","Saldos locales actualizados")
     }
     private fun createAccount(name:String,initial:String,kind:Int) {
         set("alpha-account-name",name);set("alpha-account-opening",initial);choose("alpha-account-nature",kind)

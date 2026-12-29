@@ -149,6 +149,7 @@ internal class FaroV5ProductFinanceReadView(
         clearInventory()
         return verifyForegroundOnGesture()
     }
+    private val alphaHomeStatus = label("Consultá Finanzas.").apply { tag = "alpha-finance-home-status"; accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
     private val statusLine = label(if (manualAlpha) "Consultá Finanzas." else if (visualOnly) "Cuentas todavía no habilitadas." else IDLE).apply { tag = "p003a-status"; accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE }
     private val current = AtomicReference<Attempt?>(null)
     private var scope: CoroutineScope? = null
@@ -219,8 +220,11 @@ internal class FaroV5ProductFinanceReadView(
             home.addView(d25.actions(queryButton("ARS"),queryButton("USD")))
             home.addView(dashboardStatus)
         }
-        if (manualAlpha) home.addView(d25.action("Activar / consultar Finanzas") { alphaFinance?.consult() }
-            .apply { tag = "alpha-finance-activate" })
+        if (manualAlpha) {
+            home.addView(d25.action("Activar / consultar Finanzas") { alphaFinance?.consult() }
+                .apply { tag = "alpha-finance-activate" })
+            home.addView(alphaHomeStatus)
+        }
         home.addView(balanceCards)
         homeEvolutionHost.addView(evolutionCard)
         home.addView(homeEvolutionHost)
@@ -467,7 +471,9 @@ internal class FaroV5ProductFinanceReadView(
 
     private fun renderManualAlpha(state: AlphaFinanceUiState) {
         manualForms?.render(state)
-        statusLine.text = state.status
+        val shownStatus = if (state.busy) "Consultando Finanzas…" else state.status
+        statusLine.text = shownStatus
+        alphaHomeStatus.text = shownStatus
         val snap = state.snapshot
         val groups = snap?.let { ledger -> ledger.accounts.groupBy { it.currency.value }.map { (code, list) ->
             val balances = list.map { ledger.ledgerMinor(it.accountId) }

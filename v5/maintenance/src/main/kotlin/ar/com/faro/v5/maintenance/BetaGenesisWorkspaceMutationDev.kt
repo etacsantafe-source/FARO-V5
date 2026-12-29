@@ -160,7 +160,11 @@ class BetaGenesisWorkspaceMutationDev private constructor(
             result
         } catch (_: Revoked) {
             if (commitAttempted) BetaWorkspaceMutationResult.Unknown else BetaWorkspaceMutationResult.Denied
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            if (platform.isAlphaFinance) {
+                val frame = failure.stackTrace.firstOrNull { it.className.startsWith("ar.com.faro.v5.") }
+                System.err.println("FARO_ALPHA_CONTEXT_FAILURE " + failure.javaClass.simpleName + " @" + frame?.className + ":" + frame?.lineNumber)
+            }
             if (commitAttempted) BetaWorkspaceMutationResult.Unknown else BetaWorkspaceMutationResult.Unavailable
         } finally {
             synchronized(mutex) { if (active === grant) active = null }

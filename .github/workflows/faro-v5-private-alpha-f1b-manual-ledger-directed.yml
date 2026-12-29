@@ -42,8 +42,8 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD)
-          test "${#changed[@]}" -eq 18
-          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 18
+          test "${#changed[@]}" -eq 6
+          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 6
           args=()
           for path in "${changed[@]}"; do
             git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null
@@ -145,6 +145,7 @@ jobs:
           diagnostics() {
             timeout 15s adb shell dumpsys activity instrumentation > alpha-f1b-evidence/instrumentation-state.txt 2>&1 || true
             timeout 15s adb logcat -d -t 2000 > alpha-f1b-evidence/diagnostic-logcat.txt 2>&1 || true
+            timeout 15s adb logcat -d -s FAROAlphaFinance:I System.err:W TestRunner:E > alpha-f1b-evidence/finance-diagnostics.txt 2>&1 || true
           }
           trap diagnostics ERR
           sha256sum -c alpha-f1b-evidence/apk-sha256.txt
@@ -153,6 +154,7 @@ jobs:
           adb shell input keyevent KEYCODE_WAKEUP
           adb shell wm dismiss-keyguard
           adb shell logcat -b crash -c
+          adb shell logcat -c
           timeout 90s adb install -r -t alpha-f1b-apks/app.apk
           timeout 90s adb install -r -t alpha-f1b-apks/test.apk
           verify_device() {

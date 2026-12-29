@@ -41,6 +41,11 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
     private var listener: (AlphaFinanceUiState) -> Unit = {}
     private var state = AlphaFinanceUiState()
     private var closed = false
+    // Fixed-code local diagnostics: never log exception messages, amounts, IDs or inputs.
+    private fun diagnostic(stage: String, failure: Exception? = null) {
+        val frame = failure?.stackTrace?.firstOrNull { it.className.startsWith("ar.com.faro.v5.") }
+        android.util.Log.i("FAROAlphaFinance", stage + (failure?.let { " " + it.javaClass.simpleName + " @" + frame?.className + ":" + frame?.lineNumber } ?: ""))
+    }
 
     fun bind(isVisible: () -> Boolean, onState: (AlphaFinanceUiState) -> Unit) {
         check(Looper.myLooper() == Looper.getMainLooper())
@@ -49,6 +54,7 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
     }
     fun revoke() {
         check(Looper.myLooper() == Looper.getMainLooper())
+        diagnostic("FOREGROUND_REVOKED")
         epoch.incrementAndGet()
         revoker.get()?.invoke()
         state = AlphaFinanceUiState(status = "Consultá Finanzas para actualizar.")
@@ -66,11 +72,18 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
     }
     private data class Cut(val snapshot: FinanceSnapshot, val workspace: WorkspaceRevisionSnapshot)
     private fun read(platform: BetaGenesisAlphaFinancePlatform, token: Long): Cut {
+        diagnostic("READ_OPEN")
         val owner = BetaGenesisAlphaFinanceRead.open(platform, gate)
         return withAuthority(token, owner::close, owner::foregroundLost, owner::foregroundEntered) {
             owner.confirm()
-            val snapshot = owner.finance() as? BetaGenesisReadResult.Available<FinanceSnapshot> ?: error("Libro no disponible")
-            val workspace = owner.financeWorkspace() as? BetaGenesisReadResult.Available<WorkspaceRevisionSnapshot> ?: error("Contexto no disponible")
+            diagnostic("READ_LEDGER")
+            val ledgerResult = owner.finance()
+            diagnostic("READ_LEDGER_" + ledgerResult.javaClass.simpleName)
+            val snapshot = ledgerResult as? BetaGenesisReadResult.Available<FinanceSnapshot> ?: error("Libro no disponible")
+            diagnostic("READ_CONTEXT")
+            val contextResult = owner.financeWorkspace()
+            diagnostic("READ_CONTEXT_" + contextResult.javaClass.simpleName)
+            val workspace = contextResult as? BetaGenesisReadResult.Available<WorkspaceRevisionSnapshot> ?: error("Contexto no disponible")
             Cut(snapshot.value, workspace.value)
         }
     }
@@ -79,10 +92,14 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
 
     private fun activate(token: Long): Pair<BetaGenesisAlphaFinancePlatform, Cut> {
         alive(token)
+        diagnostic("ACTIVATE_START")
         if (!FaroV5PrivateAlphaFinanceRoot.isEnrollmentPresent(app)) {
+            diagnostic("ENROLL_START")
             FaroV5PrivateAlphaFinanceRoot.enroll(app)
+            diagnostic("ENROLL_DONE")
         }
         val platform = platform()
+        diagnostic("PLATFORM_READY")
         var cut = read(platform, token)
         if (cut.workspace.workspace.conversations.isEmpty()) {
             check(cut.workspace.revision == 0L && cut.workspace.workspace.activeConversationId == null)
@@ -91,7 +108,9 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
             val owner = BetaGenesisAlphaFinanceWorkspace.open(platform, gate)
             withAuthority(token, owner::close, owner::foregroundLost, owner::foregroundEntered) {
                 owner.confirmCreate(intent)
+                diagnostic("CONTEXT_CREATE")
                 val result = owner.create(intent)
+                diagnostic("CONTEXT_CREATE_" + result.javaClass.simpleName)
                 check(result is BetaWorkspaceMutationResult.Committed)
             }
             cut = read(platform, token)
@@ -212,16 +231,23 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
     }
     private fun work(block: (Long) -> AlphaFinanceUiState) {
         check(Looper.myLooper() == Looper.getMainLooper())
-        if (closed || state.busy || !visible() || !foreground()) return
+        if (closed || state.busy || !visible() || !foreground()) {
+            diagnostic("GESTURE_DENIED closed=$closed busy=${state.busy} visible=${visible()} foreground=${foreground()}")
+            return
+        }
         val token = epoch.get()
         state = state.copy(busy=true); listener(state)
         executor.execute {
             val answer = try { alive(token); block(token) }
-            catch (_: Exception) { AlphaFinanceUiState(status="Operación no disponible o pendiente. Consultá o recuperá el original; no se repite automáticamente.") }
+            catch (failure: Exception) {
+                diagnostic("WORK_FAILED", failure)
+                AlphaFinanceUiState(status="Operación no disponible o pendiente. Consultá o recuperá el original; no se repite automáticamente.")
+            }
             activity.runOnUiThread {
                 if (!closed && epoch.get() == token && visible() && foreground()) {
                     state = answer.copy(busy=false); listener(state)
-                }
+                    diagnostic("RESULT_RENDERED")
+                } else diagnostic("RESULT_REVOKED")
             }
         }
     }

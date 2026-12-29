@@ -160,7 +160,11 @@ class BetaGenesisReadGrantOwner private constructor(
             result
         } catch (_: Revoked) {
             BetaGenesisReadResult.Denied
-        } catch (_: Exception) {
+        } catch (failure: Exception) {
+            if (platform.isAlphaFinance) {
+                val frame = failure.stackTrace.firstOrNull { it.className.startsWith("ar.com.faro.v5.") }
+                System.err.println("FARO_ALPHA_READ_FAILURE " + scope.name + " " + failure.javaClass.simpleName + " @" + frame?.className + ":" + frame?.lineNumber)
+            }
             // Corrupt/missing/foreign material is not empty data. Revoke all grants
             // so an uncertain read never implicitly re-enters a new root or session.
             foregroundLostDev()
