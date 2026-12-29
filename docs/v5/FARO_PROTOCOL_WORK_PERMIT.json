@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "dd6f466e951e622aa4639c16815c79863138d791",
+    "sha": "f8e186e771fa458f3e29d35616823d5d35691d25",
     "unit_id": "S4_PRIVATE_ALPHA_F4B_GROUPED_PROTECTION",
-    "result": "RED_FIX",
-    "scope": "PRODUCT_RECEIPT_SCOPE_MISSING_PROTECTION_1_FAIL_3_NOT_RUN",
+    "result": "PASS",
+    "scope": "ALPHA_V3_FLOOR_RESERVATION_SAFE_CAPACITY_LOCAL_ONLY",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ALPHA_F4B_RECEIPT_SCOPE_RED_FIX_EXACT3_20261229.md",
-        "blob_sha": "577c818bb5996a90492ab0867da8f14cefa8cd64",
+        "path": "docs/v5/FARO_ALPHA_F4B_GROUPED_PROTECTION_B7_PASS_20261229.md",
+        "blob_sha": "9f9a49bf84b88e50613c4359b30e233a486d1c58",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_EXISTING_ROOT_MIGRATION_NO_REAL_DATA_NO_REDESIGN",
     "NO_RELEASE_NO_OTHER_OWNER_NO_BANK"
   ],
-  "next": "F4B corrected CI52603201918 originals + guard52603198577; no release."
+  "next": "F5 last three operations differential READ_ONLY audit; 26/29 Finance scoped verified; new exact authorization required before READY; no release."
 }
