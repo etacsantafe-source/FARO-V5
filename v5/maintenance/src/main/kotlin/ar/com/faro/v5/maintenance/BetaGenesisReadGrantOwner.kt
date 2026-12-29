@@ -491,7 +491,8 @@ class BetaGenesisAlphaFinanceRead private constructor(private val owner: BetaGen
         }
         owner.confirmFinanceProductReadDev(query.currency, query.zone, 60_000L)
         return when (val r = owner.financeProductCut(query)) {
-            is BetaGenesisReadResult.Available -> if (owner.validateFinanceProduct(r.value) is BetaGenesisReadResult.Available)
+            is BetaGenesisReadResult.Available -> if (owner.validateFinanceProduct(r.value) is BetaGenesisReadResult.Available &&
+                (r.value.rows.credit?.revision?.let{it==r.value.rows.dashboard.stamp.revision}?:true))
                 BetaGenesisReadResult.Available(r.value.rows) else BetaGenesisReadResult.Denied
             BetaGenesisReadResult.Denied -> BetaGenesisReadResult.Denied
             BetaGenesisReadResult.Unavailable -> BetaGenesisReadResult.Unavailable

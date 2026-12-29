@@ -77,7 +77,7 @@ class Sql16DevFinanceCommitmentAdmission(
                 else -> true
             }
         }
-        fun ownDebt(id: String?) = id == null || (id.startsWith("alpha-debt-") && image.rows.debts[id]?.currency == "ARS")
+        fun ownDebt(id: String?) = id == null || (id.startsWith("alpha-debt-") && image.rows.debts[id]?.currency == "ARS" && image.creditRows?.purchases?.values?.none{it.debt==id} != false)
         fun ownLink(id: String?, direction: FinanceEntryKind) = ownDebt(id) && (id == null || direction == FinanceEntryKind.EXPENSE)
         fun ownSchedule(id: FinanceCommitmentId) = id.value.startsWith("alpha-schedule-") &&
             image.rows.schedules[id.value]?.let { ownLink(it.debt,it.direction) && it.currency == "ARS" && it.title!=null } == true
@@ -134,7 +134,7 @@ internal data class BetaPaymentRow(val item: String,val entry: String,val amount
 internal data class BetaCommitmentRows(val debts: Map<String,BetaDebtRow>,val schedules: Map<String,BetaScheduleRow>,
     val items: Map<String,BetaPlanItemRow>,val payments: List<BetaPaymentRow>)
 internal data class BetaCommitmentImage(val ledger: FinanceSnapshot,val rows: BetaCommitmentRows,
-    val budgets: List<BetaBudgetRow>,val transfers: List<BetaTransferLink>) {
+    val budgets: List<BetaBudgetRow>,val transfers: List<BetaTransferLink>,val creditRows:CreditRows?=null) {
     private fun debt(c: FinanceCommitmentCreate.Debt) = BetaDebtRow(c.id.value,c.title,c.creditor,c.currency.value,
         c.principalMinor,0,c.recordedAtEpochMillis,c.recordedAtEpochMillis)
     private fun schedule(c: FinanceCommitmentCreate.Schedule,version: Long,active: Long) = BetaScheduleRow(c.id.value,

@@ -59,6 +59,7 @@ class Sql16DevFinanceCommitmentPaymentAdmission(
         if (image.ledger.revision != expectedRevision) return false
         before?.let { return it == image }
         val after = image.paymentChanged(command.value, isAlphaManual) ?: return false
+        if(runCatching{after.creditRows?.verify(after)}.isFailure)return false
         if (writable) { before=image; expected=after }
         return true
     }

@@ -501,6 +501,8 @@ internal class FaroV5ProductFinanceReadView(
         if(projection!=null) dashboardPlan.addView(d25.note("Comprometido a 30 días · "+(today?.commitments?.minor?.let { formatMinor("ARS",it) } ?: "No disponible")))
         state.product?.protection?.let{p->dashboardPlan.addView(d25.note("Capacidad segura · "+(p.availableMinor?.let{formatMinor("ARS",it)}?:"No disponible")+
             " · faltante "+(p.shortfallMinor?.let{formatMinor("ARS",it)}?:"No disponible")))}
+        state.product?.credit?.lines?.forEach{line->dashboardPlan.addView(d25.note("Crédito "+line.title+
+            " · disponible "+formatMinor("ARS",line.availableMinor)+" (no es saldo de cuenta)"))}
         plan.findViewWithTag<View>("d25-dashboard-plan-empty")?.visibility=if(projection==null) View.VISIBLE else View.GONE
         accountIcon(groups)
         val entries=snap?.entries?.sortedByDescending { it.effectiveAtEpochMillis }.orEmpty()

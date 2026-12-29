@@ -30,6 +30,8 @@ internal sealed interface AlphaFinanceDraft {
         val date: LocalDate, val concept: String) : AlphaFinanceDraft
     data class Budget(val key: FinanceBudgetKey,val limitMinor:Long?) : AlphaFinanceDraft
     data class Commitment(val value: BetaFinanceCommitmentCommand) : AlphaFinanceDraft
+    data class CreditLine(val name:String,val creditor:String,val limit:Long):AlphaFinanceDraft
+    data class FinancedPurchase(val lineId:String,val title:String,val category:String,val total:Long,val installments:Int,val firstDue:LocalDate):AlphaFinanceDraft
     data class Floor(val amount:Long?) : AlphaFinanceDraft
     data class Reserve(val label:String,val amount:Long) : AlphaFinanceDraft
     data class Release(val id:String) : AlphaFinanceDraft
@@ -170,6 +172,7 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
         data class Commitment(val value: BetaFinanceCommitmentCommand) : Command {
             override val payload get() = value.payload }
         data class Protection(val value:FinanceProtectionCommand) : Command { override val payload get()=value.payload }
+        data class Credit(val value:FinanceCreditCommand) : Command { override val payload get()=value.payload }
         data class Payment(val value: BetaFinanceCommitmentPaymentCommand) : Command {
             override val payload get() = value.payload }
     }
@@ -215,6 +218,17 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
             is AlphaFinanceDraft.Commitment -> {
                 check(product?.dashboard?.stamp?.revision == cut.snapshot.revision)
                 Command.Commitment(draft.value)
+            }
+            is AlphaFinanceDraft.CreditLine -> {
+                check(product?.credit?.revision==cut.snapshot.revision)
+                Command.Credit(FinanceCreditCommand(FinanceOperations.CREDIT_LINE_CREATE,"alpha-credit-event-"+id,cut.snapshot.revision,now,
+                    "alpha-credit-line-"+id,draft.name.trim(),draft.limit,creditor=draft.creditor.trim()))
+            }
+            is AlphaFinanceDraft.FinancedPurchase -> {
+                val credit=checkNotNull(product?.credit);check(credit.revision==cut.snapshot.revision)
+                val line=credit.lines.single{it.id==draft.lineId};require(draft.total<=line.availableMinor)
+                Command.Credit(FinanceCreditCommand(FinanceOperations.FINANCED_PURCHASE_RECORD,"alpha-credit-event-"+id,cut.snapshot.revision,now,
+                    line.id,draft.title.trim(),draft.total,category=draft.category.trim(),installments=draft.installments,firstDue=draft.firstDue))
             }
             is AlphaFinanceDraft.Floor -> protection(if(draft.amount==null)FinanceOperations.SAVINGS_FLOOR_CLEAR else FinanceOperations.SAVINGS_FLOOR_SET,amount=draft.amount)
             is AlphaFinanceDraft.Reserve -> protection(FinanceOperations.RESERVATION_CREATE,"alpha-reservation-"+id,draft.label.trim(),draft.amount)
@@ -268,6 +282,12 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
                     is FinanceCommitmentLifecycle.Retire -> "Retirar calendario sin historial ${scheduleName(q.id)} v${q.expectedVersion}"
                     is FinanceCommitmentLifecycle.Cancel -> "Cancelar vencimiento sin registros ${itemName(q.id)}"
                 }
+            }
+            is Command.Credit -> cmd.value.let { q ->
+                if(q.operation==FinanceOperations.CREDIT_LINE_CREATE)
+                    "Línea de crédito "+q.title+" · "+q.creditor+" · límite "+money(q.amountMinor)+". No mueve dinero."
+                else "Compra financiada "+q.title+" · "+(product?.credit?.lines?.singleOrNull{it.id==q.lineId}?.title?:q.lineId)+
+                    " · "+money(q.amountMinor)+" · "+q.installments+" cuotas desde "+q.firstDue+" · "+q.category+". No mueve dinero."
             }
             is Command.Protection -> cmd.value.let { q ->
                 val reservation=product?.protection?.reservations?.singleOrNull{it.id==q.reservationId}
@@ -327,6 +347,10 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
                         FinanceOperations.SCHEDULE_DELETE,FinanceOperations.PLAN_ITEM_CANCEL).single { it.value==format.substringBeforeLast('.') }
                     Command.Commitment(BetaFinanceCommitmentCommand.Lifecycle(checkNotNull(FinanceCommitmentLifecyclePayload.decode(op,payload))))
                 }
+                "${FinanceOperations.CREDIT_LINE_CREATE.value}.v1", "${FinanceOperations.FINANCED_PURCHASE_RECORD.value}.v1" -> {
+                    val op=FinanceOperations.CREDIT_MUTATIONS.single{it.value==format.substringBeforeLast('.')}
+                    Command.Credit(checkNotNull(FinanceCreditPayload.decode(op,payload)))
+                }
                 "${FinanceOperations.SAVINGS_FLOOR_SET.value}.v1", "${FinanceOperations.SAVINGS_FLOOR_CLEAR.value}.v1",
                 "${FinanceOperations.RESERVATION_CREATE.value}.v1", "${FinanceOperations.RESERVATION_RELEASE.value}.v1",
                 "${FinanceOperations.RESERVATION_APPLY.value}.v1" -> {
@@ -377,6 +401,8 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
                 is Command.Commitment -> BetaFinanceCommitmentAction(BetaFinanceCommitmentIntent(request,ALPHA_FINANCE_WORKSPACE,cmd.value,ledgerRevision,lane),
                     gesture,workspaceRevision,review).let { owner.confirm(it); alive(token); owner.execute(it) }
                 is Command.Protection -> BetaFinanceProtectionAction(BetaFinanceProtectionIntent(request,ALPHA_FINANCE_WORKSPACE,cmd.value,ledgerRevision,lane),
+                    gesture,workspaceRevision,review).let { owner.confirm(it); alive(token); owner.execute(it) }
+                is Command.Credit -> BetaFinanceCreditAction(BetaFinanceCreditIntent(request,ALPHA_FINANCE_WORKSPACE,cmd.value,ledgerRevision,lane),
                     gesture,workspaceRevision,review).let { owner.confirm(it); alive(token); owner.execute(it) }
                 is Command.Payment -> BetaFinanceCommitmentPaymentAction(BetaFinanceCommitmentPaymentIntent(request,ALPHA_FINANCE_WORKSPACE,cmd.value,ledgerRevision,lane),
                     gesture,workspaceRevision,review).let { owner.confirm(it); alive(token); owner.execute(it) }

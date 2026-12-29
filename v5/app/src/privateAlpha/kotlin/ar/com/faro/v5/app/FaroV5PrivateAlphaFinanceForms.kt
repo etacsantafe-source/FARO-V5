@@ -160,6 +160,25 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
     private val paidDate=field("Fecha del pago o cobro AAAA-MM-DD","alpha-plan-payment-date").apply { setText(LocalDate.now().toString()) }
     private val paidConcept=field("Concepto de pago o cobro","alpha-plan-payment-concept")
     private val paidCategory=field("Categoría","alpha-plan-payment-category")
+    private val creditName=field("Nombre de línea de crédito","alpha-credit-name")
+    private val creditLender=field("Acreedor","alpha-credit-lender")
+    private val creditLimit=field("Límite ARS","alpha-credit-limit",InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+    private val creditCreate=d25.action("Crear línea de crédito"){planInput{
+        controller.prepare(AlphaFinanceDraft.CreditLine(creditName.text.toString(),creditLender.text.toString(),parseMinor(creditLimit.text.toString(),false)))
+    }}.apply{tag="alpha-credit-create"}
+    private val creditSelection=spinner("alpha-credit-selection",emptyList())
+    private var creditLines:List<FinanceCreditLine> = emptyList()
+    private val creditRows=column().apply{tag="alpha-credit-rows"}
+    private val financedTitle=field("Nombre de compra financiada","alpha-financed-title")
+    private val financedCategory=field("Categoría","alpha-financed-category")
+    private val financedAmount=field("Total financiado ARS","alpha-financed-amount",InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+    private val financedCount=field("Cantidad de cuotas","alpha-financed-count",InputType.TYPE_CLASS_NUMBER)
+    private val financedDate=field("Primera cuota AAAA-MM-DD","alpha-financed-date").apply{setText(LocalDate.now().toString())}
+    private val financedCreate=d25.action("Registrar compra financiada"){planInput{
+        controller.prepare(AlphaFinanceDraft.FinancedPurchase(creditLines[creditSelection.selectedItemPosition].id,
+            financedTitle.text.toString(),financedCategory.text.toString(),parseMinor(financedAmount.text.toString(),false),
+            financedCount.text.toString().toInt(),LocalDate.parse(financedDate.text.toString())))
+    }}.apply{tag="alpha-financed-create"}
     private val debtTitle=field("Nombre de la deuda","alpha-debt-title")
     private val debtCreditor=field("Acreedor","alpha-debt-creditor")
     private val debtPrincipal=field("Capital declarado ARS","alpha-debt-principal",InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
@@ -254,6 +273,10 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
         addView(reconciliationStatus);addView(reconciliationRows)
         addView(d25.note("Deudas locales. Declarar capital no mueve dinero; registrá las cuotas aparte."))
         addView(debtTitle);addView(debtCreditor);addView(debtPrincipal);addView(debtCreate)
+        addView(d25.note("Líneas de crédito y compras financiadas · no son dinero disponible."))
+        addView(creditName);addView(creditLender);addView(creditLimit);addView(creditCreate);addView(creditRows)
+        addView(creditSelection);addView(financedTitle);addView(financedCategory);addView(financedAmount);addView(financedCount);addView(financedDate);addView(financedCreate)
+
         addView(d25.note("Vincular una deuda existente al nuevo calendario o vencimiento (opcional)."))
         addView(debtSelection)
         addView(d25.note("Calendario mensual sin día exacto hasta asignar fecha a una cuota."))
@@ -304,6 +327,19 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
             "${product?.query?.from} · ${product?.query?.budgetKey?.category?.value} · límite "+(budget.limitMinor?.let(::money)?:"Sin límite")+
             " · gasto "+money(budget.actualSpentMinor)+" · gastos previstos sin categoría "+money(budget.uncategorizedCommitmentsMinor)+
             " · disponible presupuestario "+money(budget.estimatedAvailableMinor)+" · "+budget.coverage.name
+        val credit=product?.credit
+        val lines=credit?.lines.orEmpty()
+        if(creditLines!=lines){
+            val old=creditLines.getOrNull(creditSelection.selectedItemPosition)?.id
+            creditLines=lines;setChoices(creditSelection,lines.map{it.title+" · disponible "+money(it.availableMinor)})
+            val i=lines.indexOfFirst{it.id==old};if(i>=0)creditSelection.setSelection(i)
+        }
+        creditCreate.isEnabled=enabled&&credit!=null
+        financedCreate.isEnabled=enabled&&credit!=null&&lines.isNotEmpty()
+        creditRows.removeAllViews()
+        if(credit==null)creditRows.addView(d25.note("Crédito no disponible."))
+        credit?.lines?.forEach{l->creditRows.addView(d25.note(l.title+" · límite "+money(l.limitMinor)+" · utilizado "+money(l.usedMinor)+" · disponible "+money(l.availableMinor)))}
+        credit?.purchases?.forEach{v->creditRows.addView(d25.note(v.title+" · financiado "+money(v.principalMinor)+" · pagado "+money(v.paidMinor)+" · pendiente "+money(v.outstandingMinor)))}
         val protection=product?.protection
         val active=protection?.reservations?.filter{it.state=="ACTIVE"}.orEmpty()
         if(reservationRows!=active){

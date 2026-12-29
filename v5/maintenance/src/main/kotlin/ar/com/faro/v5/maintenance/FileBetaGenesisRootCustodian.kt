@@ -5,6 +5,7 @@ import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
 import ar.com.faro.v5.store.reality.BetaGenesisEmptyStoreReadback
 import ar.com.faro.v5.store.reality.RealityAlphaFinanceCommitmentSchemaV2
 import ar.com.faro.v5.store.reality.RealityAlphaFinanceProtectionSchemaV3
+import ar.com.faro.v5.store.reality.RealityAlphaFinanceCreditSchemaV4
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.nio.file.Files
@@ -64,8 +65,9 @@ class FileBetaGenesisRootCustodian private constructor(
         val root: Path get() { requireLive(); return this@FileBetaGenesisRootCustodian.root }
         val request: BetaGenesisInstallRequest get() { requireLive(); return this@FileBetaGenesisRootCustodian.request }
         val protectedMarkerName: String get() { requireLive(); return BetaGenesisNamespace.MARKER }
-        val alphaFinanceV3: Boolean get() { requireLive(); return platform?.isAlphaFinance==true && request.descriptor.schemaSetFingerprint==RealityAlphaFinanceProtectionSchemaV3.FINGERPRINT }
-        val alphaFinanceV2: Boolean get() { requireLive(); return platform?.isAlphaFinance==true && request.descriptor.schemaSetFingerprint in setOf(RealityAlphaFinanceCommitmentSchemaV2.FINGERPRINT,RealityAlphaFinanceProtectionSchemaV3.FINGERPRINT) }
+        val alphaFinanceV4: Boolean get() { requireLive(); return platform?.isAlphaFinance==true && request.descriptor.schemaSetFingerprint==RealityAlphaFinanceCreditSchemaV4.FINGERPRINT }
+        val alphaFinanceV3: Boolean get() { requireLive(); return platform?.isAlphaFinance==true && request.descriptor.schemaSetFingerprint in setOf(RealityAlphaFinanceProtectionSchemaV3.FINGERPRINT,RealityAlphaFinanceCreditSchemaV4.FINGERPRINT) }
+        val alphaFinanceV2: Boolean get() { requireLive(); return platform?.isAlphaFinance==true && request.descriptor.schemaSetFingerprint in setOf(RealityAlphaFinanceCommitmentSchemaV2.FINGERPRINT,RealityAlphaFinanceProtectionSchemaV3.FINGERPRINT,RealityAlphaFinanceCreditSchemaV4.FINGERPRINT) }
         /** Fresh only: establish exact private child directory modes before sealing. */
         fun prepareFreshAndroidDirectories(vararg paths: Path) {
             requireLive()
@@ -102,7 +104,7 @@ class FileBetaGenesisRootCustodian private constructor(
                 requireBuilderFence()
                 check(BetaGenesisSeal.capture(root, request, platform = platform) == before)
             }
-            BetaGenesisEmptyStoreReadback.verifyProfile(BetaGenesisSeal.stagePath(root, request), request.operation.value, source, finished, ::fence,alphaFinanceV2,alphaFinanceV3)
+            BetaGenesisEmptyStoreReadback.verifyProfile(BetaGenesisSeal.stagePath(root, request), request.operation.value, source, finished, ::fence,alphaFinanceV2,alphaFinanceV3,alphaFinanceV4)
             fence()
             check(BetaGenesisSeal.capture(root, request, sync = true, platform = platform) == before)
             fence()
@@ -295,8 +297,9 @@ class FileBetaGenesisRootCustodian private constructor(
                 check(BetaGenesisSeal.capture(root, expected, exactActiveNames = activeNames, platform = platform) == snapshot)
             }
             BetaGenesisEmptyStoreReadback.verifyProfile(BetaGenesisSeal.stagePath(root, expected), expected.operation.value,
-                header.source, header.finished, ::fence,platform?.isAlphaFinance==true && expected.descriptor.schemaSetFingerprint in setOf(RealityAlphaFinanceCommitmentSchemaV2.FINGERPRINT,RealityAlphaFinanceProtectionSchemaV3.FINGERPRINT),
-                platform?.isAlphaFinance==true && expected.descriptor.schemaSetFingerprint==RealityAlphaFinanceProtectionSchemaV3.FINGERPRINT)
+                header.source, header.finished, ::fence,platform?.isAlphaFinance==true && expected.descriptor.schemaSetFingerprint in setOf(RealityAlphaFinanceCommitmentSchemaV2.FINGERPRINT,RealityAlphaFinanceProtectionSchemaV3.FINGERPRINT,RealityAlphaFinanceCreditSchemaV4.FINGERPRINT),
+                platform?.isAlphaFinance==true && expected.descriptor.schemaSetFingerprint in setOf(RealityAlphaFinanceProtectionSchemaV3.FINGERPRINT,RealityAlphaFinanceCreditSchemaV4.FINGERPRINT),
+                platform?.isAlphaFinance==true && expected.descriptor.schemaSetFingerprint==RealityAlphaFinanceCreditSchemaV4.FINGERPRINT)
             fence()
             return SealEvidence(expected, root, prior.evidence.sha256, BetaGenesisSeal.sha(record.bytes),
                 header.closed, header.source, header.finished)
@@ -420,19 +423,20 @@ class FileBetaGenesisRootCustodian private constructor(
                         val stage = BetaGenesisSeal.stagePath(root, expected)
                         val phase: EntryRead
                         val schemas: Map<String, String>
-                        val alphaV3=android.isAlphaFinance && expected.descriptor.schemaSetFingerprint==RealityAlphaFinanceProtectionSchemaV3.FINGERPRINT
-                        val alphaV2=android.isAlphaFinance && expected.descriptor.schemaSetFingerprint in setOf(RealityAlphaFinanceCommitmentSchemaV2.FINGERPRINT,RealityAlphaFinanceProtectionSchemaV3.FINGERPRINT)
+                        val alphaV4=android.isAlphaFinance && expected.descriptor.schemaSetFingerprint==RealityAlphaFinanceCreditSchemaV4.FINGERPRINT
+                        val alphaV3=android.isAlphaFinance && expected.descriptor.schemaSetFingerprint in setOf(RealityAlphaFinanceProtectionSchemaV3.FINGERPRINT,RealityAlphaFinanceCreditSchemaV4.FINGERPRINT)
+                        val alphaV2=android.isAlphaFinance && expected.descriptor.schemaSetFingerprint in setOf(RealityAlphaFinanceCommitmentSchemaV2.FINGERPRINT,RealityAlphaFinanceProtectionSchemaV3.FINGERPRINT,RealityAlphaFinanceCreditSchemaV4.FINGERPRINT)
                         if (historical) {
                             // Authenticate original phase before ANY read-only SQLite connection.
                             phase = materialRecords.getValue(BetaGenesisMaterialAdmission.RECORD)
                             schemas = BetaGenesisMaterialAdmission.authenticate(phase.bytes, android, material, phase.pin.identity)
                             fence()
-                            check(BetaGenesisEmptyStoreReadback.verifyMaterialSchemaProfile(stage, pristine = false, requireMaterialIdentity = ::fence,alphaFinanceV2=alphaV2,alphaFinanceV3=alphaV3) == schemas) {
+                            check(BetaGenesisEmptyStoreReadback.verifyMaterialSchemaProfile(stage, pristine = false, requireMaterialIdentity = ::fence,alphaFinanceV2=alphaV2,alphaFinanceV3=alphaV3,alphaFinanceV4=alphaV4) == schemas) {
                                 "Mutable material schema identity changed"
                             }
                         } else {
                             check(materialMode == BetaGenesisMaterialPin.Mode.RUNTIME_CREATE)
-                            schemas = BetaGenesisEmptyStoreReadback.verifyMaterialSchemaProfile(stage, pristine = true, requireMaterialIdentity = ::fence,alphaFinanceV2=alphaV2,alphaFinanceV3=alphaV3)
+                            schemas = BetaGenesisEmptyStoreReadback.verifyMaterialSchemaProfile(stage, pristine = true, requireMaterialIdentity = ::fence,alphaFinanceV2=alphaV2,alphaFinanceV3=alphaV3,alphaFinanceV4=alphaV4)
                             fence()
                             admissionFault(BetaGenesisMaterialAdmission.Fault.BEFORE_CREATE)
                             fence()
