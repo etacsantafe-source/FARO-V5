@@ -34,8 +34,8 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD)
-          test "${#changed[@]}" -eq 2
-          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 2
+          test "${#changed[@]}" -eq 1
+          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 1
           args=()
           for path in "${changed[@]}"; do
             git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null
@@ -164,26 +164,62 @@ jobs:
           verify_device "$APP_PACKAGE.test" alpha-f4a-apks/test.apk
           runner="$APP_PACKAGE.test/androidx.test.runner.AndroidJUnitRunner"
           test_class=ar.com.faro.v5.app.FaroV5PrivateAlphaBudgetReconciliationApi35Test
+          record_focus() {
+            local stem="$1"
+            timeout 15s adb shell dumpsys window > "$stem-window.txt" &&
+            timeout 15s adb shell dumpsys activity activities > "$stem-activity.txt" &&
+            timeout 15s adb shell dumpsys power > "$stem-power.txt" &&
+            timeout 15s adb shell dumpsys window policy > "$stem-policy.txt"
+          }
+          app_focus_healthy() {
+            local stem="$1"
+            grep -Eq 'mWakefulness=Awake([[:space:]]|$)' "$stem-power.txt" &&
+            grep -Eq '^[[:space:]]*showing=false[[:space:]]*$' "$stem-policy.txt" &&
+            ! grep -Eq '^[[:space:]]*showing=true[[:space:]]*$' "$stem-policy.txt" &&
+            ! grep -Eiq 'Application Not Responding|Application Error|ANR Dialog' "$stem-window.txt" "$stem-activity.txt" &&
+            grep -Eq "mCurrentFocus.*$APP_PACKAGE/.*FaroV5PrivateAlphaActivity" "$stem-window.txt" &&
+            grep -Eq "mFocusedApp.*$APP_PACKAGE/.*FaroV5PrivateAlphaActivity" "$stem-window.txt" &&
+            grep -Eq "(topResumedActivity|mResumedActivity).*$APP_PACKAGE/.*FaroV5PrivateAlphaActivity" "$stem-activity.txt"
+          }
+          launcher_anr_focused() {
+            grep -Eq 'mCurrentFocus=.*Application Not Responding: com\.google\.android\.apps\.nexuslauncher\}' "$1-window.txt"
+          }
           prepare_focus() {
-            local method="$1" attempt
+            local method="$1" attempt stem home launcher
             for attempt in 1 2 3; do
-              {
-                echo "PRE-INSTRUMENT $method attempt=$attempt"
-                adb get-state
-                adb shell getprop sys.boot_completed
-                adb shell input keyevent KEYCODE_WAKEUP
-                adb shell wm dismiss-keyguard
-                timeout 45s adb shell am start -W -n "$APP_PACKAGE/ar.com.faro.v5.app.FaroV5PrivateAlphaActivity" || true
+              stem="alpha-f4a-evidence/preflight-$method-$attempt"
+              echo "PRE-INSTRUMENT $method attempt=$attempt" | tee "$stem.txt"
+              test "$(timeout 15s adb get-state | tr -d '\r')" = device
+              test "$(timeout 15s adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+              timeout 15s adb shell input keyevent KEYCODE_WAKEUP
+              timeout 15s adb shell wm dismiss-keyguard
+              record_focus "$stem-pre"
+              if launcher_anr_focused "$stem-pre"; then
+                home="$(timeout 20s adb shell cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME | tr -d '\r' | tail -n 1)"
+                if [[ ! "$home" =~ ^com\.google\.android\.apps\.nexuslauncher/[.a-zA-Z0-9_]+$ ]]; then
+                  echo "BLOCKED_INFRA unexpected resolved HOME: $home" | tee -a "$stem.txt"; return 1
+                fi
+                launcher="${home%%/*}"
+                echo "RECOVER_CONFIRMED_LAUNCHER_ANR $launcher" | tee -a "$stem.txt"
+                timeout 20s adb shell am force-stop --user 0 "$launcher"
+                timeout 30s adb shell am start -W --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME -n "$home" >> "$stem.txt" 2>&1 || true
                 sleep 2
-                timeout 15s adb shell dumpsys window | grep -E 'mCurrentFocus|mFocusedApp|mShowingLockscreen' || true
-                timeout 15s adb shell dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity' || true
-                timeout 15s adb shell dumpsys power | grep -E 'mWakefulness=|Display Power:' || true
-              } > "alpha-f4a-evidence/preflight-$method-$attempt.txt" 2>&1
-              cat "alpha-f4a-evidence/preflight-$method-$attempt.txt"
-              if test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 &&
-                 timeout 15s adb shell dumpsys window | grep -E "mCurrentFocus.*$APP_PACKAGE/.*FaroV5PrivateAlphaActivity" &&
-                 timeout 15s adb shell dumpsys activity activities | grep -E "(topResumedActivity|mResumedActivity).*$APP_PACKAGE/.*FaroV5PrivateAlphaActivity"; then
-                return 0
+                record_focus "$stem-home"
+              elif grep -Eq 'mCurrentFocus=.*(Application Not Responding|Application Error|ANR Dialog)' "$stem-pre-window.txt"; then
+                echo "STOP_UNKNOWN_OR_APP_DIALOG" | tee -a "$stem.txt"; return 1
+              fi
+              timeout 45s adb shell am start -W -n "$APP_PACKAGE/ar.com.faro.v5.app.FaroV5PrivateAlphaActivity" >> "$stem.txt" 2>&1 || true
+              sleep 2
+              record_focus "$stem-post1"
+              grep -E 'mCurrentFocus|mFocusedApp' "$stem-post1-window.txt" | tee -a "$stem.txt" || true
+              grep -E 'topResumedActivity|mResumedActivity' "$stem-post1-activity.txt" | tee -a "$stem.txt" || true
+              if app_focus_healthy "$stem-post1"; then
+                sleep 2
+                record_focus "$stem-post2"
+                if app_focus_healthy "$stem-post2"; then
+                  echo "FARO_F4A_APP_FOCUS_HEALTH_PASS samples=2" | tee -a "$stem.txt"
+                  return 0
+                fi
               fi
               sleep 3
             done
