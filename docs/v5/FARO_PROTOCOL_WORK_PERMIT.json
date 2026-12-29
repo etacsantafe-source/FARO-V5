@@ -1,17 +1,28 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRIVATE_ALPHA_F1B_GROUPED_MANUAL_LEDGER",
-  "reviewed_head": "e4a14384dffea3619ee2d070342b46b122111612",
-  "pre_audit_head": "e4a14384dffea3619ee2d070342b46b122111612",
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisFinanceAccountDev.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReadGrantOwner.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceCommitmentAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceCommitmentPaymentAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceController.kt",
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceForms.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaCommitmentsApi35Test.kt",
+    ".github/workflows/faro-v5-private-alpha-f2a-commitments-horizon-directed.yml"
+  ],
+  "unit_id": "S4_PRIVATE_ALPHA_F2A_GROUPED_COMMITMENTS_HORIZON",
+  "reviewed_head": "31b8e3c11a35e34b639915275206e71423b83984",
+  "pre_audit_head": "31b8e3c11a35e34b639915275206e71423b83984",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F1B_ACTIVATION_RED_FIX_EXACT6_20261229.md",
-          "blob_sha": "5233206abc23964f6c0bffa0de1c35b25fe34e04",
+          "path": "docs/v5/FARO_ALPHA_F2A_GROUPED_COMMITMENTS_HORIZON_EXACT10_NO_READY_20261229.md",
+          "blob_sha": "4adcb34a21eb0150fe49f441dad5622a06039d5c",
           "marker": "## B1"
         }
       ]
@@ -20,8 +31,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F1B_ACTIVATION_RED_FIX_EXACT6_20261229.md",
-          "blob_sha": "5233206abc23964f6c0bffa0de1c35b25fe34e04",
+          "path": "docs/v5/FARO_ALPHA_F2A_GROUPED_COMMITMENTS_HORIZON_EXACT10_NO_READY_20261229.md",
+          "blob_sha": "4adcb34a21eb0150fe49f441dad5622a06039d5c",
           "marker": "## B2"
         }
       ]
@@ -30,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F1B_ACTIVATION_RED_FIX_EXACT6_20261229.md",
-          "blob_sha": "5233206abc23964f6c0bffa0de1c35b25fe34e04",
+          "path": "docs/v5/FARO_ALPHA_F2A_GROUPED_COMMITMENTS_HORIZON_EXACT10_NO_READY_20261229.md",
+          "blob_sha": "4adcb34a21eb0150fe49f441dad5622a06039d5c",
           "marker": "## B3"
         }
       ]
@@ -40,8 +51,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F1B_ACTIVATION_RED_FIX_EXACT6_20261229.md",
-          "blob_sha": "5233206abc23964f6c0bffa0de1c35b25fe34e04",
+          "path": "docs/v5/FARO_ALPHA_F2A_GROUPED_COMMITMENTS_HORIZON_EXACT10_NO_READY_20261229.md",
+          "blob_sha": "4adcb34a21eb0150fe49f441dad5622a06039d5c",
           "marker": "## B4"
         }
       ]
@@ -50,14 +61,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F1B_ACTIVATION_RED_FIX_EXACT6_20261229.md",
-          "blob_sha": "5233206abc23964f6c0bffa0de1c35b25fe34e04",
+          "path": "docs/v5/FARO_ALPHA_F2A_GROUPED_COMMITMENTS_HORIZON_EXACT10_NO_READY_20261229.md",
+          "blob_sha": "4adcb34a21eb0150fe49f441dad5622a06039d5c",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "0e77c37d15e704e06502a1c0fcad217def0ffd64",
@@ -72,13 +83,13 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Sentinel_c40b89a7549c8191932356f9309f161d replying Sentinel_2ba880c9117881918285a949ef96865b: Autorizo F1B exact18 y encadenamiento",
+  "authorization": "USER_EXPLICIT Sentinel_b9cec00da7908191a4ae4ad15496e858 replying Sentinel_f544cb832b308191ad0f99172f7230ae: Autorizo F2A exact10 y encadenamiento",
   "unit_scoped_restrictions": [
-    "ALPHA_FINANCE_ARS_MANUAL_ONLY_ACCOUNT_ENTRY_TRANSFER_SNAPSHOT",
-    "PRESERVE_APPLY_REVIEW_RECEIPTS_NO_DEV_GUARD_WEAKENING",
-    "NO_REAL_DATA_IN_CI_NO_BANK_ACTION_OR_OTHER_OWNERS",
-    "EXPLICIT_FOREGROUND_RECEIPTS_NO_NEW_PUBLICATION_NO_G15"
+    "ALPHA_FINANCE_EXPENSE_SIDE_ONLY",
+    "NO_DEBT_NO_INCOME_PROJECTION_CONTRACT_YET_NO_SCHEMA_CHANGE",
+    "PRESERVE_F1B_AND_DEV_GATES_ATOMIC_RECEIPTS",
+    "NO_PUBLIC_APK_NO_REAL_USER_DATA_NO_EXTERNAL_MONEY"
   ],
-  "pre_audit_guard_run_id": 52485096812,
-  "next": "F2A exact10 NO READY, human authorization + preaudit guard required; F2B expected income/labels pending."
+  "pre_audit_guard_run_id": 52489145795,
+  "next": "Exact10 preflight then F2A grouped expense commitments, native evidence"
 }
