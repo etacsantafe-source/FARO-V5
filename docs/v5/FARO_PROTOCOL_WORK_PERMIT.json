@@ -1,17 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/app/build.gradle.kts",
+    ".github/workflows/faro-v5-private-alpha-a1-visual-directed.yml"
+  ],
   "unit_id": "S4_PRIVATE_ALPHA_A1_VISUAL_ONLY",
-  "reviewed_head": "062274c5e89c26de4b9674de3bc41442fef83dbc",
-  "pre_audit_head": "92b5a60fceff5d0698f5d2a4ecd449e250ce33c9",
+  "reviewed_head": "79e13785c89b2e16c834df08c15af5ac19f41319",
+  "pre_audit_head": "79e13785c89b2e16c834df08c15af5ac19f41319",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_VISUAL_EXACT11_NO_READY_20261228.md",
-          "blob_sha": "336ef14aca9d4ed33da8004e34c04b59e2dee45f",
+          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_FRAGMENT_LINT_RED_FIX_EXACT2_20261228.md",
+          "blob_sha": "7281f1c582417d7ee7c9465923d7806aacf89d05",
           "marker": "## B1"
         }
       ]
@@ -20,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_VISUAL_EXACT11_NO_READY_20261228.md",
-          "blob_sha": "336ef14aca9d4ed33da8004e34c04b59e2dee45f",
+          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_FRAGMENT_LINT_RED_FIX_EXACT2_20261228.md",
+          "blob_sha": "7281f1c582417d7ee7c9465923d7806aacf89d05",
           "marker": "## B2"
         }
       ]
@@ -30,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_VISUAL_EXACT11_NO_READY_20261228.md",
-          "blob_sha": "336ef14aca9d4ed33da8004e34c04b59e2dee45f",
+          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_FRAGMENT_LINT_RED_FIX_EXACT2_20261228.md",
+          "blob_sha": "7281f1c582417d7ee7c9465923d7806aacf89d05",
           "marker": "## B3"
         }
       ]
@@ -40,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_VISUAL_EXACT11_NO_READY_20261228.md",
-          "blob_sha": "336ef14aca9d4ed33da8004e34c04b59e2dee45f",
+          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_FRAGMENT_LINT_RED_FIX_EXACT2_20261228.md",
+          "blob_sha": "7281f1c582417d7ee7c9465923d7806aacf89d05",
           "marker": "## B4"
         }
       ]
@@ -50,14 +53,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_VISUAL_EXACT11_NO_READY_20261228.md",
-          "blob_sha": "336ef14aca9d4ed33da8004e34c04b59e2dee45f",
+          "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_FRAGMENT_LINT_RED_FIX_EXACT2_20261228.md",
+          "blob_sha": "7281f1c582417d7ee7c9465923d7806aacf89d05",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "698bc27ac1c2c1ce75199ebfdfc531e8ec92e7ae",
@@ -72,7 +75,7 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Sentinel_d7f54943a6048191b384d6fb3c421ea4 replying Sentinel_30737a7458e08191afacc17b47592a73: Autorizo A1 exact11 y encadenamiento",
+  "authorization": "Same-unit RED_FIX exact2 literal subset of USER_EXPLICIT Sentinel_d7f54943a6048191b384d6fb3c421ea4: Autorizo A1 exact11 y encadenamiento",
   "unit_scoped_restrictions": [
     "VISUAL_ONLY_PRIVATE_ALPHA_TEST_NOT_FOR_DISTRIBUTION",
     "NO_OWNER_AUTHORITY_NO_SYNTHETIC_DATA_NO_EGRESS_NO_G15",
@@ -80,6 +83,6 @@
     "NO_SIGNING_KEY_OR_UPDATER_UNTIL_A2",
     "LOCAL_PREPUBLISH_VALIDATION_AND_GROUPED_ORIGINAL_XML"
   ],
-  "pre_audit_guard_run_id": 52426556531,
-  "next": "A1 lint exact2 same-unit RED_FIX after documentary guard; separate READY."
+  "pre_audit_guard_run_id": 52431464010,
+  "next": "READY exact2 after guard. Verify READY guard and preflight; rerun alpha only."
 }
