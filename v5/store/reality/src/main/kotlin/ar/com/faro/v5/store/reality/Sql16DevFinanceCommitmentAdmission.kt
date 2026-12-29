@@ -77,21 +77,26 @@ class Sql16DevFinanceCommitmentAdmission(
                 else -> true
             }
         }
+        fun ownDebt(id: String?) = id == null || (id.startsWith("alpha-debt-") && image.rows.debts[id]?.currency == "ARS")
+        fun ownLink(id: String?, direction: FinanceEntryKind) = ownDebt(id) && (id == null || direction == FinanceEntryKind.EXPENSE)
         fun ownSchedule(id: FinanceCommitmentId) = id.value.startsWith("alpha-schedule-") &&
-            image.rows.schedules[id.value]?.let { it.debt == null && it.currency == "ARS" && it.title!=null } == true
+            image.rows.schedules[id.value]?.let { ownLink(it.debt,it.direction) && it.currency == "ARS" && it.title!=null } == true
         fun ownItem(id: FinanceCommitmentId) = image.rows.items[id.value]?.let {
-            it.debt == null && it.currency == "ARS" && it.title!=null &&
+            ownLink(it.debt,it.direction) && it.currency == "ARS" && it.title!=null &&
                 (id.value.startsWith("alpha-plan-") || (it.schedule?.startsWith("alpha-schedule-") == true && id.value.startsWith("schedule-item-")))
         } == true
         return when (val c = command) {
             is BetaFinanceCommitmentCommand.Create -> when (val v = c.value) {
-                is FinanceCommitmentCreate.Debt -> false
-                is FinanceCommitmentCreate.Schedule -> v.debtId == null && v.title!=null && v.id.value.startsWith("alpha-schedule-")
-                is FinanceCommitmentCreate.PlanItem -> v.debtId == null && v.title!=null &&
-                    (v.manualId?.value?.startsWith("alpha-plan-") == true || v.schedule?.let { ownSchedule(it.id) } == true)
+                is FinanceCommitmentCreate.Debt -> v.id.value.startsWith("alpha-debt-")
+                is FinanceCommitmentCreate.Schedule -> ownLink(v.debtId?.value,v.direction) && v.title!=null && v.id.value.startsWith("alpha-schedule-")
+                is FinanceCommitmentCreate.PlanItem -> ownLink(v.debtId?.value,v.direction) && v.title!=null &&
+                    (v.manualId?.value?.startsWith("alpha-plan-") == true || v.schedule?.let {
+                        ownSchedule(it.id) && image.rows.schedules[it.id.value]?.debt==v.debtId?.value
+                    } == true)
             }
             is BetaFinanceCommitmentCommand.Lifecycle -> when (val v = c.value) {
-                is FinanceCommitmentLifecycle.Edit -> ownSchedule(v.id) && v.replacement.debtId == null && v.replacement.title!=null &&
+                is FinanceCommitmentLifecycle.Edit -> ownSchedule(v.id) && ownLink(v.replacement.debtId?.value,v.replacement.direction) &&
+                    v.replacement.title!=null && image.rows.schedules[v.id.value]?.debt==v.replacement.debtId?.value &&
                     image.rows.schedules[v.id.value]?.direction==v.replacement.direction
                 is FinanceCommitmentLifecycle.SetActive -> ownSchedule(v.id)
                 is FinanceCommitmentLifecycle.Retire -> ownSchedule(v.id)

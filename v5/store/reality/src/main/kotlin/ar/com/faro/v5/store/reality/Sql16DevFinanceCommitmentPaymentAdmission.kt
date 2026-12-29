@@ -35,8 +35,9 @@ class Sql16DevFinanceCommitmentPaymentAdmission(
     private var before: BetaCommitmentImage? = null
     init {
         require(sequence == 1L && expectedRevision in 0L until Long.MAX_VALUE && (fence != null) == (witness != null))
-        if (physical.isAlphaFinance) require(command.operation == FinanceOperations.PLAN_ITEM_EXECUTE && command.value.debtId == null &&
-            command.value.expense.provenanceLabel == "alpha-local-manual" && command.value.expense.entryId.value.startsWith("alpha-entry-"))
+        if (physical.isAlphaFinance) require(command.operation == (if(command.value.debtId==null) FinanceOperations.PLAN_ITEM_EXECUTE else FinanceOperations.DEBT_PAYMENT_RECORD) &&
+            command.value.expense.provenanceLabel == "alpha-local-manual" && command.value.expense.entryId.value.startsWith("alpha-entry-") &&
+            (command.value.debtId == null || (command.value.debtId?.value?.startsWith("alpha-debt-")==true && command.value.expense.kind==FinanceEntryKind.EXPENSE)))
         else require(command.value.expense.provenanceLabel == "beta-local-synthetic-dev" && command.value.expense.kind==FinanceEntryKind.EXPENSE)
         require(contract.operationId == command.operation &&
             contract.capabilityId == (if (command.operation == FinanceOperations.DEBT_PAYMENT_RECORD) FinanceOperations.CAPABILITY_ID else CapabilityId("N-027")) &&
@@ -93,11 +94,20 @@ private fun BetaCommitmentImage.paid(payment: FinanceCommitmentPayment): Long {
     check(total<=item.amount)
     return total
 }
+private fun BetaCommitmentImage.requireAlphaPaymentLink(payment: FinanceCommitmentPayment) {
+    val item=checkNotNull(rows.items[payment.planItemId.value])
+    val id=payment.planItemId.value
+    check(item.title!=null && (id.startsWith("alpha-plan-") ||
+        (id.startsWith("schedule-item-") && item.schedule?.startsWith("alpha-schedule-")==true)))
+    val debt=payment.debtId?.value
+    check(item.debt==debt && (debt==null || (debt.startsWith("alpha-debt-") &&
+        rows.debts[debt]?.currency=="ARS" && item.direction==FinanceEntryKind.EXPENSE)))
+}
 internal fun BetaCommitmentImage.paymentChanged(payment: FinanceCommitmentPayment, alpha: Boolean = false): BetaCommitmentImage? = runCatching {
     val expense=payment.expense
     val account=ledger.accounts.single { it.accountId==expense.accountId }
     check(account.currency==payment.currency && (alpha || (account.nature==FinanceAccountNature.CASH && account.openingBalanceMinor==0L)))
-    if (alpha) check(payment.debtId == null && payment.planItemId.value.let { it.startsWith("alpha-plan-") || it.startsWith("schedule-item-") })
+    if (alpha) requireAlphaPaymentLink(payment)
     if(expense.kind==FinanceEntryKind.EXPENSE) check(ledger.ledgerMinor(account.accountId)>=expense.amountMinor)
     else { check(alpha);Math.addExact(ledger.ledgerMinor(account.accountId),expense.amountMinor) }
     val total=paid(payment)
@@ -113,7 +123,7 @@ internal fun BetaCommitmentImage.paymentChanged(payment: FinanceCommitmentPaymen
 internal fun BetaCommitmentImage.provesPayment(payment: FinanceCommitmentPayment, alpha: Boolean = false): Boolean = runCatching {
     val entry=payment.entrySnapshot()
     val total=paid(payment)
-    if(alpha)check(rows.items[payment.planItemId.value]?.title!=null)
+    if(alpha) requireAlphaPaymentLink(payment)
     else check(entry.kind==FinanceEntryKind.EXPENSE)
     val account=ledger.accounts.single { it.accountId==entry.accountId }
     account.currency==payment.currency && (alpha || (account.nature==FinanceAccountNature.CASH && account.openingBalanceMinor==0L)) &&

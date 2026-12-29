@@ -357,9 +357,10 @@ internal class BetaGenesisFinanceMaterialScope(
         val requestedLane = accountIntent?.lane ?: entryIntent?.lane ?: transferIntent?.lane ?: commitmentIntent?.lane ?: paymentIntent?.lane
         if (physical.isAlphaFinance) {
             if (requestedLane != BetaFinanceInputLane.ALPHA_MANUAL || requested.chat != ALPHA_FINANCE_WORKSPACE ||
-                budgetIntent != null || commitmentIntent?.command?.operation == FinanceOperations.DEBT_CREATE ||
+                budgetIntent != null ||
                 (commitmentIntent!=null && commitmentIntent.command.operation in setOf(FinanceOperations.SCHEDULE_CREATE,FinanceOperations.SCHEDULE_UPDATE,FinanceOperations.PLAN_ITEM_CREATE) && !commitmentIntent.command.payload.formatId.endsWith(".v2")) ||
-                (paymentIntent != null && (paymentIntent.command.operation != FinanceOperations.PLAN_ITEM_EXECUTE || paymentIntent.command.value.debtId != null))) return BetaFinanceResult.Denied
+                (paymentIntent != null && paymentIntent.command.operation !=
+                    (if(paymentIntent.command.value.debtId==null) FinanceOperations.PLAN_ITEM_EXECUTE else FinanceOperations.DEBT_PAYMENT_RECORD))) return BetaFinanceResult.Denied
         } else if (requestedLane == BetaFinanceInputLane.ALPHA_MANUAL) return BetaFinanceResult.Denied
         val operation = when {
             accountIntent != null -> FinanceOperations.ACCOUNT_CREATE
@@ -1002,14 +1003,13 @@ class BetaGenesisAlphaFinanceLedger private constructor(private val owner: BetaG
     fun execute(action: BetaFinanceEntryAction): BetaFinanceResult = owner.executeExact(action.exact()) {}
     fun execute(action: BetaFinanceTransferAction): BetaFinanceResult = owner.executeExact(action.exact()) {}
     fun confirm(action: BetaFinanceCommitmentAction) {
-        check(action.intent.lane == BetaFinanceInputLane.ALPHA_MANUAL && action.intent.chat == ALPHA_FINANCE_WORKSPACE &&
-            action.intent.command.operation != FinanceOperations.DEBT_CREATE)
+        check(action.intent.lane == BetaFinanceInputLane.ALPHA_MANUAL && action.intent.chat == ALPHA_FINANCE_WORKSPACE)
         owner.confirmWorkspaceExact(action.exact(), 120_000L)
         if (action.requiresFinance) owner.confirmFinanceExact(action.exact(), 120_000L)
     }
     fun confirm(action: BetaFinanceCommitmentPaymentAction) {
         check(action.intent.lane == BetaFinanceInputLane.ALPHA_MANUAL && action.intent.chat == ALPHA_FINANCE_WORKSPACE &&
-            action.intent.command.operation == FinanceOperations.PLAN_ITEM_EXECUTE && action.intent.command.value.debtId == null)
+            action.intent.command.operation == (if(action.intent.command.value.debtId==null) FinanceOperations.PLAN_ITEM_EXECUTE else FinanceOperations.DEBT_PAYMENT_RECORD))
         owner.confirmWorkspaceExact(action.exact(), 120_000L)
         if (action.requiresFinance) owner.confirmFinanceExact(action.exact(), 120_000L)
     }

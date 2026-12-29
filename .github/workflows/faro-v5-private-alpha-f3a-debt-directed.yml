@@ -1,0 +1,198 @@
+name: FARO private alpha F3A debt payments directed
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - 'v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceCommitmentAdmission.kt'
+      - 'v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceCommitmentPaymentAdmission.kt'
+      - 'v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisFinanceAccountDev.kt'
+      - 'v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceController.kt'
+      - 'v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceForms.kt'
+      - 'v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaDebtApi35Test.kt'
+      - '.github/workflows/faro-v5-private-alpha-f3a-debt-directed.yml'
+permissions:
+  contents: read
+jobs:
+  android:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRIVATE_ALPHA_F3A_GROUPED_DEBT_PAYMENTS')
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      APP_PACKAGE: ar.com.faro.alpha.productbeta
+      EXPECTED_CERT: 341994c516d63020da91c168f1d46fabcd5f5af4d32e1275e854c6e6aa0e6282
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact source and permit
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD)
+          test "${#changed[@]}" -eq 7
+          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 7
+          args=()
+          for path in "${changed[@]}"; do
+            git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null
+            args+=(--path "$path")
+          done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit S4_PRIVATE_ALPHA_F3A_GROUPED_DEBT_PAYMENTS "${args[@]}"
+          mkdir -p alpha-f3a-evidence
+          git rev-parse HEAD > alpha-f3a-evidence/source-sha.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare SDK and compile unchanged native transport for both Alpha ABIs
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+          bin="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for abi in x86_64 arm64-v8a; do
+            case "$abi" in
+              x86_64) triple=x86_64-linux-android ;;
+              arm64-v8a) triple=aarch64-linux-android ;;
+            esac
+            out="v5/app/src/privateAlpha/jniLibs/$abi"
+            mkdir -p "$out"
+            "$bin/${triple}35-clang" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared \
+              v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o "$out/libfaro_sql16_android_noreplace.so"
+            test -s "$out/libfaro_sql16_android_noreplace.so"
+          done
+          sha256sum v5/app/src/privateAlpha/jniLibs/*/*.so > alpha-f3a-evidence/native-sha256.txt
+      - name: Compile signed Alpha and test APK once, erase temporary signer
+        env:
+          KEY_B64: ${{ secrets.FARO_ALPHA_KEYSTORE_B64 }}
+          FARO_ALPHA_KEYSTORE_PASSWORD: ${{ secrets.FARO_ALPHA_KEYSTORE_PASSWORD }}
+          FARO_ALPHA_KEY_PASSWORD: ${{ secrets.FARO_ALPHA_KEY_PASSWORD }}
+          FARO_ALPHA_KEY_ALIAS: faro-alpha
+        run: |
+          set -euo pipefail
+          test -n "$KEY_B64" && test -n "$FARO_ALPHA_KEYSTORE_PASSWORD" && test -n "$FARO_ALPHA_KEY_PASSWORD"
+          umask 077
+          export FARO_ALPHA_KEYSTORE_FILE="$RUNNER_TEMP/faro-alpha-f3a.p12"
+          trap 'rm -f "$FARO_ALPHA_KEYSTORE_FILE"' EXIT
+          printf '%s' "$KEY_B64" | base64 -d > "$FARO_ALPHA_KEYSTORE_FILE"
+          unset KEY_B64
+          test -s "$FARO_ALPHA_KEYSTORE_FILE"
+          (cd v5 && ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+            -PfaroPrivateAlphaAndroidTest=true -PfaroPrivateAlphaStableSigning=true \
+            -PfaroPrivateAlphaVersionCode=72 -PfaroPrivateAlphaVersionName=5.0.0-alpha.72 \
+            :app:assemblePrivateAlpha :app:assemblePrivateAlphaAndroidTest) 2>&1 | tee alpha-f3a-evidence/build.log
+          mkdir -p alpha-f3a-apks
+          cp v5/app/build/outputs/apk/privateAlpha/app-privateAlpha.apk alpha-f3a-apks/app.apk
+          cp v5/app/build/outputs/apk/androidTest/privateAlpha/app-privateAlpha-androidTest.apk alpha-f3a-apks/test.apk
+          sign="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          for f in alpha-f3a-apks/*.apk; do
+            "$sign" verify --print-certs "$f" > "alpha-f3a-evidence/$(basename "$f").cert.txt"
+            test "$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "alpha-f3a-evidence/$(basename "$f").cert.txt")" = "$EXPECTED_CERT"
+          done
+          sha256sum alpha-f3a-apks/*.apk > alpha-f3a-evidence/apk-sha256.txt
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging alpha-f3a-apks/app.apk > alpha-f3a-evidence/badging.txt
+          grep -F "package: name='$APP_PACKAGE' versionCode='72'" alpha-f3a-evidence/badging.txt
+          apkanalyzer="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name apkanalyzer -print -quit)"
+          "$apkanalyzer" manifest print alpha-f3a-apks/app.apk > alpha-f3a-evidence/manifest.xml
+          python3 - <<'PY'
+          import os, hashlib, xml.etree.ElementTree as ET, zipfile
+          ns='{http://schemas.android.com/apk/res/android}'
+          root=ET.parse('alpha-f3a-evidence/manifest.xml').getroot()
+          assert root.get('package')==os.environ['APP_PACKAGE']
+          a=root.find('application')
+          assert a.get(ns+'name')=='ar.com.faro.v5.app.FaroV5PrivateAlphaApplication'
+          assert a.get(ns+'debuggable','false')=='false' and a.get(ns+'allowBackup')=='false'
+          assert {x.get(ns+'name') for x in root if x.tag.startswith('uses-permission')}=={'android.permission.INTERNET','android.permission.POST_NOTIFICATIONS','android.permission.REQUEST_INSTALL_PACKAGES'}
+          assert not [x for x in a if x.tag in ('provider','service','activity-alias')]
+          receivers=a.findall('receiver')
+          assert len(receivers)==1 and receivers[0].get(ns+'exported')=='false'
+          acts=a.findall('activity')
+          assert len(acts)==1 and acts[0].get(ns+'name')=='ar.com.faro.v5.app.FaroV5PrivateAlphaActivity'
+          with zipfile.ZipFile('alpha-f3a-apks/app.apk') as z:
+              for abi in ('x86_64','arm64-v8a'):
+                  name=f'lib/{abi}/libfaro_sql16_android_noreplace.so'
+                  actual=z.read(name)
+                  assert actual[:4]==b'\x7fELF'
+                  # AGP may strip debug symbols; the packaged artifact is hashed independently.
+                  with open('alpha-f3a-evidence/packaged-native-sha256.txt','a') as f:
+                      f.write(f'{hashlib.sha256(actual).hexdigest()}  {name}\n')
+              assert not any(n.startswith('assets/faro-') or (n.startswith('assets/') and 'synthetic' in n.lower()) for n in z.namelist())
+          PY
+      - name: Prepare bounded native grouped session
+        run: |
+          cat > "$RUNNER_TEMP/faro-f3a.sh" <<'SCRIPT'
+          set -Eeuo pipefail
+          cd "$GITHUB_WORKSPACE"
+          diagnostics() {
+            timeout 15s adb shell dumpsys activity instrumentation > alpha-f3a-evidence/instrumentation-state.txt 2>&1 || true
+            timeout 15s adb logcat -d -t 2000 > alpha-f3a-evidence/diagnostic-logcat.txt 2>&1 || true
+            timeout 15s adb logcat -d -s FAROAlphaFinance:I System.err:W TestRunner:E > alpha-f3a-evidence/finance-diagnostics.txt 2>&1 || true
+          }
+          trap diagnostics ERR
+          sha256sum -c alpha-f3a-evidence/apk-sha256.txt
+          adb get-state | grep -Fx device
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell logcat -b crash -c
+          adb shell logcat -c
+          timeout 90s adb install -r -t alpha-f3a-apks/app.apk
+          timeout 90s adb install -r -t alpha-f3a-apks/test.apk
+          verify_device() {
+            local pkg="$1" file="$2" path hash expected
+            path="$(adb shell pm path "$pkg" | tr -d '\r' | sed -n 's/^package://p' | head -1)"
+            test -n "$path"
+            hash="$(adb shell sha256sum "$path" | tr -d '\r' | cut -d' ' -f1)"
+            expected="$(sha256sum "$file" | cut -d' ' -f1)"
+            test "$hash" = "$expected"
+            printf '%s %s\n' "$pkg" "$hash" >> alpha-f3a-evidence/device-apks.txt
+          }
+          verify_device "$APP_PACKAGE" alpha-f3a-apks/app.apk
+          verify_device "$APP_PACKAGE.test" alpha-f3a-apks/test.apk
+          runner="$APP_PACKAGE.test/androidx.test.runner.AndroidJUnitRunner"
+          test_class=ar.com.faro.v5.app.FaroV5PrivateAlphaDebtApi35Test
+          instrument() {
+            local method="$1" file="$2"
+            echo "START $method"
+            timeout --kill-after=10s 900s adb shell am instrument -w -r -e class "$test_class#$method" "$runner" | tee "alpha-f3a-evidence/$file"
+            grep -F 'OK (1 test)' "alpha-f3a-evidence/$file"
+            ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_STATUS_CODE: -[12]' "alpha-f3a-evidence/$file"
+          }
+          instrument a01DeclareDebtWithoutCashMovement declaration-original.txt
+          instrument a02LinkedScheduleAndPartialPayment partial-original.txt
+          instrument a03CompleteDebtPaymentAndNegatives complete-original.txt
+          timeout 30s adb shell am force-stop "$APP_PACKAGE"
+          timeout 30s adb shell am force-stop "$APP_PACKAGE.test"
+          instrument a04ColdRestartAndDuplicateDenied restart-negative-original.txt
+          adb logcat -b crash -d > alpha-f3a-evidence/crash.txt
+          test ! -s alpha-f3a-evidence/crash.txt
+          echo FARO_ALPHA_F3A_DEBT_NATIVE_PASS > alpha-f3a-evidence/result.txt
+          SCRIPT
+          bash -n "$RUNNER_TEMP/faro-f3a.sh"
+      - name: Enable emulator KVM
+        run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Grouped API35 declaration, linked installments and debt payment
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          disable-animations: true
+          emulator-boot-timeout: 600
+          script: bash "$RUNNER_TEMP/faro-f3a.sh"
+      - name: Retain original evidence only, never publish APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: faro-alpha-f3a-originals-${{ github.run_attempt }}
+          path: alpha-f3a-evidence
+          if-no-files-found: error

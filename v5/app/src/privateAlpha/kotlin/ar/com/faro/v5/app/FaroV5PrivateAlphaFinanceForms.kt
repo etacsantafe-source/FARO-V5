@@ -129,6 +129,17 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
     private val paidDate=field("Fecha del pago o cobro AAAA-MM-DD","alpha-plan-payment-date").apply { setText(LocalDate.now().toString()) }
     private val paidConcept=field("Concepto de pago o cobro","alpha-plan-payment-concept")
     private val paidCategory=field("Categoría","alpha-plan-payment-category")
+    private val debtTitle=field("Nombre de la deuda","alpha-debt-title")
+    private val debtCreditor=field("Acreedor","alpha-debt-creditor")
+    private val debtPrincipal=field("Capital declarado ARS","alpha-debt-principal",InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+    private val debtSelection=spinner("alpha-debt-selection",listOf("Sin deuda"))
+    private var debtRows:List<FinanceCommitmentCreate.Debt> = emptyList()
+    private fun selectedDebt():FinanceCommitmentId? {
+        selectedMonth()
+        val position=debtSelection.selectedItemPosition
+        require(position in 0..debtRows.size)
+        return if(position==0)null else debtRows[position-1].id
+    }
     private var displayedMonth:YearMonth? = null
     private var scheduleRows:List<FinanceCalendarSchedule> = emptyList()
     private var itemRows:List<FinanceCalendarItem> = emptyList()
@@ -144,17 +155,25 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
     private fun selectedMonth():YearMonth=YearMonth.parse(planMonth.text.toString()).also { require(it==displayedMonth) }
     private fun selectedSchedule()=scheduleRows[schedules.selectedItemPosition].also { selectedMonth() }
     private fun selectedItem()=itemRows[items.selectedItemPosition].also { selectedMonth() }
-    private fun scheduleDefinition(id:FinanceCommitmentId): FinanceCommitmentCreate.Schedule {
+    private fun scheduleDefinition(id:FinanceCommitmentId, debtId:FinanceCommitmentId?): FinanceCommitmentCreate.Schedule {
         val r=if(recurrence.selectedItemPosition==0) FinanceScheduleRecurrence.ONCE else FinanceScheduleRecurrence.MONTHLY
         val n=if(r==FinanceScheduleRecurrence.ONCE) 1 else count.text.toString().trim().takeIf{it.isNotEmpty()}?.toInt()
-        return FinanceCommitmentCreate.Schedule(id,null,FinanceCurrencyCode.of("ARS"),
+        return FinanceCommitmentCreate.Schedule(id,debtId,FinanceCurrencyCode.of("ARS"),
             parseMinor(installment.text.toString(),false),selectedMonth(),r,n,System.currentTimeMillis(),scheduleTitle.text.toString().trim(),direction(scheduleDirection))
     }
+    private val debtCreate=d25.action("Declarar deuda") {
+        planInput {
+            selectedMonth()
+            planCommand(FinanceCommitmentCreate.Debt(FinanceCommitmentId("alpha-debt-"+UUID.randomUUID()),
+                debtTitle.text.toString().trim(),debtCreditor.text.toString().trim(),FinanceCurrencyCode.of("ARS"),
+                parseMinor(debtPrincipal.text.toString(),false),System.currentTimeMillis()))
+        }
+    }.apply { tag="alpha-debt-create" }
     private val scheduleCreate=d25.action("Crear calendario") {
-        planInput { planCommand(scheduleDefinition(FinanceCommitmentId("alpha-schedule-"+UUID.randomUUID()))) }
+        planInput { planCommand(scheduleDefinition(FinanceCommitmentId("alpha-schedule-"+UUID.randomUUID()),selectedDebt())) }
     }.apply { tag="alpha-schedule-create" }
     private val scheduleEdit=d25.action("Modificar calendario seleccionado") {
-        planInput { val old=selectedSchedule();val next=scheduleDefinition(old.definition.id);require(next.direction==old.definition.direction);planCommand(FinanceCommitmentLifecycle.Edit(next,old.version)) }
+        planInput { val old=selectedSchedule();val next=scheduleDefinition(old.definition.id,old.definition.debtId);require(next.direction==old.definition.direction);planCommand(FinanceCommitmentLifecycle.Edit(next,old.version)) }
     }.apply { tag="alpha-schedule-update" }
     private val scheduleActive=d25.action("Pausar / reactivar calendario") {
         planInput { val old=selectedSchedule();planCommand(FinanceCommitmentLifecycle.SetActive(old.definition.id,old.version,!old.active,System.currentTimeMillis())) }
@@ -166,7 +185,7 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
         planInput {
             val due=LocalDate.parse(dueDate.text.toString())
             require(YearMonth.from(due)==selectedMonth())
-            planCommand(FinanceCommitmentCreate.PlanItem(FinanceCommitmentId("alpha-plan-"+UUID.randomUUID()),null,null,
+            planCommand(FinanceCommitmentCreate.PlanItem(FinanceCommitmentId("alpha-plan-"+UUID.randomUUID()),null,selectedDebt(),
                 YearMonth.from(due),1,due,FinanceCurrencyCode.of("ARS"),parseMinor(plannedAmount.text.toString(),false),System.currentTimeMillis(),planTitle.text.toString().trim(),direction(planDirection)))
         }
     }.apply { tag="alpha-plan-create" }
@@ -175,7 +194,7 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
             val old=selectedSchedule();val due=LocalDate.parse(dueDate.text.toString());val month=YearMonth.from(due)
             require(month==selectedMonth())
             val ordinal=Math.toIntExact(ChronoUnit.MONTHS.between(old.definition.startPeriod,month)+1L)
-            planCommand(FinanceCommitmentCreate.PlanItem(null,FinanceCommitmentCreate.ScheduleReference(old.definition.id,old.version),null,
+            planCommand(FinanceCommitmentCreate.PlanItem(null,FinanceCommitmentCreate.ScheduleReference(old.definition.id,old.version),old.definition.debtId,
                 month,ordinal,due,FinanceCurrencyCode.of("ARS"),old.definition.installmentMinor,System.currentTimeMillis(),checkNotNull(old.definition.title),old.definition.direction))
         }
     }.apply { tag="alpha-plan-materialize" }
@@ -193,6 +212,10 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
         tag="alpha-manual-plan"
         addView(d25.note("Calendario de ingresos y gastos previstos. Lo esperado no es saldo real."))
         addView(planMonth);addView(planRead);addView(planStatus);addView(planForecast);addView(planRows)
+        addView(d25.note("Deudas locales. Declarar capital no mueve dinero; registrá las cuotas aparte."))
+        addView(debtTitle);addView(debtCreditor);addView(debtPrincipal);addView(debtCreate)
+        addView(d25.note("Vincular una deuda existente al nuevo calendario o vencimiento (opcional)."))
+        addView(debtSelection)
         addView(d25.note("Calendario mensual sin día exacto hasta asignar fecha a una cuota."))
         addView(schedules);addView(scheduleTitle);addView(scheduleDirection);addView(installment);addView(recurrence);addView(count)
         addView(scheduleCreate);addView(scheduleEdit);addView(scheduleActive);addView(scheduleRetire)
@@ -204,29 +227,38 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
         addView(planError);addView(planReview.view)
     }
     private fun money(v:Long?)=v?.let { "ARS "+BigDecimal.valueOf(it,2).toPlainString() } ?: "No disponible"
+    private fun debtLabel(id:FinanceCommitmentId?)=id?.let { key -> debtRows.singleOrNull{it.id==key}?.title ?: key.value } ?: "Sin deuda"
     private fun renderPlan(state:AlphaFinanceUiState) {
         planStatus.text=state.status
         val product=state.product
         displayedMonth=product?.query?.from
-        val newSchedules=product?.calendar?.schedules.orEmpty().filter { it.definition.debtId==null }
-        val newItems=product?.calendar?.items.orEmpty().filter { it.debtId==null }
+        val newDebts=product?.calendar?.debts.orEmpty()
+        if(debtRows!=newDebts) {
+            val old=debtRows.getOrNull(debtSelection.selectedItemPosition-1)?.id
+            debtRows=newDebts
+            setChoices(debtSelection,listOf("Sin deuda")+debtRows.map{it.title+" · "+it.creditor+" · capital "+money(it.principalMinor)})
+            val i=debtRows.indexOfFirst{it.id==old};debtSelection.setSelection(if(i>=0)i+1 else 0)
+        }
+        val newSchedules=product?.calendar?.schedules.orEmpty()
+        val newItems=product?.calendar?.items.orEmpty()
         val newAccounts=state.snapshot?.accounts.orEmpty()
         if(scheduleRows!=newSchedules) {
             val old=scheduleRows.getOrNull(schedules.selectedItemPosition)?.definition?.id
             scheduleRows=newSchedules
-            setChoices(schedules,scheduleRows.map{(it.definition.title ?: it.definition.id.value)+" · "+kindText(it.definition.direction)+" · "+money(it.definition.installmentMinor)+" · v"+it.version+" · "+(if(it.active)"Activo" else "Pausado")})
+            setChoices(schedules,scheduleRows.map{(it.definition.title ?: it.definition.id.value)+" · "+kindText(it.definition.direction)+" · "+money(it.definition.installmentMinor)+" · v"+it.version+" · "+(if(it.active)"Activo" else "Pausado")+" · "+debtLabel(it.definition.debtId)})
             val i=scheduleRows.indexOfFirst{it.definition.id==old};if(i>=0)schedules.setSelection(i)
         }
         if(itemRows!=newItems) {
             val old=itemRows.getOrNull(items.selectedItemPosition)?.id
             itemRows=newItems
-            setChoices(items,itemRows.map{(it.title ?: it.id.value)+" · "+kindText(it.direction)+" · "+it.dueDate+" · "+it.state.name+" · resta "+money(it.outstandingMinor)})
+            setChoices(items,itemRows.map{(it.title ?: it.id.value)+" · "+kindText(it.direction)+" · "+it.dueDate+" · "+it.state.name+" · resta "+money(it.outstandingMinor)+" · "+debtLabel(it.debtId)})
             val i=itemRows.indexOfFirst{it.id==old};if(i>=0)items.setSelection(i)
         }
         if(payAccounts!=newAccounts){payAccounts=newAccounts;setChoices(payAccount,payAccounts.map{it.displayName.value})}
         val enabled=!state.busy && state.preview==null && product!=null && state.snapshot!=null
         planRead.isEnabled=!state.busy
-        listOf(scheduleCreate,planCreate).forEach{it.isEnabled=enabled}
+        listOf(debtCreate,scheduleCreate,planCreate).forEach{it.isEnabled=enabled}
+        debtSelection.isEnabled=enabled
         listOf(scheduleEdit,scheduleActive,scheduleRetire,planMaterialize).forEach{it.isEnabled=enabled&&scheduleRows.isNotEmpty()}
         planCancel.isEnabled=enabled&&itemRows.isNotEmpty()
         planPayment.isEnabled=enabled&&itemRows.isNotEmpty()&&payAccounts.isNotEmpty()
@@ -235,8 +267,9 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
         planForecast.text=if(close==null) "Proyección no disponible." else
             "${close.period} · cierre estimado (ingresos y gastos previstos): "+money(close.valueMinor)+" · "+close.coverage.name
         if(product!=null) {
-            scheduleRows.forEach{r->planRows.addView(d25.note("Calendario "+(r.definition.title ?: r.definition.id.value)+" · "+kindText(r.definition.direction)+" · "+money(r.definition.installmentMinor)+" · "+(if(r.active)"Activo" else "Pausado")))}
-            itemRows.forEach{r->planRows.addView(d25.note("Vencimiento "+(r.title ?: r.id.value)+" · "+kindText(r.direction)+" · "+r.dueDate+" · previsto "+money(r.expectedMinor)+" · registrado "+money(r.paidMinor)+" · resta "+money(r.outstandingMinor)+" · "+r.state.name))}
+            debtRows.forEach { d -> planRows.addView(d25.note("Deuda "+d.title+" · "+d.creditor+" · capital declarado "+money(d.principalMinor))) }
+            scheduleRows.forEach{r->planRows.addView(d25.note("Calendario "+(r.definition.title ?: r.definition.id.value)+" · "+kindText(r.definition.direction)+" · "+money(r.definition.installmentMinor)+" · "+(if(r.active)"Activo" else "Pausado")+" · "+debtLabel(r.definition.debtId)))}
+            itemRows.forEach{r->planRows.addView(d25.note("Vencimiento "+(r.title ?: r.id.value)+" · "+kindText(r.direction)+" · "+r.dueDate+" · previsto "+money(r.expectedMinor)+" · registrado "+money(r.paidMinor)+" · resta "+money(r.outstandingMinor)+" · "+r.state.name+" · "+debtLabel(r.debtId)))}
         }
     }
     fun render(state: AlphaFinanceUiState) {
