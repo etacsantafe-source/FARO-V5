@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "dot-reminder-notice-b6-exact16",
+  "token_hash": "2e5050d10e9c00a0edaec527039d641e77d2ffe10ea04e95a3e6c8ba0dc49d9b",
   "target_head": "d471241da20fb02f6b3817cc656d5e60f0545476",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5684,
-  "timestamp": 1798503414
+  "epoch": 5685,
+  "timestamp": 1798504056
 }
