@@ -1,17 +1,36 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRIVATE_ALPHA_F4A_GROUPED_BUDGET_RECONCILIATION",
-  "reviewed_head": "7210baf6fd050f89fdfeff520d27bd37a70ad639",
-  "pre_audit_head": "7210baf6fd050f89fdfeff520d27bd37a70ad639",
+  "status": "READY",
+  "paths": [
+    "v5/owner/finance/src/main/kotlin/ar/com/faro/v5/owner/finance/api/FinanceOperations.kt",
+    "v5/owner/finance/src/main/kotlin/ar/com/faro/v5/owner/finance/api/FinanceProtection.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityAlphaFinanceProtectionSchemaV3.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/BetaGenesisEmptyStoreReadback.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStage.kt",
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceRoot.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityAlphaFinanceProtectionRows.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceProtectionAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisFinanceAccountDev.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReadGrantOwner.kt",
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceController.kt",
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceForms.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaProtectionApi35Test.kt",
+    ".github/workflows/faro-v5-private-alpha-f4b-protection-directed.yml"
+  ],
+  "unit_id": "S4_PRIVATE_ALPHA_F4B_GROUPED_PROTECTION",
+  "reviewed_head": "8090adaa9d20b0b487bf78f34604a614dd0f8a75",
+  "pre_audit_head": "8090adaa9d20b0b487bf78f34604a614dd0f8a75",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4A_READ_IDLE_RED_FIX_EXACT1_20261229.md",
-          "blob_sha": "45e53bfcda646f10e9bfa6ce7a31a0cc5181acc0",
+          "path": "docs/v5/FARO_ALPHA_F4B_GROUPED_PROTECTION_EXACT18_NO_READY_20261229.md",
+          "blob_sha": "95ad8eef2496881552c2257b67ded0714892f071",
           "marker": "## B1"
         }
       ]
@@ -20,8 +39,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4A_READ_IDLE_RED_FIX_EXACT1_20261229.md",
-          "blob_sha": "45e53bfcda646f10e9bfa6ce7a31a0cc5181acc0",
+          "path": "docs/v5/FARO_ALPHA_F4B_GROUPED_PROTECTION_EXACT18_NO_READY_20261229.md",
+          "blob_sha": "95ad8eef2496881552c2257b67ded0714892f071",
           "marker": "## B2"
         }
       ]
@@ -30,8 +49,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4A_READ_IDLE_RED_FIX_EXACT1_20261229.md",
-          "blob_sha": "45e53bfcda646f10e9bfa6ce7a31a0cc5181acc0",
+          "path": "docs/v5/FARO_ALPHA_F4B_GROUPED_PROTECTION_EXACT18_NO_READY_20261229.md",
+          "blob_sha": "95ad8eef2496881552c2257b67ded0714892f071",
           "marker": "## B3"
         }
       ]
@@ -40,8 +59,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4A_READ_IDLE_RED_FIX_EXACT1_20261229.md",
-          "blob_sha": "45e53bfcda646f10e9bfa6ce7a31a0cc5181acc0",
+          "path": "docs/v5/FARO_ALPHA_F4B_GROUPED_PROTECTION_EXACT18_NO_READY_20261229.md",
+          "blob_sha": "95ad8eef2496881552c2257b67ded0714892f071",
           "marker": "## B4"
         }
       ]
@@ -50,14 +69,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4A_READ_IDLE_RED_FIX_EXACT1_20261229.md",
-          "blob_sha": "45e53bfcda646f10e9bfa6ce7a31a0cc5181acc0",
+          "path": "docs/v5/FARO_ALPHA_F4B_GROUPED_PROTECTION_EXACT18_NO_READY_20261229.md",
+          "blob_sha": "95ad8eef2496881552c2257b67ded0714892f071",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "9f33c5e16ce4d1cf696cca3d7e631e31472d7241",
@@ -72,12 +91,12 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Sentinel_ca8eccd85564819193ac60f9a44c81a5 replying Sentinel_6da2ec5d7d2881918bdc07cbf4f10ae7: Autorizo F4A exact10 y encadenamiento",
-  "pre_audit_guard_run_id": 52566439718,
+  "authorization": "USER_EXPLICIT Sentinel_48b871daa15c81918c1fd75ee755bf96 replying Sentinel_606bf0118cd08191a71182819871f876: Autorizo F4B exact18 y encadenamiento",
+  "pre_audit_guard_run_id": 52595308763,
   "unit_scoped_restrictions": [
-    "ALPHA_BUDGET_SET_READ_CLEAR_AND_IDENTITY_RECONCILIATION_ONLY",
-    "NO_SCHEMA_CHANGE_NO_REAL_DATA_NO_REDESIGN",
+    "ALPHA_V3_FLOOR_RESERVATION_SAFE_CAPACITY_LOCAL_ONLY",
+    "NO_EXISTING_ROOT_MIGRATION_NO_REAL_DATA_NO_REDESIGN",
     "NO_RELEASE_NO_OTHER_OWNER_NO_BANK"
   ],
-  "next": "F4B grouped savings floor, reservation and safe capacity READ_ONLY differential audit, 19/29 Finance scoped verified; no new READY or release."
+  "next": "Exact18 implementation after READY guard preflight."
 }
