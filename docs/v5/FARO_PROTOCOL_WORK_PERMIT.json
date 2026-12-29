@@ -10,8 +10,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4B_GROUPED_PROTECTION_EXACT18_NO_READY_20261229.md",
-          "blob_sha": "95ad8eef2496881552c2257b67ded0714892f071",
+          "path": "docs/v5/FARO_ALPHA_F4B_RECEIPT_SCOPE_RED_FIX_EXACT3_20261229.md",
+          "blob_sha": "577c818bb5996a90492ab0867da8f14cefa8cd64",
           "marker": "## B1"
         }
       ]
@@ -20,8 +20,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4B_GROUPED_PROTECTION_EXACT18_NO_READY_20261229.md",
-          "blob_sha": "95ad8eef2496881552c2257b67ded0714892f071",
+          "path": "docs/v5/FARO_ALPHA_F4B_RECEIPT_SCOPE_RED_FIX_EXACT3_20261229.md",
+          "blob_sha": "577c818bb5996a90492ab0867da8f14cefa8cd64",
           "marker": "## B2"
         }
       ]
@@ -30,8 +30,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4B_GROUPED_PROTECTION_EXACT18_NO_READY_20261229.md",
-          "blob_sha": "95ad8eef2496881552c2257b67ded0714892f071",
+          "path": "docs/v5/FARO_ALPHA_F4B_RECEIPT_SCOPE_RED_FIX_EXACT3_20261229.md",
+          "blob_sha": "577c818bb5996a90492ab0867da8f14cefa8cd64",
           "marker": "## B3"
         }
       ]
@@ -40,8 +40,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4B_GROUPED_PROTECTION_EXACT18_NO_READY_20261229.md",
-          "blob_sha": "95ad8eef2496881552c2257b67ded0714892f071",
+          "path": "docs/v5/FARO_ALPHA_F4B_RECEIPT_SCOPE_RED_FIX_EXACT3_20261229.md",
+          "blob_sha": "577c818bb5996a90492ab0867da8f14cefa8cd64",
           "marker": "## B4"
         }
       ]
@@ -50,24 +50,24 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4B_GROUPED_PROTECTION_EXACT18_NO_READY_20261229.md",
-          "blob_sha": "95ad8eef2496881552c2257b67ded0714892f071",
+          "path": "docs/v5/FARO_ALPHA_F4B_RECEIPT_SCOPE_RED_FIX_EXACT3_20261229.md",
+          "blob_sha": "577c818bb5996a90492ab0867da8f14cefa8cd64",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B6": "PENDING",
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "9f33c5e16ce4d1cf696cca3d7e631e31472d7241",
-    "unit_id": "S4_PRIVATE_ALPHA_F4A_GROUPED_BUDGET_RECONCILIATION",
-    "result": "PASS",
-    "scope": "ALPHA_F4A_FOUR_CATALOGUE_OPERATIONS_NATIVE_4_OF_4",
+    "sha": "dd6f466e951e622aa4639c16815c79863138d791",
+    "unit_id": "S4_PRIVATE_ALPHA_F4B_GROUPED_PROTECTION",
+    "result": "RED_FIX",
+    "scope": "PRODUCT_RECEIPT_SCOPE_MISSING_PROTECTION_1_FAIL_3_NOT_RUN",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ALPHA_F4A_GROUPED_BUDGET_RECONCILIATION_B7_PASS_20261229.md",
-        "blob_sha": "7a7d2fb297ae6222c546a21a56a14cae53dc0e61",
+        "path": "docs/v5/FARO_ALPHA_F4B_RECEIPT_SCOPE_RED_FIX_EXACT3_20261229.md",
+        "blob_sha": "577c818bb5996a90492ab0867da8f14cefa8cd64",
         "marker": "## B7"
       }
     ]
@@ -79,5 +79,5 @@
     "NO_EXISTING_ROOT_MIGRATION_NO_REAL_DATA_NO_REDESIGN",
     "NO_RELEASE_NO_OTHER_OWNER_NO_BANK"
   ],
-  "next": "F4B directed CI52598000158 originals and guard52598002018; no release."
+  "next": "F4B exact3 RED_FIX guard, then READY exact3, source and directed originals."
 }
