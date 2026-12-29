@@ -77,7 +77,7 @@
   "s4_open": true,
   "writer": {
     "status": "RELEASED",
-    "epoch": 5684
+    "epoch": 5688
   },
   "automation": {
     "activation_authorized": false,
@@ -21666,7 +21666,7 @@
     ]
   },
   "product_recovery_beta_r3_reminder_notice_candidate_20261228": {
-    "status": "READY_AUTHORIZED",
+    "status": "B6_IMPLEMENTED_WAIT_CI_B7_PENDING",
     "unit": "S4_BETA_R3_REMINDER_NOTICE_DEV",
     "doc": "docs/v5/FARO_BETA_R3_REMINDER_NOTICE_EXACT16_NO_READY_20261228.md",
     "blob": "75b90bc1da4010425271b2167082e2cf2d7815ba",
@@ -21707,13 +21707,22 @@
     "local_originals": "docs/v5/FARO_BETA_R3_REMINDER_NOTICE_LOCAL_PRECHECK_ORIGINALS_20261228.json",
     "local_originals_blob": "e083760aeedd88042e9f35b5a1ff3840a4efcd18",
     "android_plan": "One sealed build, three groups max if measured safe, exact original XML selectors, preserve unaffected greens",
-    "next": "READY exact16 after guard; preflight all paths before code. Grouped directed test, preserve original evidence. After B7 reconcile manual Finance audit; no further functional scope.",
+    "next": "WAIT_CI native grouped selectors and guard, then original evidence B7. After B7 focus only fresh manual Finanzas prebeta.",
     "authorization": "USER_EXPLICIT Sentinel_a76a2aee39f8819190328299346545d5: Autorizo Recordatorios/Avisos exact16 y encadenamiento",
     "reviewed_head": "ea7ecd9936f14d8291d7532305ec4fc8ff421068",
     "pre_audit_guard": 52407974456,
-    "writer_epoch": 5684,
+    "writer_epoch": 5688,
     "local_candidate_sha256": "69aa02910060ae710bbee39c8e0b71df50ad3a44c9a51575d8bcfe3e8b78697d",
-    "local_candidate_tests": "20/20 local; patch only, not full integration"
+    "local_candidate_tests": "20/20 local; patch only, not full integration",
+    "ready": "d471241da20fb02f6b3817cc656d5e60f0545476",
+    "ready_guard": 52415500267,
+    "source": "cc3d4233633eb44f18ed0e9689eb0b6fd353ea4c",
+    "source_tree": "5db87f944d83f1a68bbf856c334b53e3c67458af",
+    "ci": 52417081851,
+    "code_guard": 52417084332,
+    "wait_doc": "docs/v5/FARO_BETA_R3_REMINDER_NOTICE_B6_WAIT_CI_20261228.md",
+    "wait_blob": "4bc6787596a562ed3c83eac6d854236c77a996ad",
+    "local_tests": "20/20 19 JUnit + 1 probe"
   },
   "product_recovery_private_prebeta_scope_20261228": {
     "status": "SUPERSEDED_BY_MANUAL_FINANCE_ONLY_SCOPE_NO_READY",
@@ -21729,7 +21738,7 @@
     "next": "Independent audit of narrowed manual-only Finanzas private prebeta; preserve Reminder/Avisos exact16 candidate deferred, no READY or new code until scope reconciliation and exact authorization."
   },
   "product_recovery_private_manual_finance_prebeta_20261228": {
-    "status": "HUMAN_SCOPE_RATIFIED_AUDIT_PENDING_NO_READY",
+    "status": "INDEPENDENT_AUDIT_RETURNED_NO_READY",
     "source_messages": [
       "Sentinel_57404559f61881919b3042f9fc399ad3",
       "Sentinel_72d105af5d088191830d386912bfd0f7",
@@ -21737,6 +21746,10 @@
       "Sentinel_a5939792688c8191ba643323aa8cfa03"
     ],
     "evidence": "docs/v5/FARO_BETA_R3_HISTORY_RECEIPT_B7_PASS_SCOPED_20261228.md",
-    "next": "Independent audit of narrowed manual-only Finanzas private prebeta; preserve Reminder/Avisos exact16 candidate deferred, no READY or new code until scope reconciliation and exact authorization."
+    "next": "After Reminder/Avisos B7 exact differential preaudit P1–P5 only, no new READY.",
+    "audit_conversation": "6b32f4f0-6b9c-83b5-9d86-d0eef3381a3a",
+    "audit_answer": "bbfbcca3-1ace-50bc-80b8-c1467fd77916",
+    "proposed_unique_operations": 17,
+    "scope": "Fresh empty manual Finance D25 with local data preservation, no migration/import from any prior version or DEV. No Chat or AI."
   }
 }

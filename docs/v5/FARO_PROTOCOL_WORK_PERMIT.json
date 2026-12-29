@@ -1,24 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevReminderAdmission.kt",
-    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisPlanningCreateDev.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidPlanningCreateAuthority.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisMaterialAdmission.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisFirstPointer.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
-    "v5/store/auxiliary/src/main/kotlin/ar/com/faro/v5/store/auxiliary/AuxiliaryDeliveryStore.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/ReminderLocalNoticeReconcileCore.kt",
-    "v5/app/src/main/kotlin/ar/com/faro/v5/app/S4W03ReminderLocalNoticeProjection.kt",
-    "v5/app/src/main/kotlin/ar/com/faro/v5/app/S4W03ReminderNoticeReconcileHost.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReminderNoticeDev.kt",
-    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidReminderNoticeAuthority.kt",
-    "v5/app/src/w05AndroidTest/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidReminderNoticeApi35Test.kt",
-    ".github/workflows/faro-v5-beta-r3-reminder-notice-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_BETA_R3_REMINDER_NOTICE_DEV",
   "reviewed_head": "ea7ecd9936f14d8291d7532305ec4fc8ff421068",
   "pre_audit_head": "41eedb269a67f8e658e655d1a19547b4828f2c47",
@@ -73,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -98,5 +81,5 @@
     "LOCAL_PREPUBLISH_CHECKS_EXACT_SELECTORS_NONZERO_COUNTS"
   ],
   "pre_audit_guard_run_id": 52407974456,
-  "next": "READY exact16 after guard; preflight all paths before code. Grouped directed test, preserve original evidence. After B7 reconcile manual Finance audit; no further functional scope."
+  "next": "WAIT_CI 52417081851 and guard52417084332; B7 pending originals and red disposition. No functional permission."
 }
