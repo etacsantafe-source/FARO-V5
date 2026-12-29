@@ -81,5 +81,5 @@
     "LOCAL_PREPUBLISH_VALIDATION_AND_GROUPED_ORIGINAL_XML"
   ],
   "pre_audit_guard_run_id": 52436649333,
-  "next": "A1 closed scoped at 100%; A2 candidate signing/update, labels, cold restart and only outstanding 200% case; no full recertification, no new authority until explicit READY."
+  "next": "A2 exact11 candidate, public APK approved; secure signer custody and scope authorization pending; no code/secret/release."
 }
