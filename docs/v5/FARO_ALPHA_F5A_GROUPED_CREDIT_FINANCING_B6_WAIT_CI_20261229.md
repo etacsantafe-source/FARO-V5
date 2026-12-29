@@ -1,0 +1,26 @@
+# F5A grouped credit and financed purchase · B6 WAIT CI
+Source 5f32c8d0bb4ae80734eec5e0c4cc91b76870f382, tree ae8e4992e60a8a1b3e5ccf6e5e4ba6e2dae19ab2; exact20. Preaudit bdefd1d43668b2a07ffbf85264d4c8bc3e0cc318 guard52627413333 SUCCESS. READY a1b667e48c6d2571e9765e72f39a331fa96a52ce guard52628605659 SUCCESS with original FARO_PROTOCOL_PREFLIGHT_PASS S4_PRIVATE_ALPHA_F5A_GROUPED_CREDIT_FINANCING a1b667e48c6d2571e9765e72f39a331fa96a52ce. User authorization Sentinel_f0fcc7fbca2881919ed0bc1f407d909f. No other paths.
+## B6
+- v5/owner/finance/src/main/kotlin/ar/com/faro/v5/owner/finance/api/FinanceOperations.kt ab926077ff3d7a3106c7033eb4ecd3b6849382cd
+- v5/owner/finance/src/main/kotlin/ar/com/faro/v5/owner/finance/api/FinanceCredit.kt 2c5e21b66cb9e30bdeee424af5d539df0b033c1c
+- v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityAlphaFinanceCreditSchemaV4.kt 2b30ba48917ba78c2d852ee0c8a141b626a1b291
+- v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/BetaGenesisEmptyStoreReadback.kt e95564f79463248c55c07161680e6807dfb4000f
+- v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt ea0b4700e542d233bac18dfd65c2f5a61254da05
+- v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStage.kt 5d1de4d0f955fe136c74c6f590923c789b77d3c1
+- v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceRoot.kt 570f2abb3f922b711104cf5650ea809c82a351d1
+- v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityAlphaFinanceCreditRows.kt 6d1077acec1a8d9c89b3710c449989cc97fb5291
+- v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceCreditAdmission.kt 6dac23e7faf08dde9781b7f159d29fbb2a7e666f
+- v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt 0d88a8a48050ba2d34a9f0f7e41002d7465764f1
+- v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceCommitmentAdmission.kt f892f0ae84a1e5ee69e4599571bb6171834c7afb
+- v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceCommitmentPaymentAdmission.kt 9fa902bf9a0377769f3b04afe57b2b6737f03bcf
+- v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt 8acf8b51666649066e1139e3161d70a0b7e7a15f
+- v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisFinanceAccountDev.kt 40f52b08c44bc3b719cc284b1e8198755440e105
+- v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReadGrantOwner.kt 401999b538f0ddb6e464787c8496eaf2ce329c4b
+- v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceController.kt b5b82fe34b8a6bf09e72278d433204222d01be4b
+- v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceForms.kt 24e475cec60706041e1570262b4ff7cff80c264f
+- v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt 8bb62483457d421038290e5c436f4e29c7dc4147
+- v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaCreditApi35Test.kt 4508a540e660543722882cb298ab2aedceff2104
+- .github/workflows/faro-v5-private-alpha-f5a-credit-directed.yml 4f6f18da832b225e0b20db5cca2394532bdd770d
+Actual local checks: independent archive-to-candidate byte comparison EXACT20, all 20 Git blob hashes independently matched; Kotlin2.4.10 compile PASS of 482 real sources (kernel, owners, reality, workspace, maintenance, generation, delivery, evidence, auxiliary) plus generated runtime catalogue, actual bundled SQLite 2.7.1. Direct JVM test F5A_CREDIT_PAYLOAD_LINKED_MINOR_UNITS_PAYMENT_NATIVE_SQLITE_ROLLBACK_PASS: exact minor unit remainder 10000/10000/10001, calendar Jan31/Feb28/Mar31, no additional cash, overlimit/overpay/duplicate and malformed rows denied, payment reduces credit used, native DDL/readback transaction rollback and replay protection. Direct Kotlin type check PASS for actual Alpha root/controller/forms and native D25 presentation plus identity and native style dependencies with Android API35 Robolectric android-all compile-time library; not claiming full Gradle app or instrumented runtime test locally. Workflow YAML and shell programs syntax PASS; one manually started API35 emulator per job, stable signed app/test once, exact installed hashes, individual steps a01CreditLine/a02FinancedPurchase/a03PaymentAndLinkedDenial/a04ColdRestartAndDenied and progressive artifact snapshot after each completed/failed case. Crash log and final marker only after four PASS. No APK release. Native Android compile/CI and original evidence pending.
+New v4 authenticated never-active-stage profile retains v2/v3 request bytes, SQL user_version16, no migration of selected roots. Credit line not cash, financed total explicit, exact independent dated debt plan items (no virtual schedule), atomic immutable line/purchase/event + debt/items, one revision and receipt, existing canonical payment. Existing commitment admission denies adding/cancelling linked financed debt items, payment witness verifies immutable credit rows and evolving balance. FX excluded from F5A.
+Directed CI 52629872027; source guard52629869633. Automatic historical jobs triggered by common paths must not be manually repeated. B7 pending originals; 26/29, not 28/29 yet; no release. Writer released and permission consumed.
