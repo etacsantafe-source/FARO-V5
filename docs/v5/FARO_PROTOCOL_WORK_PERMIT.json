@@ -1,19 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/build.gradle.kts",
-    "v5/app/src/privateAlpha/AndroidManifest.xml",
-    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaActivity.kt",
-    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaApplication.kt",
-    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaUpdateController.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AjustesSurface.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
-    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaApi35Test.kt",
-    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaUpdateApi35Test.kt",
-    ".github/workflows/faro-v5-private-alpha-a2-update-directed.yml",
-    ".github/workflows/faro-v5-private-alpha-a2-release.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRIVATE_ALPHA_A2_SIGNED_UPDATER",
   "reviewed_head": "446544378a8a73797fe165c2a8066bfcb8dee0f9",
   "pre_audit_head": "446544378a8a73797fe165c2a8066bfcb8dee0f9",
@@ -68,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -94,5 +82,5 @@
     "NO_PUBLICATION_UNTIL_A2_B7"
   ],
   "pre_audit_guard_run_id": 52440236814,
-  "next": "A2 READY exact11 after preaudit guard; verify READY guard and actual sign custody, implement directed grouped CI."
+  "next": "A2 B6 code published; wait source guard and stable signer custody, directed CI 52441898671. No emulator if custody missing; no release."
 }
