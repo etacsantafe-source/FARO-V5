@@ -80,5 +80,5 @@
     "EXPLICIT_FOREGROUND_RECEIPTS_NO_NEW_PUBLICATION_NO_G15"
   ],
   "pre_audit_guard_run_id": 52485096812,
-  "next": "F2 horizon/plan/schedule differential no READY; no new functional routes yet."
+  "next": "F2A exact10 NO READY, human authorization + preaudit guard required; F2B expected income/labels pending."
 }
