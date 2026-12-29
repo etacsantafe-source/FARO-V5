@@ -1,10 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaApi35Test.kt",
-    ".github/workflows/faro-v5-private-alpha-a1-visual-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRIVATE_ALPHA_A1_VISUAL_ONLY",
   "reviewed_head": "469c20ce6d318265298616958bea3860f5eb7664",
   "pre_audit_head": "469c20ce6d318265298616958bea3860f5eb7664",
@@ -59,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,5 +81,5 @@
     "LOCAL_PREPUBLISH_VALIDATION_AND_GROUPED_ORIGINAL_XML"
   ],
   "pre_audit_guard_run_id": 52434113560,
-  "next": "READY native test exact2; rerun v02/v03/v04 only, preserve original v01 and donor."
+  "next": "WAIT_CI alpha 52434652314 three affected cases; guard52434652345, no donor/v01 rerun."
 }
