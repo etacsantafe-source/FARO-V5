@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_PRIVATE_ALPHA_FINANCE_F5A",
-  "token_hash": "f6cf1a63946b0d4608cb17e68a3f766b6df252a2227d111436c529a88ea94a29",
-  "target_head": "5f32c8d0bb4ae80734eec5e0c4cc91b76870f382",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "380e6fb3d7b50c8e5b528ebf7aac3cab890b9f02",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5879,
-  "timestamp": 1798584213
+  "epoch": 5880,
+  "timestamp": 1798584223
 }
