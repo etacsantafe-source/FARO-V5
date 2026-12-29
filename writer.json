@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_PRIVATE_ALPHA_A1_NATIVE_RED_FIX",
-  "token_hash": "612314b2468d7311808c080786a291a2af41c6e050c323dd5d2ca9cf095c3a1c",
-  "target_head": "cc932f69efa7bad48d3576cee8f89a2243a7adad",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "862ddffde6f8ddf98571b94740d3e3537a01b881",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5719,
-  "timestamp": 1798512823
+  "epoch": 5720,
+  "timestamp": 1798512838
 }
