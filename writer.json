@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "HELD",
-  "owner": "DOT_PRIVATE_ALPHA_FINANCE_F1B_REDFIX",
-  "token_hash": "0374a22cb3603e528a25f3a70389d0421fd27b176821b5ce9f1aef1d06062517",
-  "target_head": "d534e45ede04767bbc09c286d57ce82d07f1affc",
+  "status": "RELEASED",
+  "owner": null,
+  "token_hash": null,
+  "target_head": "19e4fc4ceaadc47b9f2ade8b4cef1b440ea14df9",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5793,
-  "timestamp": 1798536113
+  "epoch": 5794,
+  "timestamp": 1798536130
 }
