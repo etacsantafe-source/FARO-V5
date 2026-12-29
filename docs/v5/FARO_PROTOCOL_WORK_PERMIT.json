@@ -1,17 +1,29 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRIVATE_ALPHA_A2_SIGNED_UPDATER",
-  "reviewed_head": "580bcc47aebc58d3fa2781e785e01c3aef9fe4da",
-  "pre_audit_head": "580bcc47aebc58d3fa2781e785e01c3aef9fe4da",
+  "status": "READY",
+  "paths": [
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisPlatform.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5BetaAndroidGenesisIdentity.kt",
+    "v5/app/src/v2CoreDev/kotlin/ar/com/faro/v5/app/FaroV5Sql16AndroidNoReplace.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStage.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisFirstPointer.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisMaterialPin.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisMaterialAdmission.kt",
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceRoot.kt",
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceRootApi35Test.kt",
+    ".github/workflows/faro-v5-private-alpha-f1a-authentic-root-directed.yml"
+  ],
+  "unit_id": "S4_PRIVATE_ALPHA_F1A_AUTHENTIC_FINANCE_ROOT",
+  "reviewed_head": "c9d7a1e8a9714ec999fafb8113b7ef57e2ceae66",
+  "pre_audit_head": "c9d7a1e8a9714ec999fafb8113b7ef57e2ceae66",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_POST_REPLACEMENT_TIMEOUT_RED_FIX_EXACT1_20261229.md",
-          "blob_sha": "a9a8d3afea30f9f4141389974a0c4beab0af6b49",
+          "path": "docs/v5/FARO_ALPHA_F1A_AUTHENTIC_FINANCE_ROOT_EXACT11_NO_READY_20261229.md",
+          "blob_sha": "0c02ec1a048b68c843f9a71477b10eca4efb431e",
           "marker": "## B1"
         }
       ]
@@ -20,8 +32,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_POST_REPLACEMENT_TIMEOUT_RED_FIX_EXACT1_20261229.md",
-          "blob_sha": "a9a8d3afea30f9f4141389974a0c4beab0af6b49",
+          "path": "docs/v5/FARO_ALPHA_F1A_AUTHENTIC_FINANCE_ROOT_EXACT11_NO_READY_20261229.md",
+          "blob_sha": "0c02ec1a048b68c843f9a71477b10eca4efb431e",
           "marker": "## B2"
         }
       ]
@@ -30,8 +42,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_POST_REPLACEMENT_TIMEOUT_RED_FIX_EXACT1_20261229.md",
-          "blob_sha": "a9a8d3afea30f9f4141389974a0c4beab0af6b49",
+          "path": "docs/v5/FARO_ALPHA_F1A_AUTHENTIC_FINANCE_ROOT_EXACT11_NO_READY_20261229.md",
+          "blob_sha": "0c02ec1a048b68c843f9a71477b10eca4efb431e",
           "marker": "## B3"
         }
       ]
@@ -40,8 +52,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_POST_REPLACEMENT_TIMEOUT_RED_FIX_EXACT1_20261229.md",
-          "blob_sha": "a9a8d3afea30f9f4141389974a0c4beab0af6b49",
+          "path": "docs/v5/FARO_ALPHA_F1A_AUTHENTIC_FINANCE_ROOT_EXACT11_NO_READY_20261229.md",
+          "blob_sha": "0c02ec1a048b68c843f9a71477b10eca4efb431e",
           "marker": "## B4"
         }
       ]
@@ -50,14 +62,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_POST_REPLACEMENT_TIMEOUT_RED_FIX_EXACT1_20261229.md",
-          "blob_sha": "a9a8d3afea30f9f4141389974a0c4beab0af6b49",
+          "path": "docs/v5/FARO_ALPHA_F1A_AUTHENTIC_FINANCE_ROOT_EXACT11_NO_READY_20261229.md",
+          "blob_sha": "0c02ec1a048b68c843f9a71477b10eca4efb431e",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "08632b704aa1ed6b93102a79ff0a124dd7c1c406",
@@ -72,15 +84,14 @@
       }
     ]
   },
-  "authorization": "Same-unit literal subset of USER_EXPLICIT Sentinel_bf70ec27605081918f37f4a18c0e9224: Autorizo A2 exact11 y firma",
+  "authorization": "USER_EXPLICIT Sentinel_f587dc73e98c81919e496d9bf4d55d02 replying Sentinel_e0454e3c31688191a7e891c6f3830d48: Autorizo F1A exact11 y encadenamiento",
   "unit_scoped_restrictions": [
-    "PRIVATE_ALPHA_ONLY_STABLE_SIGNER_SECURE_CUSTODY",
-    "PUBLIC_SIGNED_APK_AND_MANIFEST_ONLY_NO_PERSONAL_DATA",
-    "ONLY_UPDATE_HTTPS_AND_ANDROID_INSTALL_CONSENT",
-    "NO_OWNER_AI_CHAT_OR_G15_PRODUCTION_AUTONIGHT",
-    "NO_REPEAT_ORIGINAL_8_GREEN_ONLY_TARGETED_200_AND_UPDATE",
-    "NO_PUBLICATION_UNTIL_A2_B7"
+    "ALPHA_FINANCE_ROOT_ONLY_NO_OWNER_GRANT",
+    "NONDEBUG_EXACT_PACKAGE_CERT_DISTINCT_PROFILE_ANDROID35",
+    "NO_DEV_GUARD_WEAKENING_NO_SYNTHETIC_ADOPTION_NO_REAL_DATA",
+    "ONE_GROUPED_NATIVE_API35_NO_PUBLICATION_NO_G15",
+    "NO_OTHER_MODULES_CHAT_AI_V2_PRODUCTION_AUTONIGHT"
   ],
-  "pre_audit_guard_run_id": 52451800540,
-  "next": "F1A authentic local alpha root exact11 B1-B5 pending guard and explicit user approval; no READY."
+  "pre_audit_guard_run_id": 52457386104,
+  "next": "READY exact11 guard/preflight before code; create authentic alpha root, no launch/finance writes, directed test."
 }
