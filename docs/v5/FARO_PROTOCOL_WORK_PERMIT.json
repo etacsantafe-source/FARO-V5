@@ -1,18 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisFinanceAccountDev.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReadGrantOwner.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceCommitmentAdmission.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceCommitmentPaymentAdmission.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceController.kt",
-    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceForms.kt",
-    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
-    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaCommitmentsApi35Test.kt",
-    ".github/workflows/faro-v5-private-alpha-f2a-commitments-horizon-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRIVATE_ALPHA_F2A_GROUPED_COMMITMENTS_HORIZON",
   "reviewed_head": "31b8e3c11a35e34b639915275206e71423b83984",
   "pre_audit_head": "31b8e3c11a35e34b639915275206e71423b83984",
@@ -67,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -91,5 +80,5 @@
     "NO_PUBLIC_APK_NO_REAL_USER_DATA_NO_EXTERNAL_MONEY"
   ],
   "pre_audit_guard_run_id": 52489145795,
-  "next": "Exact10 preflight then F2A grouped expense commitments, native evidence"
+  "next": "F2A directed CI 52490171893 original four grouped scenarios; B7 pending, F2B no READY."
 }
