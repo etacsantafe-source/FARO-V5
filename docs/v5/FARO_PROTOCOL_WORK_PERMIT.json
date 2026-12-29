@@ -1,10 +1,12 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    ".github/workflows/faro-v5-private-alpha-f4a-budget-reconciliation-directed.yml"
+  ],
   "unit_id": "S4_PRIVATE_ALPHA_F4A_GROUPED_BUDGET_RECONCILIATION",
-  "reviewed_head": "58b4749004ad9f7811a8ee2fc29714b9f9f91d8e",
-  "pre_audit_head": "58b4749004ad9f7811a8ee2fc29714b9f9f91d8e",
+  "reviewed_head": "723b73a8084577cc65d7909bbcbaf45c9513fa2e",
+  "pre_audit_head": "723b73a8084577cc65d7909bbcbaf45c9513fa2e",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -56,7 +58,7 @@
         }
       ]
     },
-    "B6": "NOT_STARTED",
+    "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -73,11 +75,11 @@
     ]
   },
   "authorization": "USER_EXPLICIT Sentinel_ca8eccd85564819193ac60f9a44c81a5 replying Sentinel_6da2ec5d7d2881918bdc07cbf4f10ae7: Autorizo F4A exact10 y encadenamiento",
-  "pre_audit_guard_run_id": 52553269775,
+  "pre_audit_guard_run_id": 52561214733,
   "unit_scoped_restrictions": [
     "ALPHA_BUDGET_SET_READ_CLEAR_AND_IDENTITY_RECONCILIATION_ONLY",
     "NO_SCHEMA_CHANGE_NO_REAL_DATA_NO_REDESIGN",
     "NO_RELEASE_NO_OTHER_OWNER_NO_BANK"
   ],
-  "next": "F4A launcher RED_FIX exact1 preaudit guard then READY; no product change."
+  "next": "F4A launcher RED_FIX exact1 code after READY preflight guard."
 }
