@@ -1,10 +1,14 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaProtectionApi35Test.kt",
+    ".github/workflows/faro-v5-private-alpha-f4b-protection-directed.yml"
+  ],
   "unit_id": "S4_PRIVATE_ALPHA_F4B_GROUPED_PROTECTION",
-  "reviewed_head": "8090adaa9d20b0b487bf78f34604a614dd0f8a75",
-  "pre_audit_head": "8090adaa9d20b0b487bf78f34604a614dd0f8a75",
+  "reviewed_head": "078455f7b2fe07fe72cfad0ccd0ebd913069682d",
+  "pre_audit_head": "078455f7b2fe07fe72cfad0ccd0ebd913069682d",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -56,8 +60,8 @@
         }
       ]
     },
-    "B6": "PENDING",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "dd6f466e951e622aa4639c16815c79863138d791",
@@ -73,11 +77,11 @@
     ]
   },
   "authorization": "USER_EXPLICIT Sentinel_48b871daa15c81918c1fd75ee755bf96 replying Sentinel_606bf0118cd08191a71182819871f876: Autorizo F4B exact18 y encadenamiento",
-  "pre_audit_guard_run_id": 52595308763,
+  "pre_audit_guard_run_id": 52602493700,
   "unit_scoped_restrictions": [
     "ALPHA_V3_FLOOR_RESERVATION_SAFE_CAPACITY_LOCAL_ONLY",
     "NO_EXISTING_ROOT_MIGRATION_NO_REAL_DATA_NO_REDESIGN",
     "NO_RELEASE_NO_OTHER_OWNER_NO_BANK"
   ],
-  "next": "F4B exact3 RED_FIX guard, then READY exact3, source and directed originals."
+  "next": "F4B RED_FIX exact3 after READY preflight, original native four methods."
 }
