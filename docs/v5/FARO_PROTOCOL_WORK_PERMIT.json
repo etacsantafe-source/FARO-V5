@@ -1,9 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    ".github/workflows/faro-v5-private-alpha-f4a-budget-reconciliation-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRIVATE_ALPHA_F4A_GROUPED_BUDGET_RECONCILIATION",
   "reviewed_head": "723b73a8084577cc65d7909bbcbaf45c9513fa2e",
   "pre_audit_head": "723b73a8084577cc65d7909bbcbaf45c9513fa2e",
@@ -58,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -81,5 +79,5 @@
     "NO_SCHEMA_CHANGE_NO_REAL_DATA_NO_REDESIGN",
     "NO_RELEASE_NO_OTHER_OWNER_NO_BANK"
   ],
-  "next": "F4A launcher RED_FIX exact1 code after READY preflight guard."
+  "next": "F4A launcher RED_FIX directed CI52562113951 originals; no release."
 }
