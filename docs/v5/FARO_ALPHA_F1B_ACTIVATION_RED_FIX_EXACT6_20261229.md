@@ -1,0 +1,18 @@
+# F1B activation RED_FIX exact6 — original red and bounded diagnostic correction
+## B7 — RED_FIX, not PASS
+Actual source 1375ab4ab059219794f1e8c5673ab014724bb0ec; guard 52481081606 SUCCESS; WAIT source 5a0f67dfc3fe75959abd53212eb45f09a7af8579 guard 52481179243 SUCCESS. Directed 52481079144 job 162355501945 FAILED. Original artifact 18129042300 SHA256 697cc612a57a56192febeae5b755e41fccecd4ad935aac6ac939c6e3fc7554bb: downloaded, SHA/ZIP CRC verified. Build and signing passed, device installation/hash verified; a01 failed in openFinance line98, awaitText line85, 90000ms; a02/a03 not executed. No evidence of an owner write; do not infer root cause or PASS. Original logcat sampled final 2000 lines starting 08:44:05, activation began ~08:42:47; no original internal exception or targeted status captured. No repeat prior F1A, A1/A2 or unrelated green.
+## B1 — differential
+Controller work catches all Exceptions into generic status; read owner and workspace mutation catch separately and obscure origin. Main-page activation status only existed in hidden accounts page. Test waited for text but reported neither observed value nor activation stage. Original diagnostics lack earliest events. These are concrete observability defects, not proven monetary failure. 
+## B2 — proposed exact correction
+Add visible Home status (including busy) and match it in native test. Record only fixed stages, class names and source frame (not exception message, inputs, IDs, receipts, amounts, root or user data). Read and workspace diagnostics only for authenticated Alpha profile. Same native UI touch/foreground gate, original balances, revision, receipt assertions and cold restart/negative tests; fail early on explicit unavailable, preserve actual observed synthetic status in original test assertion. Diagnostic log filter captures activation from start rather than unrelated tail. Do not increase timeout or remove checks.
+## B3 — alternatives
+Blind retry unchanged denied: would repeat vague timeout. No SDK local; use one directed grouped Actions attempt after exact source and permit preflight. If red again, stop blind retries and isolate exact stage using newly retained evidence. No new operations or release.
+## B4 — exact scope (subset of authorized F1B exact18)
+- v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceController.kt (current blob 9a79ba73c31f15d0d48b18b053ecad2db25b3242)
+- v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReadGrantOwner.kt (current blob 23252beadd8f4d03155d2040c1cb55fdf0ae620e)
+- v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisWorkspaceMutationDev.kt (current blob e5283a4b66e718e3d80d00b6ee37f3c73bc69672)
+- v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt (current blob ee1c77893448c70283d7ebadb4514243aac7e222)
+- v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaManualFinanceApi35Test.kt (current blob 2f8e81f21ed63435e84b0d02433376bb3235b455)
+- .github/workflows/faro-v5-private-alpha-f1b-manual-ledger-directed.yml (current blob 8b34b54493cf613e55e8ca12b57239a96d08e6af)
+## B5 — adversarial
+No authorization expansion; human explicit F1B exact18 Sentinel_c40b89a7549c8191932356f9309f161d, red Sentinel_90d6132b129481918ff49a625a1000d3. All six paths within prior exact18, changed files and original cases/receipt invariants checked, YAML and each bash section parse; no native compilation claimed. Fail closed preserved; no altered root authority, no input/data in production logs, no publication. READY separately after guard. Level Medio/Alto for diagnosis.
