@@ -1,11 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
-    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaProtectionApi35Test.kt",
-    ".github/workflows/faro-v5-private-alpha-f4b-protection-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRIVATE_ALPHA_F4B_GROUPED_PROTECTION",
   "reviewed_head": "078455f7b2fe07fe72cfad0ccd0ebd913069682d",
   "pre_audit_head": "078455f7b2fe07fe72cfad0ccd0ebd913069682d",
@@ -60,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -83,5 +79,5 @@
     "NO_EXISTING_ROOT_MIGRATION_NO_REAL_DATA_NO_REDESIGN",
     "NO_RELEASE_NO_OTHER_OWNER_NO_BANK"
   ],
-  "next": "F4B RED_FIX exact3 after READY preflight, original native four methods."
+  "next": "F4B corrected CI52603201918 originals + guard52603198577; no release."
 }
