@@ -1,17 +1,38 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRIVATE_ALPHA_F4B_GROUPED_PROTECTION",
-  "reviewed_head": "078455f7b2fe07fe72cfad0ccd0ebd913069682d",
-  "pre_audit_head": "078455f7b2fe07fe72cfad0ccd0ebd913069682d",
+  "status": "READY",
+  "paths": [
+    "v5/owner/finance/src/main/kotlin/ar/com/faro/v5/owner/finance/api/FinanceOperations.kt",
+    "v5/owner/finance/src/main/kotlin/ar/com/faro/v5/owner/finance/api/FinanceCredit.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityAlphaFinanceCreditSchemaV4.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/BetaGenesisEmptyStoreReadback.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStage.kt",
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceRoot.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityAlphaFinanceCreditRows.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceCreditAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceCommitmentAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceCommitmentPaymentAdmission.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisFinanceAccountDev.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReadGrantOwner.kt",
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceController.kt",
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceForms.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaCreditApi35Test.kt",
+    ".github/workflows/faro-v5-private-alpha-f5a-credit-directed.yml"
+  ],
+  "unit_id": "S4_PRIVATE_ALPHA_F5A_GROUPED_CREDIT_FINANCING",
+  "reviewed_head": "bdefd1d43668b2a07ffbf85264d4c8bc3e0cc318",
+  "pre_audit_head": "bdefd1d43668b2a07ffbf85264d4c8bc3e0cc318",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4B_RECEIPT_SCOPE_RED_FIX_EXACT3_20261229.md",
-          "blob_sha": "577c818bb5996a90492ab0867da8f14cefa8cd64",
+          "path": "docs/v5/FARO_ALPHA_F5A_GROUPED_CREDIT_FINANCING_EXACT20_NO_READY_20261229.md",
+          "blob_sha": "901f6cdb30bfda02a8bd045202025159993da4e1",
           "marker": "## B1"
         }
       ]
@@ -20,8 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4B_RECEIPT_SCOPE_RED_FIX_EXACT3_20261229.md",
-          "blob_sha": "577c818bb5996a90492ab0867da8f14cefa8cd64",
+          "path": "docs/v5/FARO_ALPHA_F5A_GROUPED_CREDIT_FINANCING_EXACT20_NO_READY_20261229.md",
+          "blob_sha": "901f6cdb30bfda02a8bd045202025159993da4e1",
           "marker": "## B2"
         }
       ]
@@ -30,8 +51,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4B_RECEIPT_SCOPE_RED_FIX_EXACT3_20261229.md",
-          "blob_sha": "577c818bb5996a90492ab0867da8f14cefa8cd64",
+          "path": "docs/v5/FARO_ALPHA_F5A_GROUPED_CREDIT_FINANCING_EXACT20_NO_READY_20261229.md",
+          "blob_sha": "901f6cdb30bfda02a8bd045202025159993da4e1",
           "marker": "## B3"
         }
       ]
@@ -40,8 +61,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4B_RECEIPT_SCOPE_RED_FIX_EXACT3_20261229.md",
-          "blob_sha": "577c818bb5996a90492ab0867da8f14cefa8cd64",
+          "path": "docs/v5/FARO_ALPHA_F5A_GROUPED_CREDIT_FINANCING_EXACT20_NO_READY_20261229.md",
+          "blob_sha": "901f6cdb30bfda02a8bd045202025159993da4e1",
           "marker": "## B4"
         }
       ]
@@ -50,14 +71,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F4B_RECEIPT_SCOPE_RED_FIX_EXACT3_20261229.md",
-          "blob_sha": "577c818bb5996a90492ab0867da8f14cefa8cd64",
+          "path": "docs/v5/FARO_ALPHA_F5A_GROUPED_CREDIT_FINANCING_EXACT20_NO_READY_20261229.md",
+          "blob_sha": "901f6cdb30bfda02a8bd045202025159993da4e1",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "f8e186e771fa458f3e29d35616823d5d35691d25",
@@ -72,12 +93,12 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Sentinel_48b871daa15c81918c1fd75ee755bf96 replying Sentinel_606bf0118cd08191a71182819871f876: Autorizo F4B exact18 y encadenamiento",
-  "pre_audit_guard_run_id": 52602493700,
+  "authorization": "USER_EXPLICIT Sentinel_f0fcc7fbca2881919ed0bc1f407d909f replying Sentinel_e080f94c1930819181f813069c2472ec: Autorizo F5A exact20 y encadenamiento",
+  "pre_audit_guard_run_id": 52627413333,
   "unit_scoped_restrictions": [
-    "ALPHA_V3_FLOOR_RESERVATION_SAFE_CAPACITY_LOCAL_ONLY",
+    "ALPHA_V4_CREDIT_LINE_AND_FINANCED_PURCHASE_LOCAL_ARS",
     "NO_EXISTING_ROOT_MIGRATION_NO_REAL_DATA_NO_REDESIGN",
-    "NO_RELEASE_NO_OTHER_OWNER_NO_BANK"
+    "NO_RELEASE_NO_OTHER_OWNER_NO_BANK_NO_FX"
   ],
-  "next": "F5A credit line + financed purchase exact20 candidate, NO READY; wait documentary guard and explicit human exact20; F5B FX separate scope."
+  "next": "F5A exact20 implementation after READY guard preflight; no FX, no release."
 }
