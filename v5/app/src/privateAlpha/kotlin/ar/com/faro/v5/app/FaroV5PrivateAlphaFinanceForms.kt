@@ -116,6 +116,28 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
     private val budgetCategory=field("Categoría del presupuesto","alpha-budget-category")
     private val budgetLimit=field("Límite ARS (0 es un límite explícito)","alpha-budget-limit",InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
     private val budgetResult=d25.note("Consultá una categoría.").apply{tag="alpha-budget-result"}
+    private val protectionResult=d25.note("Consultá protección de dinero.").apply{tag="alpha-protection-result"}
+    private val protectionRead=d25.action("Consultar protección"){planInput{controller.consultPlan(YearMonth.parse(planMonth.text.toString()))}}.apply{tag="alpha-protection-read"}
+    private val floorAmount=field("Piso de ahorro ARS","alpha-floor-amount",InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+    private val floorSet=d25.action("Revisar piso de ahorro"){planInput{controller.prepare(AlphaFinanceDraft.Floor(parseMinor(floorAmount.text.toString(),true)))}}.apply{tag="alpha-floor-set"}
+    private val floorClear=d25.action("Quitar piso de ahorro"){planInput{controller.prepare(AlphaFinanceDraft.Floor(null))}}.apply{tag="alpha-floor-clear"}
+    private val reserveLabel=field("Nombre de reserva","alpha-reserve-label")
+    private val reserveAmount=field("Monto de reserva ARS","alpha-reserve-amount",InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+    private val reserveCreate=d25.action("Revisar reserva"){planInput{controller.prepare(AlphaFinanceDraft.Reserve(reserveLabel.text.toString(),parseMinor(reserveAmount.text.toString(),false)))}}.apply{tag="alpha-reserve-create"}
+    private val reserveSelection=spinner("alpha-reserve-selection",emptyList())
+    private var reservationRows:List<FinanceReservation> = emptyList()
+    private val reserveHistory=column().apply{tag="alpha-reserve-history"}
+    private val reserveRelease=d25.action("Liberar reserva"){planInput{controller.prepare(AlphaFinanceDraft.Release(reservationRows[reserveSelection.selectedItemPosition].id))}}.apply{tag="alpha-reserve-release"}
+    private val reserveAccount=spinner("alpha-reserve-account",emptyList())
+    private val reserveApplyAmount=field("Importe aplicado ARS","alpha-reserve-apply-amount",InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+    private val reserveDate=field("Fecha del gasto AAAA-MM-DD","alpha-reserve-date").apply{setText(LocalDate.now().toString())}
+    private val reserveConcept=field("Concepto del gasto","alpha-reserve-concept")
+    private val reserveCategory=field("Categoría del gasto","alpha-reserve-category")
+    private val reserveApply=d25.action("Registrar gasto con reserva"){planInput{
+        controller.prepare(AlphaFinanceDraft.ApplyReserve(reservationRows[reserveSelection.selectedItemPosition].id,
+            payAccounts[reserveAccount.selectedItemPosition].accountId,parseMinor(reserveApplyAmount.text.toString(),false),
+            LocalDate.parse(reserveDate.text.toString()),reserveConcept.text.toString(),reserveCategory.text.toString()))
+    }}.apply{tag="alpha-reserve-apply"}
     private val reconciliationRows=column().apply{tag="alpha-reconciliation-rows"}
     private val reconciliationStatus=d25.note("Conciliación no disponible.").apply{tag="alpha-reconciliation-status"}
     private fun budgetKey():FinanceBudgetKey=FinanceBudgetKey(selectedMonth(),FinanceEntryCategory.of(budgetCategory.text.toString().trim()),FinanceCurrencyCode.of("ARS"))
@@ -223,6 +245,11 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
         addView(planMonth);addView(planRead);addView(planStatus);addView(planForecast);addView(planRows)
         addView(d25.note("Presupuesto por categoría y mes"))
         addView(budgetCategory);addView(budgetLimit);addView(budgetRead);addView(budgetSet);addView(budgetClear);addView(budgetResult)
+        addView(d25.note("Protección de dinero · piso y reservas independientes"))
+        addView(protectionRead);addView(protectionResult);addView(floorAmount);addView(floorSet);addView(floorClear)
+        addView(reserveLabel);addView(reserveAmount);addView(reserveCreate);addView(reserveSelection);addView(reserveRelease)
+        addView(reserveAccount);addView(reserveApplyAmount);addView(reserveDate);addView(reserveConcept);addView(reserveCategory);addView(reserveApply)
+        addView(reserveHistory)
         addView(d25.note("Conciliación: previstos y realizados"))
         addView(reconciliationStatus);addView(reconciliationRows)
         addView(d25.note("Deudas locales. Declarar capital no mueve dinero; registrá las cuotas aparte."))
@@ -267,7 +294,7 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
             setChoices(items,itemRows.map{(it.title ?: it.id.value)+" · "+kindText(it.direction)+" · "+it.dueDate+" · "+it.state.name+" · resta "+money(it.outstandingMinor)+" · "+debtLabel(it.debtId)})
             val i=itemRows.indexOfFirst{it.id==old};if(i>=0)items.setSelection(i)
         }
-        if(payAccounts!=newAccounts){payAccounts=newAccounts;setChoices(payAccount,payAccounts.map{it.displayName.value})}
+        if(payAccounts!=newAccounts){payAccounts=newAccounts;setChoices(payAccount,payAccounts.map{it.displayName.value});setChoices(reserveAccount,payAccounts.map{it.displayName.value})}
         val enabled=!state.busy && state.preview==null && product!=null && state.snapshot!=null
         planRead.isEnabled=!state.busy
         budgetRead.isEnabled=!state.busy
@@ -277,6 +304,24 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
             "${product?.query?.from} · ${product?.query?.budgetKey?.category?.value} · límite "+(budget.limitMinor?.let(::money)?:"Sin límite")+
             " · gasto "+money(budget.actualSpentMinor)+" · gastos previstos sin categoría "+money(budget.uncategorizedCommitmentsMinor)+
             " · disponible presupuestario "+money(budget.estimatedAvailableMinor)+" · "+budget.coverage.name
+        val protection=product?.protection
+        val active=protection?.reservations?.filter{it.state=="ACTIVE"}.orEmpty()
+        if(reservationRows!=active){
+            val old=reservationRows.getOrNull(reserveSelection.selectedItemPosition)?.id
+            reservationRows=active;setChoices(reserveSelection,active.map{it.label+" · resta "+money(it.remainingMinor)})
+            val i=active.indexOfFirst{it.id==old};if(i>=0)reserveSelection.setSelection(i)
+        }
+        val protectEnabled=enabled&&protection!=null
+        protectionRead.isEnabled=!state.busy
+        floorSet.isEnabled=protectEnabled;floorClear.isEnabled=protectEnabled&&protection?.floorMinor!=null
+        reserveCreate.isEnabled=protectEnabled&&protection?.availableMinor!=null
+        reserveRelease.isEnabled=protectEnabled&&active.isNotEmpty()
+        reserveApply.isEnabled=protectEnabled&&active.isNotEmpty()&&payAccounts.isNotEmpty()
+        protectionResult.text=if(protection==null)"Protección no disponible." else
+            "Libre básico 30 días "+money(protection.basicFreeMinor)+" · piso "+(protection.floorMinor?.let(::money)?:"Sin piso")+
+            " · capacidad segura "+money(protection.availableMinor)+" · margen "+money(protection.headroomMinor)+" · faltante "+money(protection.shortfallMinor)
+        reserveHistory.removeAllViews()
+        protection?.reservations?.forEach{row->reserveHistory.addView(d25.note(row.label+" · reservado "+money(row.originalMinor)+" · resta "+money(row.remainingMinor)+" · "+row.state))}
         reconciliationRows.removeAllViews()
         val reconciliation=product?.reconciliation
         reconciliationStatus.text=if(reconciliation==null)"Conciliación no disponible." else

@@ -25,9 +25,12 @@ internal object FaroV5PrivateAlphaFinanceRoot {
     internal const val REQUEST = "faro-alpha-finance-install-request-v1.txt"
     private const val PREFIX = "faro-alpha-finance-platform-"
     private const val KEY_PREFIX = "faro_alpha_finance_v1_"
-    private const val SCHEMA = "alpha-finance-sql16-v2"
-    private const val OPERATION = "alpha-finance-genesis-v2"
-    private const val DOMAIN = "FARO_ALPHA_FINANCE_REQUEST_V2"
+    private const val SCHEMA = "alpha-finance-sql16-v3"
+    private const val OLD_SCHEMA = "alpha-finance-sql16-v2"
+    private const val OPERATION = "alpha-finance-genesis-v3"
+    private const val OLD_OPERATION = "alpha-finance-genesis-v2"
+    private const val DOMAIN = "FARO_ALPHA_FINANCE_REQUEST_V3"
+    private const val OLD_DOMAIN = "FARO_ALPHA_FINANCE_REQUEST_V2"
     private val privateFile = PosixFilePermissions.fromString("rw-------")
     internal val materialGate = SingleProcessMaterialWriteGate()
 
@@ -48,22 +51,24 @@ internal object FaroV5PrivateAlphaFinanceRoot {
     }
 
     private fun encode(request: BetaGenesisInstallRequest): ByteArray {
-        check(request.operation.value == OPERATION && request.descriptor.schemaSetFingerprint == SCHEMA &&
+        val old = request.descriptor.schemaSetFingerprint == OLD_SCHEMA
+        check(((old && request.operation.value == OLD_OPERATION) || (!old && request.operation.value == OPERATION && request.descriptor.schemaSetFingerprint == SCHEMA)) &&
             request.descriptor.generationId.value == "alpha-finance-" + request.installationId &&
             request.descriptor.createdAtEpochMillis > 0L)
-        return (DOMAIN + "\n" + request.installationId + "\n" + request.descriptor.createdAtEpochMillis + "\n")
+        return ((if(old)OLD_DOMAIN else DOMAIN) + "\n" + request.installationId + "\n" + request.descriptor.createdAtEpochMillis + "\n")
             .toByteArray(Charsets.UTF_8)
     }
 
     private fun decode(bytes: ByteArray): BetaGenesisInstallRequest {
         check(bytes.size in 1..256)
         val fields = bytes.toString(Charsets.UTF_8).split('\n')
-        check(fields.size == 4 && fields[0] == DOMAIN && fields[3].isEmpty())
+        check(fields.size == 4 && fields[0] in setOf(DOMAIN,OLD_DOMAIN) && fields[3].isEmpty())
         val id = fields[1]
         check(UUID.fromString(id).toString() == id)
         val created = fields[2].toLong()
-        val request = BetaGenesisInstallRequest(id, MaintenanceOperationId(OPERATION),
-            StorageGenerationDescriptor(StorageGenerationId("alpha-finance-" + id), SCHEMA, created))
+        val old = fields[0] == OLD_DOMAIN
+        val request = BetaGenesisInstallRequest(id, MaintenanceOperationId(if(old)OLD_OPERATION else OPERATION),
+            StorageGenerationDescriptor(StorageGenerationId("alpha-finance-" + id), if(old)OLD_SCHEMA else SCHEMA, created))
         check(bytes.contentEquals(encode(request)))
         return request
     }

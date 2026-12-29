@@ -494,11 +494,13 @@ internal class FaroV5ProductFinanceReadView(
         dashboardDaily.visibility=if(projection!=null) View.VISIBLE else View.GONE
         if(projection!=null) {
             d25.showDaily(dashboardDaily,projection.days,{formatMinor("ARS",it)},{visibleNow()&&!state.busy})
-            dashboardDaily.addView(d25.note("Proyección según ingresos y gastos previstos. El dinero libre excluye ingresos no realizados."))
+            dashboardDaily.addView(d25.note("Proyección según ingresos y gastos previstos. El libre básico excluye ingresos no realizados; el piso y las reservas se calculan aparte."))
         }
         dashboardPlan.removeAllViews()
         dashboardPlan.visibility=if(projection!=null) View.VISIBLE else View.GONE
         if(projection!=null) dashboardPlan.addView(d25.note("Comprometido a 30 días · "+(today?.commitments?.minor?.let { formatMinor("ARS",it) } ?: "No disponible")))
+        state.product?.protection?.let{p->dashboardPlan.addView(d25.note("Capacidad segura · "+(p.availableMinor?.let{formatMinor("ARS",it)}?:"No disponible")+
+            " · faltante "+(p.shortfallMinor?.let{formatMinor("ARS",it)}?:"No disponible")))}
         plan.findViewWithTag<View>("d25-dashboard-plan-empty")?.visibility=if(projection==null) View.VISIBLE else View.GONE
         accountIcon(groups)
         val entries=snap?.entries?.sortedByDescending { it.effectiveAtEpochMillis }.orEmpty()

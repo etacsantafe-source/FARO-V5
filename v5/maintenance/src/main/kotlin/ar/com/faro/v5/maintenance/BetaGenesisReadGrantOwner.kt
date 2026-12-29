@@ -482,7 +482,9 @@ class BetaGenesisAlphaFinanceRead private constructor(private val owner: BetaGen
             it.category.value.isNotBlank() && it.category.value.length<=160) }
         val catalog=ar.com.faro.v5.kernel.runtime.BuiltInContractCatalog.create()
         for(op in listOf(ar.com.faro.v5.owner.finance.api.FinanceOperations.BUDGET_READ,
-            ar.com.faro.v5.owner.finance.api.FinanceOperations.RECONCILIATION_READ)) {
+            ar.com.faro.v5.owner.finance.api.FinanceOperations.RECONCILIATION_READ,
+            ar.com.faro.v5.owner.finance.api.FinanceOperations.SAVINGS_FLOOR_READ,
+            ar.com.faro.v5.owner.finance.api.FinanceOperations.SAFE_CAPACITY_READ)) {
             val d=checkNotNull(catalog.current(op))
             check(d.capabilityId.value=="N-029" && d.canonicalExecutor.value=="finance" &&
                 d.executionProfile==ar.com.faro.v5.kernel.contracts.ExecutionProfile.READ_ONLY)

@@ -30,6 +30,11 @@ internal sealed interface AlphaFinanceDraft {
         val date: LocalDate, val concept: String) : AlphaFinanceDraft
     data class Budget(val key: FinanceBudgetKey,val limitMinor:Long?) : AlphaFinanceDraft
     data class Commitment(val value: BetaFinanceCommitmentCommand) : AlphaFinanceDraft
+    data class Floor(val amount:Long?) : AlphaFinanceDraft
+    data class Reserve(val label:String,val amount:Long) : AlphaFinanceDraft
+    data class Release(val id:String) : AlphaFinanceDraft
+    data class ApplyReserve(val id:String,val account:FinanceAccountId,val amount:Long,
+        val date:LocalDate,val concept:String,val category:String) : AlphaFinanceDraft
     data class Payment(val item: FinanceCalendarItem, val account: FinanceAccountId, val amountMinor: Long,
         val date: LocalDate, val concept: String, val category: String) : AlphaFinanceDraft
 }
@@ -164,6 +169,7 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
             override val payload get()=FinanceBudgetChangePayload.payload(value) }
         data class Commitment(val value: BetaFinanceCommitmentCommand) : Command {
             override val payload get() = value.payload }
+        data class Protection(val value:FinanceProtectionCommand) : Command { override val payload get()=value.payload }
         data class Payment(val value: BetaFinanceCommitmentPaymentCommand) : Command {
             override val payload get() = value.payload }
     }
@@ -176,6 +182,14 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
         fun time(date: LocalDate): Long = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
             .also { require(it in 0..now) }
         fun known(account: FinanceAccountId) { require(cut.snapshot.accounts.any { it.accountId == account }) }
+        fun protection(op:OperationId,target:String?=null,label:String?=null,amount:Long?=null,expense:FinanceEntryRecord?=null):Command {
+            val p=checkNotNull(product?.protection)
+            check(p.revision==cut.snapshot.revision)
+            if(target!=null && op!=FinanceOperations.RESERVATION_CREATE)
+                check(p.reservations.any{it.id==target && it.state=="ACTIVE"})
+            return Command.Protection(FinanceProtectionCommand(op,"alpha-protection-"+id,cut.snapshot.revision,now,
+                FinanceCurrencyCode.of("ARS"),target,label,amount,expense))
+        }
         return when (draft) {
             is AlphaFinanceDraft.Account -> Command.Account(FinanceAccountCreate(
                 FinanceAccountId.of("alpha-account-" + id), FinanceAccountDisplayName.of(draft.name),
@@ -201,6 +215,15 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
             is AlphaFinanceDraft.Commitment -> {
                 check(product?.dashboard?.stamp?.revision == cut.snapshot.revision)
                 Command.Commitment(draft.value)
+            }
+            is AlphaFinanceDraft.Floor -> protection(if(draft.amount==null)FinanceOperations.SAVINGS_FLOOR_CLEAR else FinanceOperations.SAVINGS_FLOOR_SET,amount=draft.amount)
+            is AlphaFinanceDraft.Reserve -> protection(FinanceOperations.RESERVATION_CREATE,"alpha-reservation-"+id,draft.label.trim(),draft.amount)
+            is AlphaFinanceDraft.Release -> protection(FinanceOperations.RESERVATION_RELEASE,draft.id)
+            is AlphaFinanceDraft.ApplyReserve -> {
+                known(draft.account)
+                protection(FinanceOperations.RESERVATION_APPLY,draft.id,expense=FinanceEntryRecord(
+                    FinanceEntryId.of("alpha-entry-"+id),draft.account,draft.amount,FinanceEntryKind.EXPENSE,
+                    FinanceEntryConcept.of(draft.concept),FinanceEntryCategory.of(draft.category),time(draft.date),now,"alpha-local-manual"))
             }
             is AlphaFinanceDraft.Payment -> {
                 known(draft.account)
@@ -244,6 +267,17 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
                     is FinanceCommitmentLifecycle.SetActive -> (if(q.active) "Reactivar " else "Pausar ") + scheduleName(q.id) + " v" + q.expectedVersion
                     is FinanceCommitmentLifecycle.Retire -> "Retirar calendario sin historial ${scheduleName(q.id)} v${q.expectedVersion}"
                     is FinanceCommitmentLifecycle.Cancel -> "Cancelar vencimiento sin registros ${itemName(q.id)}"
+                }
+            }
+            is Command.Protection -> cmd.value.let { q ->
+                val reservation=product?.protection?.reservations?.singleOrNull{it.id==q.reservationId}
+                when(q.operation) {
+                    FinanceOperations.SAVINGS_FLOOR_SET -> "Fijar piso de ahorro "+money(checkNotNull(q.amountMinor))+". No mueve dinero."
+                    FinanceOperations.SAVINGS_FLOOR_CLEAR -> "Quitar piso de ahorro. No mueve dinero."
+                    FinanceOperations.RESERVATION_CREATE -> "Reservar "+money(checkNotNull(q.amountMinor))+" · "+q.label+". No mueve dinero."
+                    FinanceOperations.RESERVATION_RELEASE -> "Liberar reserva "+(reservation?.label?:q.reservationId)+(reservation?.let{" · "+money(it.remainingMinor)}?:"")+". No mueve dinero."
+                    FinanceOperations.RESERVATION_APPLY -> checkNotNull(q.expense).let{e->"Aplicar reserva "+(reservation?.label?:q.reservationId)+" · "+money(e.amountMinor)+" · "+name(e.accountId)+" · "+e.concept.value+" · "+e.category.value+" · "+date(e.effectiveAtEpochMillis)+". Registro local; no envía dinero."}
+                    else -> error("Unknown protection action")
                 }
             }
             is Command.Payment -> cmd.value.value.let { q ->
@@ -293,6 +327,12 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
                         FinanceOperations.SCHEDULE_DELETE,FinanceOperations.PLAN_ITEM_CANCEL).single { it.value==format.substringBeforeLast('.') }
                     Command.Commitment(BetaFinanceCommitmentCommand.Lifecycle(checkNotNull(FinanceCommitmentLifecyclePayload.decode(op,payload))))
                 }
+                "${FinanceOperations.SAVINGS_FLOOR_SET.value}.v1", "${FinanceOperations.SAVINGS_FLOOR_CLEAR.value}.v1",
+                "${FinanceOperations.RESERVATION_CREATE.value}.v1", "${FinanceOperations.RESERVATION_RELEASE.value}.v1",
+                "${FinanceOperations.RESERVATION_APPLY.value}.v1" -> {
+                    val op=FinanceOperations.PROTECTION_MUTATIONS.single{it.value==format.substringBeforeLast('.')}
+                    Command.Protection(checkNotNull(FinanceProtectionPayload.decode(op,payload)))
+                }
                 "${FinanceOperations.DEBT_PAYMENT_RECORD.value}.v1" -> Command.Payment(BetaFinanceCommitmentPaymentCommand(
                     FinanceOperations.DEBT_PAYMENT_RECORD,checkNotNull(FinanceCommitmentPaymentPayload.decode(FinanceOperations.DEBT_PAYMENT_RECORD,payload))))
                 "${FinanceOperations.PLAN_ITEM_EXECUTE.value}.v1", "${FinanceOperations.PLAN_ITEM_EXECUTE.value}.v2" -> Command.Payment(BetaFinanceCommitmentPaymentCommand(
@@ -335,6 +375,8 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
                 is Command.Budget -> BetaFinanceBudgetAction(BetaFinanceBudgetIntent(request,ALPHA_FINANCE_WORKSPACE,cmd.value,lane),
                     gesture,workspaceRevision,review).let { owner.confirm(it); alive(token); owner.execute(it) }
                 is Command.Commitment -> BetaFinanceCommitmentAction(BetaFinanceCommitmentIntent(request,ALPHA_FINANCE_WORKSPACE,cmd.value,ledgerRevision,lane),
+                    gesture,workspaceRevision,review).let { owner.confirm(it); alive(token); owner.execute(it) }
+                is Command.Protection -> BetaFinanceProtectionAction(BetaFinanceProtectionIntent(request,ALPHA_FINANCE_WORKSPACE,cmd.value,ledgerRevision,lane),
                     gesture,workspaceRevision,review).let { owner.confirm(it); alive(token); owner.execute(it) }
                 is Command.Payment -> BetaFinanceCommitmentPaymentAction(BetaFinanceCommitmentPaymentIntent(request,ALPHA_FINANCE_WORKSPACE,cmd.value,ledgerRevision,lane),
                     gesture,workspaceRevision,review).let { owner.confirm(it); alive(token); owner.execute(it) }
