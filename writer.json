@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "dot-alpha-a1-lint-redfix-b6",
+  "token_hash": "da15dda787c1e4ab8a0b25e1d50436ca8e21539ff39809efb55fcd4bfac07cf2",
   "target_head": "65922443b12145b862241708630d5eaa0787423e",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5704,
-  "timestamp": 1798510594
+  "epoch": 5705,
+  "timestamp": 1798510696
 }
