@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "165f1df9efd84846a97a7abb4be1da5dea5c8fa1",
+    "sha": "08632b704aa1ed6b93102a79ff0a124dd7c1c406",
     "unit_id": "S4_PRIVATE_ALPHA_A2_SIGNED_UPDATER",
-    "result": "RED_FIX",
-    "scope": "POST_REPLACEMENT_INSTRUMENTATION_TIMEOUT_ORIGINAL_4_PASS_PRESERVED",
+    "result": "PASS",
+    "scope": "A2_NATIVE_SIGNED_UPDATE_API35_5_DISTINCT_ORIGINAL_CASES",
     "evidence": [
       {
-        "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_POST_REPLACEMENT_TIMEOUT_RED_FIX_EXACT1_20261229.md",
-        "blob_sha": "a9a8d3afea30f9f4141389974a0c4beab0af6b49",
+        "path": "docs/v5/FARO_PRIVATE_ALPHA_A2_B7_PASS_SIGNED_NATIVE_UPDATE_20261229.md",
+        "blob_sha": "90320fc25d3cebd4afb5a5bd84a6b364b71c1ecc",
         "marker": "## B7"
       }
     ]
@@ -82,5 +82,5 @@
     "NO_PUBLICATION_UNTIL_A2_B7"
   ],
   "pre_audit_guard_run_id": 52451800540,
-  "next": "A2 run52452613012 directed u02 prerequisite + u03 only; inspect native original evidence, no release before B7 and guard."
+  "next": "A2 B7 PASS; guard this checkpoint then authorized release-request document, verify public APK/manifest; no G15 yet."
 }
