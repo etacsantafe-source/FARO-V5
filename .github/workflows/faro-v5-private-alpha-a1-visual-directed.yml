@@ -1,4 +1,4 @@
-name: FARO private alpha A1 lint dependency RED_FIX (test only)
+name: FARO private alpha A1 native test RED_FIX (test only)
 on:
   push:
     branches: [work/s3-night-20261102]
@@ -30,7 +30,7 @@ jobs:
             task: PrivateAlpha
             property: faroPrivateAlphaAndroidTest
             package: ar.com.faro.alpha.productbeta
-            selectors: ar.com.faro.v5.app.FaroV5PrivateAlphaApi35Test#v01CleanPrivateHostAndManifest,ar.com.faro.v5.app.FaroV5PrivateAlphaApi35Test#v02AllThirteenDestinationsAndD25EmptyPanels,ar.com.faro.v5.app.FaroV5PrivateAlphaApi35Test#v03ThemeFontAndRealCaptures,ar.com.faro.v5.app.FaroV5PrivateAlphaApi35Test#v04RecreateAndNoHiddenState
+            selectors: ar.com.faro.v5.app.FaroV5PrivateAlphaApi35Test#v02AllThirteenDestinationsAndD25EmptyPanels,ar.com.faro.v5.app.FaroV5PrivateAlphaApi35Test#v03ThemeFontAndRealCaptures,ar.com.faro.v5.app.FaroV5PrivateAlphaApi35Test#v04RecreateAndNoHiddenState
     env:
       LANE: ${{ matrix.lane }}
       VARIANT: ${{ matrix.variant }}
@@ -51,7 +51,7 @@ jobs:
           mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD)
           test "${#changed[@]}" -eq 2
           test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 2
-          git show HEAD^:$permit | jq -e '.last_code_review.result=="RED_FIX" and .last_code_review.sha=="698bc27ac1c2c1ce75199ebfdfc531e8ec92e7ae" and .last_code_review.unit_id=="S4_PRIVATE_ALPHA_A1_VISUAL_ONLY"' >/dev/null
+          git show HEAD^:$permit | jq -e '.last_code_review.result=="RED_FIX" and .last_code_review.sha=="e5e69ca46b5ae794263441d3a7cedc434d5f1c5a" and .last_code_review.unit_id=="S4_PRIVATE_ALPHA_A1_VISUAL_ONLY"' >/dev/null
           args=()
           for path in "${changed[@]}"; do
             git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null
@@ -278,7 +278,7 @@ jobs:
           import os,pathlib,xml.etree.ElementTree as ET
           root=pathlib.Path('originals')
           counts={}
-          for name,n in [('alpha',4)]:
+          for name,n in [('alpha',3)]:
               lane=next(root.glob(f'faro-alpha-a1-{name}-originals-*'))
               ev=lane/'alpha-evidence'
               assert (ev/'source-sha.txt').read_text().strip()==os.environ['GITHUB_SHA']
@@ -292,5 +292,5 @@ jobs:
               assert all((ev/p).read_text().startswith(('FARO_DEVICE_APK_VERIFIED ','FARO_DEVICE_APK_ABSENT_AFTER_UTP ')) for p in ('after-app.txt','after-test.txt'))
               print('ORIGINAL_PASS',name,actual)
               counts[name]=n
-          print('FARO_PRIVATE_ALPHA_A1_API35_PASS 4/4 alpha only; original donor disposition separately',counts)
+          print('FARO_PRIVATE_ALPHA_A1_API35_PASS 3/3 rerun; v01 and donor originals independently retained',counts)
           PY

@@ -32,7 +32,8 @@ class FaroV5PrivateAlphaApi35Test {
         rule.waitUntil(60_000) { runCatching { rule.onAllNodes(m).fetchSemanticsNodes().size == 1 }.getOrDefault(false) }
     }
     private fun click(m: SemanticsMatcher, scroll: Boolean = false) {
-        expect(m); val node = rule.onNode(m); if (scroll) node.performScrollTo()
+        expect(m); val node = rule.onNode(m)
+        if (scroll && !node.isDisplayed()) node.performScrollTo()
         node.assertIsDisplayed().performClick(); rule.waitForIdle()
     }
     private fun shell(command: String): String = ParcelFileDescriptor.AutoCloseInputStream(instr.uiAutomation.executeShellCommand(command))
@@ -41,7 +42,7 @@ class FaroV5PrivateAlphaApi35Test {
         rule.waitForIdle()
         val path = "/data/local/tmp/faro-alpha-$name.png"
         shell("screencap -p $path")
-        assertTrue("Screenshot missing: $name", shell("wc -c < $path").trim().toLong() > 10_000)
+        assertTrue("Screenshot missing: $name", shell("stat -c %s $path").trim().toLong() > 10_000)
     }
     private fun drawer(label: String, tool: Boolean = false) {
         click(nav("MORE")); expect(hasTestTag("ux01-drawer"))
