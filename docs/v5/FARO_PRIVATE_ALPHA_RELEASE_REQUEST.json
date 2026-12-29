@@ -1,0 +1,13 @@
+{
+  "source": "08632b704aa1ed6b93102a79ff0a124dd7c1c406",
+  "run_id": 52452613012,
+  "run_attempt": 1,
+  "b7_guard_run_id": 52454784405,
+  "b7_checkpoint": "1f65826c7b82345abfdcdefb6cdd3427f24988bb",
+  "version_code": 68,
+  "apk_sha256": "843d673eff6903596d5d6fcfea00649eaa8b37f92abe0c0cd320070fbca00916",
+  "cert_sha256": "341994c516d63020da91c168f1d46fabcd5f5af4d32e1275e854c6e6aa0e6282",
+  "approval": "PUBLIC_APK_ONLY",
+  "package": "ar.com.faro.alpha.productbeta",
+  "channel": "faro-alpha"
+}
