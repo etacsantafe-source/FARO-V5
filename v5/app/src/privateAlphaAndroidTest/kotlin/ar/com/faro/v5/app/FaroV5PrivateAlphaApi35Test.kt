@@ -28,8 +28,18 @@ class FaroV5PrivateAlphaApi35Test {
     private val ctx get() = instr.targetContext
     private fun nav(key: String) = hasTestTag("d14-nav-$key")
     private fun title(label: String) = hasTestTag("ux01-title") and hasText(label)
+    private fun diagnose(label: String) {
+        android.util.Log.e("FARO_ALPHA_DIAGNOSTIC", label)
+        runCatching { rule.onRoot().printToLog("FARO_ALPHA_DIAGNOSTIC") }
+        runCatching { shell("screencap -p /data/local/tmp/faro-alpha-diagnostic-${System.nanoTime()}.png") }
+    }
     private fun expect(m: SemanticsMatcher) {
-        rule.waitUntil(60_000) { runCatching { rule.onAllNodes(m).fetchSemanticsNodes().size == 1 }.getOrDefault(false) }
+        try {
+            rule.waitUntil(60_000) { runCatching { rule.onAllNodes(m).fetchSemanticsNodes().size == 1 }.getOrDefault(false) }
+        } catch (failure: Throwable) {
+            diagnose("Missing or ambiguous semantics: $m")
+            throw failure
+        }
     }
     private fun click(m: SemanticsMatcher, scroll: Boolean = false) {
         expect(m); val node = rule.onNode(m)
@@ -143,21 +153,36 @@ class FaroV5PrivateAlphaApi35Test {
         drawer("Ajustes"); expect(hasTestTag("ajustes-m3")); capture("ajustes"); assertNoOwnerState()
     }
     private fun awaitConfig(scale: Float, dark: Boolean? = null) {
-        rule.waitUntil(60_000) {
-            var ok = false; rule.activityRule.scenario.onActivity {
-                val q = it.resources.configuration
-                ok = kotlin.math.abs(q.fontScale-scale) < .02f &&
-                    (dark == null || ((q.uiMode and Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES)==dark)
-            }; ok
+        var observed = "not yet observed"
+        try {
+            rule.waitUntil(60_000) {
+                var ok = false; rule.activityRule.scenario.onActivity {
+                    val q = it.resources.configuration
+                    val actualDark = (q.uiMode and Configuration.UI_MODE_NIGHT_MASK)==Configuration.UI_MODE_NIGHT_YES
+                    observed = "font=${q.fontScale} dark=$actualDark"
+                    ok = kotlin.math.abs(q.fontScale-scale) < .02f &&
+                        (dark == null || actualDark==dark)
+                }; ok
+            }
+        } catch (failure: Throwable) {
+            diagnose("Configuration expected font=$scale dark=$dark; $observed")
+            throw failure
         }
     }
     private fun chooseTheme(index: Int, dark: Boolean, scale: Float) {
         click(nav("CHAT")); expect(title("FARO")); drawer("Ajustes")
         val choice = hasTestTag("ajustes-theme-choice-$index"); expect(choice)
         if (rule.onAllNodes(choice and isSelected()).fetchSemanticsNodes().isEmpty()) {
-            click(choice,true); expect(title("FARO"))
+            click(choice,true)
         }
+        // Theme recreation may restore the saveable Ajustes root or return to Chat.
+        // Verify actual configuration and persisted choice; never infer success from navigation alone.
         awaitConfig(scale,dark)
+        expect(title("FARO") or title("Ajustes"))
+        if (rule.onAllNodes(title("FARO")).fetchSemanticsNodes().isNotEmpty()) drawer("Ajustes")
+        expect(choice)
+        rule.onNode(choice).assertIsSelected()
+        click(nav("CHAT")); expect(title("FARO"))
     }
     @Test fun v03ThemeFontAndRealCaptures() {
         val original = shell("settings get system font_scale").trim()
