@@ -40,6 +40,12 @@ object BetaGenesisMaterialPin {
     fun verifyPristineAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate): Evidence =
         FileBetaGenesisFirstPointer.materialAndroidDev(platform, gate, Mode.VERIFY) {}
 
+    fun certifyAndroidAlphaFinance(platform: BetaGenesisAlphaFinancePlatform, gate: SingleProcessMaterialWriteGate): Evidence =
+        FileBetaGenesisFirstPointer.materialAndroidDev(platform.protectedPlatform, gate, Mode.CREATE) {}
+
+    fun verifyPristineAndroidAlphaFinance(platform: BetaGenesisAlphaFinancePlatform, gate: SingleProcessMaterialWriteGate): Evidence =
+        FileBetaGenesisFirstPointer.materialAndroidDev(platform.protectedPlatform, gate, Mode.VERIFY) {}
+
     internal data class History(
         val selection: FileBetaGenesisFirstPointer.Evidence,
         val priorSha256: String,

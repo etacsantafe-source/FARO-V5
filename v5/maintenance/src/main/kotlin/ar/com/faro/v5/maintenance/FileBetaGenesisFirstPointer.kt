@@ -70,6 +70,20 @@ object FileBetaGenesisFirstPointer {
             execute(it, platform.key, recovery = true, fixtureFault = {})
         }
 
+    fun selectAndroidAlphaFinance(platform: BetaGenesisAlphaFinancePlatform, gate: SingleProcessMaterialWriteGate): Evidence =
+        selectAndroidAlphaFinanceForTest(platform, gate) {}
+
+    internal fun selectAndroidAlphaFinanceForTest(platform: BetaGenesisAlphaFinancePlatform,
+        gate: SingleProcessMaterialWriteGate, fixtureFault: (FixturePoint) -> Unit): Evidence =
+        selectAndroidDevForTest(platform.protectedPlatform, gate, fixtureFault)
+
+    fun recoverAndroidAlphaFinance(platform: BetaGenesisAlphaFinancePlatform, gate: SingleProcessMaterialWriteGate): Evidence =
+        platform.protectedPlatform.let { bound ->
+            FileBetaGenesisRootCustodian.withFirstPointerCustody(bound.parent, bound.anchor, bound.request, bound.key, gate, true, bound) {
+                execute(it, bound.key, recovery = true, fixtureFault = {})
+            }
+        }
+
     /** Final-only material certification cannot resolve a temp-only or unknown publication.
      * The callback never leaves this synchronous, original authenticated lease. */
     internal fun materialAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate,

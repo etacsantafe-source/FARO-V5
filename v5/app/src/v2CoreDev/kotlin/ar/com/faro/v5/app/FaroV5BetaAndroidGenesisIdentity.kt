@@ -12,6 +12,7 @@ import android.system.OsConstants
 import ar.com.faro.v5.maintenance.BetaGenesisInstallRequest
 import ar.com.faro.v5.maintenance.BetaGenesisAndroidIdentityCodec
 import ar.com.faro.v5.maintenance.BetaGenesisAndroidPlatform
+import ar.com.faro.v5.maintenance.BetaGenesisAlphaFinancePlatform
 import ar.com.faro.v5.maintenance.Sql16DevUnixIdentity
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
@@ -36,6 +37,8 @@ import javax.crypto.SecretKey
 internal object FaroV5BetaAndroidGenesisIdentity {
     private const val PROVIDER = "AndroidKeyStore"
     private const val HOST = "ar.com.faro.alpha.v2coredev"
+    private const val ALPHA_HOST = "ar.com.faro.alpha.productbeta"
+    private const val ALPHA_CERT = "341994c516d63020da91c168f1d46fabcd5f5af4d32e1275e854c6e6aa0e6282"
     internal const val RECORD = "beta-android-platform-identity-v1.bin"
     private const val MAX_BYTES = 8192
     private val dirMode = PosixFilePermissions.fromString("rwx------")
@@ -49,7 +52,7 @@ internal object FaroV5BetaAndroidGenesisIdentity {
         val expectedRoot: Path get() = parent.resolve("faro-beta-genesis-" + request.installationId)
     }
 
-    private data class Host(val uid: Int, val packageName: String, val cert: String, val base: Path)
+    private data class Host(val uid: Int, val packageName: String, val cert: String, val base: Path, val alpha: Boolean)
     private data class Pin(val identity: Sql16DevUnixIdentity, val fileKey: Any)
     private data class Layout(val container: Path, val parent: Path, val anchor: Path,
         val basePin: Pin, val containerPin: Pin, val parentPin: Pin, val anchorPin: Pin)
@@ -61,12 +64,12 @@ internal object FaroV5BetaAndroidGenesisIdentity {
     private fun names(p: Path) = Files.newDirectoryStream(p).use { it.map { q -> q.fileName.toString() }.toSet() }
 
     @Suppress("DEPRECATION")
-    private fun host(context: Context, fresh: Boolean): Host {
+    private fun host(context: Context, fresh: Boolean, alpha: Boolean): Host {
         val app = context.applicationContext
-        check(Build.VERSION.SDK_INT == 35 && app.packageName == HOST &&
-            app.applicationInfo.uid == Process.myUid() &&
-            (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0 &&
-            !FaroV5HostCertification.V2_ACTIVE_ENABLED) { "Beta Android platform requires isolated DEV API35" }
+        val debug = (app.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0
+        check(Build.VERSION.SDK_INT == 35 && app.packageName == (if (alpha) ALPHA_HOST else HOST) &&
+            app.applicationInfo.uid == Process.myUid() && debug == !alpha &&
+            !FaroV5HostCertification.V2_ACTIVE_ENABLED) { "Beta Android platform host/profile denied" }
         val data = Path.of(app.applicationInfo.dataDir).toRealPath()
         val candidate = data.resolve("no_backup")
         if (!fresh) check(Files.isDirectory(candidate, NOFOLLOW_LINKS))
@@ -76,11 +79,13 @@ internal object FaroV5BetaAndroidGenesisIdentity {
         val info = app.packageManager.getPackageInfo(app.packageName, PackageManager.GET_SIGNING_CERTIFICATES)
         val signers = checkNotNull(info.signingInfo).apkContentsSigners
         check(signers.size == 1)
-        return Host(app.applicationInfo.uid, app.packageName, sha(signers.single().toByteArray()), base)
+        val signer = sha(signers.single().toByteArray())
+        check(!alpha || signer == ALPHA_CERT) { "Stable Alpha signer required" }
+        return Host(app.applicationInfo.uid, app.packageName, signer, base, alpha)
     }
 
     private fun container(host: Host, expected: BetaGenesisInstallRequest) =
-        host.base.resolve("faro-beta-platform-dev-" + expected.installationId)
+        host.base.resolve((if (host.alpha) "faro-alpha-finance-platform-" else "faro-beta-platform-dev-") + expected.installationId)
 
     private fun pin(path: Path, a: BasicFileAttributes, uid: Int, directory: Boolean, exactPrivate: Boolean = true): Pin {
         val s = Os.lstat(path.toString())
@@ -137,15 +142,21 @@ internal object FaroV5BetaAndroidGenesisIdentity {
     }
 
     private fun keys() = KeyStore.getInstance(PROVIDER).apply { load(null) }
-    private fun existingKey(expected: BetaGenesisInstallRequest): SecretKey {
-        val key = keys().getKey(alias(expected), null) as? SecretKey
+    private fun profileAlias(expected: BetaGenesisInstallRequest, alpha: Boolean): String =
+        if (alpha) BetaGenesisAndroidIdentityCodec.alphaAlias(expected) else alias(expected)
+
+    private fun existingKey(expected: BetaGenesisInstallRequest, alpha: Boolean): SecretKey {
+        val key = keys().getKey(profileAlias(expected, alpha), null) as? SecretKey
         checkNotNull(key) { "Existing non-exportable Android genesis key unavailable" }
         check(key.algorithm.equals("HmacSHA256", ignoreCase = true) && key.encoded == null)
         return key
     }
 
     private fun bytes(host: Host, expected: BetaGenesisInstallRequest, layout: Layout, recordPin: Pin, key: SecretKey): ByteArray =
-        BetaGenesisAndroidIdentityCodec.encode(host.packageName, host.uid, host.cert, expected, layout.basePin.identity,
+        if (host.alpha) BetaGenesisAndroidIdentityCodec.encodeAlpha(host.packageName, host.uid, host.cert,
+            expected, layout.basePin.identity, layout.containerPin.identity, layout.parentPin.identity,
+            layout.anchorPin.identity, recordPin.identity, key)
+        else BetaGenesisAndroidIdentityCodec.encode(host.packageName, host.uid, host.cert, expected, layout.basePin.identity,
             layout.containerPin.identity, layout.parentPin.identity, layout.anchorPin.identity, recordPin.identity, key)
 
     /** Authentic original B3A record and host, not an arbitrary storage path. */
@@ -165,14 +176,39 @@ internal object FaroV5BetaAndroidGenesisIdentity {
             }, publisher = FaroV5Sql16AndroidNoReplace.forBetaGenesisDev(app, expected))
     }
 
+    internal fun platformAlphaFinance(context: Context, expected: BetaGenesisInstallRequest): BetaGenesisAlphaFinancePlatform {
+        val app = context.applicationContext
+        val e = verifyExistingAlphaFinance(app, expected)
+        return BetaGenesisAndroidPlatform.authenticateAlphaFinance(expected, e.parent, e.anchor, e.packageName, e.uid,
+            e.signerSha256, e.identitySha256, e.key, verifyLiveHost = {
+                val live = verifyExistingAlphaFinance(app, expected)
+                check(live.identitySha256 == e.identitySha256 && live.uid == e.uid &&
+                    live.packageName == e.packageName && live.signerSha256 == e.signerSha256 &&
+                    live.parent == e.parent && live.anchor == e.anchor)
+            }, directorySync = { directory, pin ->
+                val observed = directoryPin(directory, e.uid)
+                check(observed.identity == pin)
+                syncDir(directory, observed, e.uid)
+            }, publisher = FaroV5Sql16AndroidNoReplace.forAlphaFinanceGenesis(app, expected))
+    }
+
+    /** Host admission only; does not create or read any owner store. */
+    internal fun requireAlphaFinanceHost(context: Context) { host(context, true, true) }
+
     internal enum class FixturePoint { AFTER_FRESH_CONTAINER, AFTER_KEY, AFTER_RECORD }
     /** Explicit one-shot. Never called on missing data by a launcher. */
     internal fun createFreshDev(context: Context, expected: BetaGenesisInstallRequest,
-        fixtureFault: (FixturePoint) -> Unit = {}): Evidence {
-        val h = host(context, true)
+        fixtureFault: (FixturePoint) -> Unit = {}): Evidence = createFreshBound(context, expected, false, fixtureFault)
+
+    internal fun createFreshAlphaFinance(context: Context, expected: BetaGenesisInstallRequest): Evidence =
+        createFreshBound(context, expected, true) {}
+
+    private fun createFreshBound(context: Context, expected: BetaGenesisInstallRequest, alpha: Boolean,
+        fixtureFault: (FixturePoint) -> Unit): Evidence {
+        val h = host(context, true, alpha)
         val basePin = directoryPin(h.base, h.uid, false)
         val c = container(h, expected)
-        check(Files.notExists(c, NOFOLLOW_LINKS) && !keys().containsAlias(alias(expected)))
+        check(Files.notExists(c, NOFOLLOW_LINKS) && !keys().containsAlias(profileAlias(expected, alpha)))
         Files.createDirectory(c, PosixFilePermissions.asFileAttribute(dirMode))
         check(directoryPin(h.base, h.uid, false) == basePin)
         val cPin = directoryPin(c, h.uid)
@@ -183,11 +219,11 @@ internal object FaroV5BetaAndroidGenesisIdentity {
         check(layout.basePin == basePin && layout.containerPin == cPin &&
             names(layout.parent).isEmpty() && names(layout.anchor).isEmpty())
         syncDir(c, cPin, h.uid); syncDir(h.base, basePin, h.uid, false)
-        check(!keys().containsAlias(alias(expected)))
+        check(!keys().containsAlias(profileAlias(expected, alpha)))
         KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_HMAC_SHA256, PROVIDER).apply {
-            init(KeyGenParameterSpec.Builder(alias(expected), KeyProperties.PURPOSE_SIGN).setKeySize(256).build())
+            init(KeyGenParameterSpec.Builder(profileAlias(expected, alpha), KeyProperties.PURPOSE_SIGN).setKeySize(256).build())
         }.generateKey()
-        val key = existingKey(expected)
+        val key = existingKey(expected, alpha)
         fixtureFault(FixturePoint.AFTER_KEY)
         Files.newDirectoryStream(c).use { raw ->
             check(raw is SecureDirectoryStream<*>)
@@ -209,14 +245,20 @@ internal object FaroV5BetaAndroidGenesisIdentity {
         }
         syncDir(c, layout.containerPin, h.uid); syncDir(h.base, layout.basePin, h.uid, false)
         fixtureFault(FixturePoint.AFTER_RECORD)
-        return verifyExistingDev(context, expected)
+        return verifyExistingBound(context, expected, alpha)
     }
 
     /** Strict readback: absent key/record/dirs or replacement is a denial. */
-    internal fun verifyExistingDev(context: Context, expected: BetaGenesisInstallRequest): Evidence {
-        val h = host(context, false)
+    internal fun verifyExistingDev(context: Context, expected: BetaGenesisInstallRequest): Evidence =
+        verifyExistingBound(context, expected, false)
+
+    internal fun verifyExistingAlphaFinance(context: Context, expected: BetaGenesisInstallRequest): Evidence =
+        verifyExistingBound(context, expected, true)
+
+    private fun verifyExistingBound(context: Context, expected: BetaGenesisInstallRequest, alpha: Boolean): Evidence {
+        val h = host(context, false, alpha)
         val l = layout(h, expected, true)
-        val key = existingKey(expected)
+        val key = existingKey(expected, alpha)
         val recordBytes = Files.newDirectoryStream(l.container).use { raw ->
             check(raw is SecureDirectoryStream<*>)
             @Suppress("UNCHECKED_CAST") val dir = raw as SecureDirectoryStream<Path>
@@ -241,8 +283,13 @@ internal object FaroV5BetaAndroidGenesisIdentity {
         return Evidence(expected, l.container, l.parent, l.anchor, h.uid, h.packageName, h.cert, sha(recordBytes), key)
     }
 
-    internal fun verifyTransportRoot(context: Context, expected: BetaGenesisInstallRequest, active: Path): Evidence {
-        val evidence = verifyExistingDev(context, expected)
+    internal fun verifyTransportRoot(context: Context, expected: BetaGenesisInstallRequest, active: Path): Evidence =
+        verifyTransportBound(verifyExistingDev(context, expected), active)
+
+    internal fun verifyAlphaFinanceTransportRoot(context: Context, expected: BetaGenesisInstallRequest, active: Path): Evidence =
+        verifyTransportBound(verifyExistingAlphaFinance(context, expected), active)
+
+    private fun verifyTransportBound(evidence: Evidence, active: Path): Evidence {
         val root = evidence.expectedRoot
         check(active == root.resolve("bootstrap/active"))
         directoryPin(root, evidence.uid)

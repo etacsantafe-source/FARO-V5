@@ -20,17 +20,30 @@ import javax.crypto.SecretKey
 object BetaGenesisAndroidIdentityCodec {
     private const val DOMAIN = "FARO_BETA_ANDROID_PLATFORM_IDENTITY_DEV_V1"
     fun alias(expected: BetaGenesisInstallRequest) = "faro_beta_android_dev_v1_" + expected.installationId
+    fun alphaAlias(expected: BetaGenesisInstallRequest) = "faro_alpha_finance_v1_" + expected.installationId
 
     fun encode(packageName: String, uid: Int, signer: String, request: BetaGenesisInstallRequest,
         base: Sql16DevUnixIdentity, container: Sql16DevUnixIdentity, parent: Sql16DevUnixIdentity,
-        anchor: Sql16DevUnixIdentity, record: Sql16DevUnixIdentity, key: SecretKey): ByteArray {
+        anchor: Sql16DevUnixIdentity, record: Sql16DevUnixIdentity, key: SecretKey): ByteArray =
+        encodeBound(DOMAIN, alias(request), packageName, uid, signer, request, base, container, parent, anchor, record, key)
+
+    fun encodeAlpha(packageName: String, uid: Int, signer: String, request: BetaGenesisInstallRequest,
+        base: Sql16DevUnixIdentity, container: Sql16DevUnixIdentity, parent: Sql16DevUnixIdentity,
+        anchor: Sql16DevUnixIdentity, record: Sql16DevUnixIdentity, key: SecretKey): ByteArray =
+        encodeBound("FARO_ALPHA_FINANCE_ANDROID_PLATFORM_IDENTITY_V1", alphaAlias(request), packageName, uid,
+            signer, request, base, container, parent, anchor, record, key)
+
+    private fun encodeBound(domain: String, alias: String, packageName: String, uid: Int, signer: String,
+        request: BetaGenesisInstallRequest, base: Sql16DevUnixIdentity, container: Sql16DevUnixIdentity,
+        parent: Sql16DevUnixIdentity, anchor: Sql16DevUnixIdentity, record: Sql16DevUnixIdentity,
+        key: SecretKey): ByteArray {
         val body = ByteArrayOutputStream().use { b ->
             DataOutputStream(b).use { d ->
-                d.writeUTF(DOMAIN); d.writeUTF(packageName); d.writeInt(uid); d.writeUTF(signer)
+                d.writeUTF(domain); d.writeUTF(packageName); d.writeInt(uid); d.writeUTF(signer)
                 d.writeUTF(request.installationId); d.writeUTF(request.operation.value)
                 d.writeUTF(request.descriptor.generationId.value); d.writeUTF(request.descriptor.schemaSetFingerprint)
                 d.writeLong(request.descriptor.createdAtEpochMillis)
-                d.writeUTF(alias(request))
+                d.writeUTF(alias)
                 for ((name, pin) in listOf("base" to base, "container" to container,
                     "parent" to parent, "anchor" to anchor, "record" to record)) {
                     d.writeUTF(name); d.writeLong(pin.device); d.writeLong(pin.inode)
@@ -62,6 +75,7 @@ class BetaGenesisAndroidPlatform private constructor(
     private val verifyLiveHost: () -> Unit,
     private val directorySync: (Path, Sql16DevUnixIdentity) -> Unit,
     private val publisher: Sql16DevNoReplacePublisher,
+    private val alpha: Boolean,
 ) {
     val root: Path get() = parent.resolve(BetaGenesisNamespace.PREFIX + request.installationId)
 
@@ -72,7 +86,7 @@ class BetaGenesisAndroidPlatform private constructor(
         expected: BetaGenesisInstallRequest = request) {
         check(expectedParent == parent && expectedAnchor == anchor && expected == request)
         verifyLiveHost()
-        val observed = readRecord(base, container, parent, anchor, packageName, uid, signer, request, key)
+        val observed = readRecord(base, container, parent, anchor, packageName, uid, signer, request, key, alpha)
         check(observed.pins == initialPins && MessageDigest.isEqual(observed.bytes, original) &&
             BetaGenesisSeal.sha(observed.bytes) == identitySha256) { "Android genesis platform identity changed" }
     }
@@ -107,15 +121,32 @@ class BetaGenesisAndroidPlatform private constructor(
             packageName: String, uid: Int, signerSha256: String, expectedIdentitySha256: String,
             key: SecretKey, verifyLiveHost: () -> Unit,
             directorySync: (Path, Sql16DevUnixIdentity) -> Unit,
-            publisher: Sql16DevNoReplacePublisher): BetaGenesisAndroidPlatform {
+            publisher: Sql16DevNoReplacePublisher): BetaGenesisAndroidPlatform =
+            authenticateBound(request, parent, anchor, packageName, uid, signerSha256, expectedIdentitySha256,
+                key, verifyLiveHost, directorySync, publisher, false)
+
+        /** Alpha proof cannot be passed as a DEV platform to unrelated owner factories. */
+        fun authenticateAlphaFinance(request: BetaGenesisInstallRequest, parent: Path, anchor: Path,
+            packageName: String, uid: Int, signerSha256: String, expectedIdentitySha256: String,
+            key: SecretKey, verifyLiveHost: () -> Unit,
+            directorySync: (Path, Sql16DevUnixIdentity) -> Unit,
+            publisher: Sql16DevNoReplacePublisher): BetaGenesisAlphaFinancePlatform =
+            BetaGenesisAlphaFinancePlatform(authenticateBound(request, parent, anchor, packageName, uid,
+                signerSha256, expectedIdentitySha256, key, verifyLiveHost, directorySync, publisher, true))
+
+        private fun authenticateBound(request: BetaGenesisInstallRequest, parent: Path, anchor: Path,
+            packageName: String, uid: Int, signerSha256: String, expectedIdentitySha256: String,
+            key: SecretKey, verifyLiveHost: () -> Unit,
+            directorySync: (Path, Sql16DevUnixIdentity) -> Unit,
+            publisher: Sql16DevNoReplacePublisher, alpha: Boolean): BetaGenesisAndroidPlatform {
             verifyLiveHost()
             val container = checkNotNull(parent.parent)
             val base = checkNotNull(container.parent)
-            val observed = readRecord(base, container, parent, anchor, packageName, uid, signerSha256, request, key)
+            val observed = readRecord(base, container, parent, anchor, packageName, uid, signerSha256, request, key, alpha)
             check(BetaGenesisSeal.sha(observed.bytes) == expectedIdentitySha256)
             return BetaGenesisAndroidPlatform(request, parent, anchor, base, container, packageName, uid,
                 signerSha256, key, expectedIdentitySha256, observed.bytes.clone(), observed.pins.toList(),
-                verifyLiveHost, directorySync, publisher).also { it.requireCurrent() }
+                verifyLiveHost, directorySync, publisher, alpha).also { it.requireCurrent() }
         }
 
         private fun attrs(p: Path) = Files.readAttributes(p, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
@@ -140,13 +171,17 @@ class BetaGenesisAndroidPlatform private constructor(
 
         private fun names(p: Path) = Files.newDirectoryStream(p).use { it.map { q -> q.fileName.toString() }.toSet() }
         private fun readRecord(base: Path, container: Path, parent: Path, anchor: Path,
-            pkg: String, uid: Int, signer: String, request: BetaGenesisInstallRequest, key: SecretKey): Record {
+            pkg: String, uid: Int, signer: String, request: BetaGenesisInstallRequest, key: SecretKey,
+            alpha: Boolean): Record {
+            val expectedHost = if (alpha) "ar.com.faro.alpha.productbeta" else "ar.com.faro.alpha.v2coredev"
             check(System.getProperty("java.vm.name").contains("Dalvik", ignoreCase = true) &&
-                pkg == "ar.com.faro.alpha.v2coredev" && uid > 0 && signer.matches(Regex("[0-9a-f]{64}")) &&
+                pkg == expectedHost && uid > 0 && signer.matches(Regex("[0-9a-f]{64}")) &&
+                (!alpha || signer == "341994c516d63020da91c168f1d46fabcd5f5af4d32e1275e854c6e6aa0e6282") &&
                 key.algorithm.equals("HmacSHA256", true) && key.encoded == null &&
-                key.javaClass.name.startsWith("android.security.keystore")) { "Real Android DEV Keystore required" }
+                key.javaClass.name.startsWith("android.security.keystore")) { "Real profile-bound Android Keystore required" }
+            val prefix = if (alpha) "faro-alpha-finance-platform-" else "faro-beta-platform-dev-"
             check(base.fileName.toString() == "no_backup" &&
-                container == base.resolve("faro-beta-platform-dev-" + request.installationId) &&
+                container == base.resolve(prefix + request.installationId) &&
                 parent == container.resolve("root-parent") && anchor == container.resolve("independent-anchor"))
             val record = container.resolve(RECORD)
             fun pins() = listOf(physical(base, uid, true, false), physical(container, uid, true, true),
@@ -176,12 +211,21 @@ class BetaGenesisAndroidPlatform private constructor(
                 content
             }
             check(pins() == before)
-            val expected = BetaGenesisAndroidIdentityCodec.encode(pkg, uid, signer, request, before[0].identity,
+            val expected = if (alpha)
+                BetaGenesisAndroidIdentityCodec.encodeAlpha(pkg, uid, signer, request, before[0].identity,
+                    before[1].identity, before[2].identity, before[3].identity, before[4].identity, key)
+            else BetaGenesisAndroidIdentityCodec.encode(pkg, uid, signer, request, before[0].identity,
                 before[1].identity, before[2].identity, before[3].identity, before[4].identity, key)
             check(MessageDigest.isEqual(bytes, expected)) { "Android platform record MAC or physical identity mismatch" }
             return Record(before, bytes)
         }
     }
+}
+
+/** Alpha capability is confined to the typed enrollment and material APIs. No raw DEV proof or store handle. */
+class BetaGenesisAlphaFinancePlatform internal constructor(internal val protectedPlatform: BetaGenesisAndroidPlatform) {
+    val request: BetaGenesisInstallRequest get() = protectedPlatform.request
+    val identitySha256: String get() = protectedPlatform.identitySha256
 }
 
 /** Linux byte compatibility; Android domains include the original B3A digest. */

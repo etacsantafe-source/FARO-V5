@@ -215,6 +215,10 @@ class FileBetaGenesisRootCustodian private constructor(
         fun createFreshAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate): FileBetaGenesisRootCustodian =
             createFresh(platform.parent, platform.anchor, platform.request, platform.key, gate, platform)
 
+        fun createFreshAndroidAlphaFinance(platform: BetaGenesisAlphaFinancePlatform,
+            gate: SingleProcessMaterialWriteGate): FileBetaGenesisRootCustodian =
+            platform.protectedPlatform.let { createFresh(it.parent, it.anchor, it.request, it.key, gate, it) }
+
         private fun createFresh(privateParent: Path, privateAnchor: Path, expected: BetaGenesisInstallRequest,
             key: SecretKey, gate: SingleProcessMaterialWriteGate, platform: BetaGenesisAndroidPlatform?): FileBetaGenesisRootCustodian =
             gate.withQuiescedMaterialWrites {
@@ -266,6 +270,9 @@ class FileBetaGenesisRootCustodian private constructor(
 
         fun verifySealedAndroidDev(platform: BetaGenesisAndroidPlatform): SealEvidence =
             verifySealedState(platform.parent, platform.anchor, platform.request, platform.key, emptySet(), false, platform)
+
+        fun verifySealedAndroidAlphaFinance(platform: BetaGenesisAlphaFinancePlatform): SealEvidence =
+            platform.protectedPlatform.let { verifySealedState(it.parent, it.anchor, it.request, it.key, emptySet(), false, it) }
 
         private fun verifySealedState(privateParent: Path, privateAnchor: Path, expected: BetaGenesisInstallRequest,
             key: SecretKey, activeNames: Set<String>, selectionIntent: Boolean, platform: BetaGenesisAndroidPlatform? = null,

@@ -34,6 +34,12 @@ object BetaGenesisMaterialAdmission {
     fun inspectAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate): Evidence =
         FileBetaGenesisFirstPointer.admissionAndroidDev(platform, gate, BetaGenesisMaterialPin.Mode.RUNTIME_VERIFY) {}
 
+    fun prepareAndroidAlphaFinance(platform: BetaGenesisAlphaFinancePlatform, gate: SingleProcessMaterialWriteGate): Evidence =
+        FileBetaGenesisFirstPointer.admissionAndroidDev(platform.protectedPlatform, gate, BetaGenesisMaterialPin.Mode.RUNTIME_CREATE) {}
+
+    fun inspectAndroidAlphaFinance(platform: BetaGenesisAlphaFinancePlatform, gate: SingleProcessMaterialWriteGate): Evidence =
+        FileBetaGenesisFirstPointer.admissionAndroidDev(platform.protectedPlatform, gate, BetaGenesisMaterialPin.Mode.RUNTIME_VERIFY) {}
+
     /** Synchronous internal borrow; caller never receives an unbound path or store. */
     internal fun borrowAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate,
         block: (BetaGenesisReadMaterialScope) -> Unit) =

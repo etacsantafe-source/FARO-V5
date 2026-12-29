@@ -228,4 +228,10 @@ object FaroV5BetaAndroidGenesisStage {
         FileBetaGenesisRootCustodian.createFreshAndroidDev(platform, gate).use { custodian ->
             FaroV5BetaCleanGenesisStage().buildAndSealAuthenticatedDev(custodian, finishedAtMillis)
         }
+
+    fun buildAndSealAlphaFinance(platform: BetaGenesisAlphaFinancePlatform, gate: SingleProcessMaterialWriteGate,
+        finishedAtMillis: Long): FileBetaGenesisRootCustodian.SealEvidence =
+        FileBetaGenesisRootCustodian.createFreshAndroidAlphaFinance(platform, gate).use { custodian ->
+            FaroV5BetaCleanGenesisStage().buildAndSealAuthenticatedDev(custodian, finishedAtMillis)
+        }
 }
