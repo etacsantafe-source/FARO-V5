@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_PRIVATE_ALPHA_FINANCE_F2B",
+  "token_hash": "542b3c8e87b9a23345b49c512c75cbd1eee629d5cf7df1f3171c7d6da57fd4aa",
   "target_head": "a55e7f3d3e85ac519282562437ddc41ae5026095",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5796,
-  "timestamp": 1798539889
+  "epoch": 5797,
+  "timestamp": 1798540025
 }
