@@ -10,6 +10,11 @@ import ar.com.faro.v5.workspace.*
 import java.io.*
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.YearMonth
+import ar.com.faro.v5.store.reality.BetaFinanceCommitmentCommand
+import ar.com.faro.v5.store.reality.BetaFinanceCommitmentPaymentCommand
+import ar.com.faro.v5.store.reality.RealityBetaFinanceProductQuery
+import ar.com.faro.v5.store.reality.RealityBetaFinanceProductReadSnapshot
 import java.time.ZoneId
 import java.util.UUID
 import java.util.concurrent.Executors
@@ -23,11 +28,15 @@ internal sealed interface AlphaFinanceDraft {
         val date: LocalDate, val concept: String, val category: String) : AlphaFinanceDraft
     data class Transfer(val from: FinanceAccountId, val to: FinanceAccountId, val amountMinor: Long,
         val date: LocalDate, val concept: String) : AlphaFinanceDraft
+    data class Commitment(val value: BetaFinanceCommitmentCommand) : AlphaFinanceDraft
+    data class Payment(val item: FinanceCalendarItem, val account: FinanceAccountId, val amountMinor: Long,
+        val date: LocalDate, val concept: String, val category: String) : AlphaFinanceDraft
 }
 
 internal data class AlphaFinancePreview(val text: String, val state: ConversationPlanReviewState)
 internal data class AlphaFinanceUiState(val snapshot: FinanceSnapshot? = null, val preview: AlphaFinancePreview? = null,
-    val status: String = "Activá o consultá Finanzas.", val busy: Boolean = false)
+    val status: String = "Activá o consultá Finanzas.", val busy: Boolean = false,
+    val product: RealityBetaFinanceProductReadSnapshot? = null)
 
 internal class FaroV5PrivateAlphaFinanceController(private val activity: Activity,
     private val foreground: () -> Boolean) : AutoCloseable {
@@ -41,6 +50,9 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
     private var listener: (AlphaFinanceUiState) -> Unit = {}
     private var state = AlphaFinanceUiState()
     private var closed = false
+    // Worker-only explicit selected month and authenticated read cut; never persisted as Reality.
+    private var plannedMonth: YearMonth? = null
+    private var product: RealityBetaFinanceProductReadSnapshot? = null
     // Fixed-code local diagnostics: never log exception messages, amounts, IDs or inputs.
     private fun diagnostic(stage: String, failure: Exception? = null) {
         val frame = failure?.stackTrace?.firstOrNull { it.className.startsWith("ar.com.faro.v5.") }
@@ -87,6 +99,24 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
             Cut(snapshot.value, workspace.value)
         }
     }
+    private fun readProduct(platform: BetaGenesisAlphaFinancePlatform, token: Long, month: YearMonth,
+        expectedRevision: Long): RealityBetaFinanceProductReadSnapshot {
+        val owner = BetaGenesisAlphaFinanceRead.open(platform, gate)
+        return withAuthority(token, owner::close, owner::foregroundLost, owner::foregroundEntered) {
+            val q = RealityBetaFinanceProductQuery(FinanceCurrencyCode.of("ARS"),ZoneId.systemDefault(),month,month,
+                includeMonthClose=true)
+            val result = owner.financeProduct(q) as? BetaGenesisReadResult.Available<RealityBetaFinanceProductReadSnapshot>
+                ?: error("Calendario no disponible")
+            check(result.value.dashboard.stamp.revision == expectedRevision && result.value.query == q)
+            result.value
+        }
+    }
+    private fun refreshProduct(platform: BetaGenesisAlphaFinancePlatform, token: Long, cut: Cut) {
+        val month = plannedMonth ?: return
+        product = try { readProduct(platform,token,month,cut.snapshot.revision) }
+        catch (failure: Exception) { diagnostic("PLAN_READ_FAILED",failure); null }
+        alive(token)
+    }
     private fun platform(): BetaGenesisAlphaFinancePlatform =
         FaroV5PrivateAlphaFinanceRoot.financePlatform(app)
 
@@ -128,6 +158,10 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
             override val payload get() = FinanceEntryRecordPayload.payload(value) }
         data class Transfer(val value: FinanceTransferRecord) : Command {
             override val payload get() = FinanceTransferRecordPayload.payload(value) }
+        data class Commitment(val value: BetaFinanceCommitmentCommand) : Command {
+            override val payload get() = value.payload }
+        data class Payment(val value: BetaFinanceCommitmentPaymentCommand) : Command {
+            override val payload get() = value.payload }
     }
     private data class Pending(val root: String, val requestId: String, val ledgerRevision: Long,
         val command: Command, val context: ConversationPlanReviewContext, val state: ConversationPlanReviewState)
@@ -154,6 +188,21 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
                     draft.from, draft.to, FinanceCurrencyCode.of("ARS"), draft.amountMinor,
                     time(draft.date), now, FinanceEntryConcept.of(draft.concept), false))
             }
+            is AlphaFinanceDraft.Commitment -> {
+                check(product?.dashboard?.stamp?.revision == cut.snapshot.revision)
+                Command.Commitment(draft.value)
+            }
+            is AlphaFinanceDraft.Payment -> {
+                known(draft.account)
+                check(product?.dashboard?.stamp?.revision == cut.snapshot.revision &&
+                    product?.calendar?.items?.singleOrNull { it.id == draft.item.id } == draft.item)
+                require(draft.item.debtId == null && draft.amountMinor in 1..draft.item.outstandingMinor)
+                val expense = FinanceEntryRecord(FinanceEntryId.of("alpha-entry-" + id),draft.account,
+                    draft.amountMinor,FinanceEntryKind.EXPENSE,FinanceEntryConcept.of(draft.concept),
+                    FinanceEntryCategory.of(draft.category),time(draft.date),now,"alpha-local-manual")
+                Command.Payment(BetaFinanceCommitmentPaymentCommand(FinanceOperations.PLAN_ITEM_EXECUTE,
+                    FinanceCommitmentPayment(draft.item.id,null,FinanceCurrencyCode.of("ARS"),draft.item.paidMinor,expense)))
+            }
         }
     }
     private fun preview(p: Pending, snapshot: FinanceSnapshot): AlphaFinancePreview {
@@ -164,6 +213,22 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
             is Command.Account -> "Cuenta: ${cmd.value.displayName.value} · ${cmd.value.nature.name} · saldo inicial ${money(cmd.value.openingBalanceMinor)}"
             is Command.Entry -> "${if(cmd.value.kind == FinanceEntryKind.INCOME) "Ingreso" else "Gasto"} · ${name(cmd.value.accountId)} · ${money(cmd.value.amountMinor)} · ${cmd.value.concept.value} · ${cmd.value.category.value} · ${date(cmd.value.effectiveAtEpochMillis)}"
             is Command.Transfer -> "Transferencia: ${name(cmd.value.fromAccountId)} → ${name(cmd.value.toAccountId)} · ${money(cmd.value.amountMinor)} · ${cmd.value.concept.value} · ${date(cmd.value.effectiveAtEpochMillis)}"
+            is Command.Commitment -> when(val v = cmd.value) {
+                is BetaFinanceCommitmentCommand.Create -> when(val q=v.value) {
+                    is FinanceCommitmentCreate.Schedule -> "Crear calendario ${q.id.value} · ${money(q.installmentMinor)} · desde ${q.startPeriod} · ${q.recurrence} · cuotas ${q.totalCount ?: "sin límite"}"
+                    is FinanceCommitmentCreate.PlanItem -> "Crear vencimiento ${q.id.value} · ${money(q.expectedMinor)} · ${q.dueDate} · calendario ${q.schedule?.id?.value ?: "manual"}"
+                    is FinanceCommitmentCreate.Debt -> error("Deuda fuera de alcance")
+                }
+                is BetaFinanceCommitmentCommand.Lifecycle -> when(val q=v.value) {
+                    is FinanceCommitmentLifecycle.Edit -> "Modificar calendario ${q.id.value} v${q.expectedVersion} · nuevo importe ${money(q.replacement.installmentMinor)} · desde ${q.replacement.startPeriod} · ${q.replacement.recurrence} · cuotas ${q.replacement.totalCount ?: "sin límite"}"
+                    is FinanceCommitmentLifecycle.SetActive -> (if(q.active) "Reactivar " else "Pausar ") + q.id.value + " v" + q.expectedVersion
+                    is FinanceCommitmentLifecycle.Retire -> "Retirar calendario sin historial ${q.id.value} v${q.expectedVersion}"
+                    is FinanceCommitmentLifecycle.Cancel -> "Cancelar vencimiento impago ${q.id.value}"
+                }
+            }
+            is Command.Payment -> cmd.value.value.let { q ->
+                "Pago local ${money(q.expense.amountMinor)} · ${name(q.expense.accountId)} · vencimiento ${q.planItemId.value} · ya pagado ${money(q.expectedPreviouslyPaidMinor)} · ${q.expense.concept.value} · ${date(q.expense.effectiveAtEpochMillis)}. No envía dinero."
+            }
         }
         return AlphaFinancePreview(text, p.state)
     }
@@ -191,6 +256,18 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
                 FinanceAccountCreatePayload.FORMAT_ID -> Command.Account(checkNotNull(FinanceAccountCreatePayload.decode(payload)))
                 FinanceEntryRecordPayload.FORMAT_ID -> Command.Entry(checkNotNull(FinanceEntryRecordPayload.decode(payload)))
                 FinanceTransferRecordPayload.FORMAT_ID -> Command.Transfer(checkNotNull(FinanceTransferRecordPayload.decode(payload)))
+                "${FinanceOperations.SCHEDULE_CREATE.value}.v1", "${FinanceOperations.PLAN_ITEM_CREATE.value}.v1" -> {
+                    val op = if(format == "${FinanceOperations.SCHEDULE_CREATE.value}.v1") FinanceOperations.SCHEDULE_CREATE else FinanceOperations.PLAN_ITEM_CREATE
+                    Command.Commitment(BetaFinanceCommitmentCommand.Create(checkNotNull(FinanceCommitmentCreatePayload.decode(op,payload))))
+                }
+                "${FinanceOperations.SCHEDULE_UPDATE.value}.v1", "${FinanceOperations.SCHEDULE_SET_ACTIVE.value}.v1",
+                "${FinanceOperations.SCHEDULE_DELETE.value}.v1", "${FinanceOperations.PLAN_ITEM_CANCEL.value}.v1" -> {
+                    val op = listOf(FinanceOperations.SCHEDULE_UPDATE,FinanceOperations.SCHEDULE_SET_ACTIVE,
+                        FinanceOperations.SCHEDULE_DELETE,FinanceOperations.PLAN_ITEM_CANCEL).single { "${it.value}.v1" == format }
+                    Command.Commitment(BetaFinanceCommitmentCommand.Lifecycle(checkNotNull(FinanceCommitmentLifecyclePayload.decode(op,payload))))
+                }
+                "${FinanceOperations.PLAN_ITEM_EXECUTE.value}.v1" -> Command.Payment(BetaFinanceCommitmentPaymentCommand(
+                    FinanceOperations.PLAN_ITEM_EXECUTE,checkNotNull(FinanceCommitmentPaymentPayload.decode(FinanceOperations.PLAN_ITEM_EXECUTE,payload))))
                 else -> error("Unknown pending action")
             }
             val context = ConversationPlanReviewContext(ALPHA_FINANCE_WORKSPACE, d.readUTF(), d.readUTF(),
@@ -226,6 +303,10 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
                     FinanceCurrencyCode.of("ARS"),lane),gesture,workspaceRevision,review).let { owner.confirm(it); alive(token); owner.execute(it) }
                 is Command.Transfer -> BetaFinanceTransferAction(BetaFinanceTransferIntent(request,ALPHA_FINANCE_WORKSPACE,cmd.value,ledgerRevision,lane),
                     gesture,workspaceRevision,review).let { owner.confirm(it); alive(token); owner.execute(it) }
+                is Command.Commitment -> BetaFinanceCommitmentAction(BetaFinanceCommitmentIntent(request,ALPHA_FINANCE_WORKSPACE,cmd.value,ledgerRevision,lane),
+                    gesture,workspaceRevision,review).let { owner.confirm(it); alive(token); owner.execute(it) }
+                is Command.Payment -> BetaFinanceCommitmentPaymentAction(BetaFinanceCommitmentPaymentIntent(request,ALPHA_FINANCE_WORKSPACE,cmd.value,ledgerRevision,lane),
+                    gesture,workspaceRevision,review).let { owner.confirm(it); alive(token); owner.execute(it) }
             }
         }
     }
@@ -252,13 +333,24 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
         }
     }
     private fun state(cut: Cut,p: Pending?,status: String) = AlphaFinanceUiState(cut.snapshot,
-        p?.let { preview(it,cut.snapshot) },status)
+        p?.let { preview(it,cut.snapshot) },status, product=product?.takeIf { it.dashboard.stamp.revision == cut.snapshot.revision })
 
     fun consult() = work { token ->
+        plannedMonth=null; product=null
         val (platform, cut) = activate(token)
         val p = readPending()
         check(p == null || p.root == platform.identitySha256)
         state(cut,p, if(p == null) "Saldos locales actualizados." else "Hay un Review pendiente. Recuperá el original.")
+    }
+    fun consultPlan(month: YearMonth) = work { token ->
+        val distance = java.time.temporal.ChronoUnit.MONTHS.between(YearMonth.now(), month)
+        require(distance in 0L..12L)
+        val (platform,cut) = activate(token)
+        val pending = readPending()
+        check(pending == null || pending.root == platform.identitySha256)
+        plannedMonth=month; product=null
+        product=readProduct(platform,token,month,cut.snapshot.revision)
+        state(cut,pending,if(pending == null) "Calendario local actualizado." else "Hay un Review pendiente. Recuperá el original.")
     }
     fun prepare(draft: AlphaFinanceDraft) = work { token ->
         check(readPending() == null) { "Resolver el Review pendiente primero" }
@@ -290,6 +382,7 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
             BetaFinanceGesture.APPLY,p.context)
         if(result is BetaFinanceResult.Observed && result.display.state == ConversationPlanReviewState.COMMITTED && result.display.receipt != null) {
             cut = read(platform,token); clearPending()
+            if(p.command is Command.Commitment || p.command is Command.Payment) refreshProduct(platform,token,cut)
             state(cut,null,"Registro guardado · recibo " + checkNotNull(result.display.receipt).receiptId.value.takeLast(12))
         } else {
             p = p.copy(state = ConversationPlanReviewState.RECOVERING_UNKNOWN)
@@ -304,7 +397,9 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
         val observed = act(platform,token,p.command,p.requestId,p.ledgerRevision,cut.workspace.revision,
             BetaFinanceGesture.RECOVER,p.context)
         if(observed is BetaFinanceResult.Observed && observed.display.state==ConversationPlanReviewState.COMMITTED && observed.display.receipt!=null) {
-            cut=read(platform,token); clearPending(); return@work state(cut,null,"Recibo recuperado. Sin duplicar.")
+            cut=read(platform,token); clearPending()
+            if(p.command is Command.Commitment || p.command is Command.Payment) refreshProduct(platform,token,cut)
+            return@work state(cut,null,"Recibo recuperado. Sin duplicar.")
         }
         state(cut,p,"No se verificó un recibo. No se repetirá el Apply.")
     }

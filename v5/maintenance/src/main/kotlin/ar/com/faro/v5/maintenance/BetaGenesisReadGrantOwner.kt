@@ -473,6 +473,17 @@ class BetaGenesisAlphaFinanceRead private constructor(private val owner: BetaGen
         BetaGenesisReadResult.Denied -> BetaGenesisReadResult.Denied
         BetaGenesisReadResult.Unavailable -> BetaGenesisReadResult.Unavailable
     }
+    /** Explicit month/currency/zone grant; returned data remains from the authentic single native cut. */
+    fun financeProduct(query: RealityBetaFinanceProductQuery): BetaGenesisReadResult<RealityBetaFinanceProductReadSnapshot> {
+        require(query.currency.value == "ARS" && query.budgetKey == null && query.includeMonthClose && query.from == query.through)
+        owner.confirmFinanceProductReadDev(query.currency, query.zone, 60_000L)
+        return when (val r = owner.financeProductCut(query)) {
+            is BetaGenesisReadResult.Available -> if (owner.validateFinanceProduct(r.value) is BetaGenesisReadResult.Available)
+                BetaGenesisReadResult.Available(r.value.rows) else BetaGenesisReadResult.Denied
+            BetaGenesisReadResult.Denied -> BetaGenesisReadResult.Denied
+            BetaGenesisReadResult.Unavailable -> BetaGenesisReadResult.Unavailable
+        }
+    }
     override fun close() = owner.close()
     companion object {
         fun open(platform: BetaGenesisAlphaFinancePlatform, gate: SingleProcessMaterialWriteGate) =

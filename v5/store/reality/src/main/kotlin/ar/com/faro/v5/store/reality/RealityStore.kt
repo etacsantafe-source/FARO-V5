@@ -161,6 +161,7 @@ data class RealityBetaFinanceProductQuery(
     val from: YearMonth,
     val through: YearMonth,
     val budgetKey: FinanceBudgetKey? = null,
+    val includeMonthClose: Boolean = false,
 ) {
     init {
         require(currency.value in setOf("ARS","USD"))
@@ -177,6 +178,7 @@ data class RealityBetaFinanceProductReadSnapshot(
     val dashboard: RealityProductFinanceDashboard,
     val calendar: FinanceCommitmentCalendar,
     val budget: FinanceBudgetObservation?,
+    val monthClose: ar.com.faro.v5.owner.finance.api.W08BalanceProjection.Point? = null,
 )
 
 class RealityStore(
@@ -1033,7 +1035,7 @@ class RealityStore(
         check(!admission.writable && activeTransactionId==null && command==admission.command); admission.checkLive()
         val image=betaCommitmentImage()
         check(hasConfirmedFinanceOpening(command.value.expense.accountId) && admission.before(image))
-        image.describePayment(command.value).also { admission.checkLive() }
+        image.describePayment(command.value, admission.isAlphaManual).also { admission.checkLive() }
     }
     fun canRecordExactSql16FinanceCommitmentPayment(command: BetaFinanceCommitmentPaymentCommand): Boolean = synchronized(lock) {
         checkOpen()
@@ -1552,9 +1554,19 @@ class RealityStore(
                     result.copy(coverage=FinanceBudgetCoverage.PARTIAL,uncategorizedCommitmentsMinor=null,estimatedAvailableMinor=null)
                 else result
             }
+            val monthClose = if (query.includeMonthClose) {
+                val offset = java.time.temporal.ChronoUnit.MONTHS.between(YearMonth.from(today), query.from)
+                require(query.from == query.through && offset in 0L..114L)
+                val selection = ar.com.faro.v5.owner.finance.api.W08BalanceProjection.Selection(query.currency)
+                val input = RealityW08ProjectionSources(connection).projectionInput(generation,sequence,ledger,
+                    RealityW08ProjectionReadPort.Request(selection,query.zone,asOf,offset.toInt()))
+                check(input.stamp.revision == ledger.revision && input.stamp.asOfMillis == asOf)
+                ar.com.faro.v5.owner.finance.api.W08BalanceProjection.project(input,selection,offset.toInt())
+                    .details.single { it.point.period == query.from }.point
+            } else null
             fun <T> frozen(rows:List<T>):List<T> = java.util.Collections.unmodifiableList(ArrayList(rows))
             RealityBetaFinanceProductReadSnapshot(query,dashboard,
-                calendar.copy(debts=frozen(calendar.debts),schedules=frozen(calendar.schedules),items=frozen(calendar.items)),budget)
+                calendar.copy(debts=frozen(calendar.debts),schedules=frozen(calendar.schedules),items=frozen(calendar.items)),budget,monthClose)
                 .also { live(); check(readFinance().revision == ledger.revision) }
         } finally {
             connection.execSQL("ROLLBACK TRANSACTION")

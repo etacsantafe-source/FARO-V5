@@ -64,15 +64,38 @@ class Sql16DevFinanceCommitmentAdmission(
         check(node.dependsOn.isEmpty() && op.dependencyStamps == DependencyStampSet.empty() && op.contract == contract &&
             op.payload.formatId == command.payload.formatId && op.payload.copyBytes().contentEquals(command.payload.copyBytes()))
     }
+    private fun allowedAlpha(image: BetaCommitmentImage): Boolean {
+        if (!physical.isAlphaFinance) return true
+        fun ownSchedule(id: FinanceCommitmentId) = id.value.startsWith("alpha-schedule-") &&
+            image.rows.schedules[id.value]?.let { it.debt == null && it.currency == "ARS" } == true
+        fun ownItem(id: FinanceCommitmentId) = image.rows.items[id.value]?.let {
+            it.debt == null && it.currency == "ARS" &&
+                (id.value.startsWith("alpha-plan-") || (it.schedule?.startsWith("alpha-schedule-") == true && id.value.startsWith("schedule-item-")))
+        } == true
+        return when (val c = command) {
+            is BetaFinanceCommitmentCommand.Create -> when (val v = c.value) {
+                is FinanceCommitmentCreate.Debt -> false
+                is FinanceCommitmentCreate.Schedule -> v.debtId == null && v.id.value.startsWith("alpha-schedule-")
+                is FinanceCommitmentCreate.PlanItem -> v.debtId == null &&
+                    (v.manualId?.value?.startsWith("alpha-plan-") == true || v.schedule?.let { ownSchedule(it.id) } == true)
+            }
+            is BetaFinanceCommitmentCommand.Lifecycle -> when (val v = c.value) {
+                is FinanceCommitmentLifecycle.Edit -> ownSchedule(v.id) && v.replacement.debtId == null
+                is FinanceCommitmentLifecycle.SetActive -> ownSchedule(v.id)
+                is FinanceCommitmentLifecycle.Retire -> ownSchedule(v.id)
+                is FinanceCommitmentLifecycle.Cancel -> ownItem(v.id)
+            }
+        }
+    }
     internal fun before(image: BetaCommitmentImage): Boolean {
-        if (image.ledger.revision != expectedRevision) return false
+        if (image.ledger.revision != expectedRevision || !allowedAlpha(image)) return false
         before?.let { return it == image }
         val after = image.changed(command) ?: return false
         if (writable) { before=image; expected=after }
         return true
     }
     internal fun after(image: BetaCommitmentImage) { check(image == checkNotNull(expected)) }
-    internal fun effect(image: BetaCommitmentImage) = image.ledger.revision >= expectedRevision+1L && image.proves(command)
+    internal fun effect(image: BetaCommitmentImage) = allowedAlpha(image) && image.ledger.revision >= expectedRevision+1L && image.proves(command)
     internal fun commit(receipt: ExecutionReceipt,digest: String,action: () -> Unit) {
         checkLive(); checkNotNull(witness)(receipt,digest)
         var done=false

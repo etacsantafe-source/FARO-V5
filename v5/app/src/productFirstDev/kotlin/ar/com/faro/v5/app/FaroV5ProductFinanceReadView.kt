@@ -305,6 +305,7 @@ internal class FaroV5ProductFinanceReadView(
 
         plan.addView(d25.note("Calendario global y dinero comprometido: No disponible.").apply { tag="d25-dashboard-plan-empty" })
         plan.addView(dashboardPlan)
+        manualForms?.let { plan.addView(it.plan) }
         budget?.let { plan.addView(it) }
         plan.addView(d25.action("Ver ventanas y obligaciones por cuenta") {
             clearDashboard()
@@ -486,7 +487,19 @@ internal class FaroV5ProductFinanceReadView(
                 } }, sum!=null && balances.all { it>=0L })
         } }
         d25.showInventory(balanceCards,inventoryPanel,groups,status=state.status,canInteract={visibleNow() && !state.busy})
-        d25.showDashboardFree(balanceCards,null,false)
+        val projection=state.product?.dashboard?.projection
+        val today=projection?.let { model -> model.days.singleOrNull { it.date==model.today } }
+        d25.showDashboardFree(balanceCards,today?.free?.minor?.let { formatMinor("ARS",it) },projection!=null)
+        dashboardDaily.removeAllViews()
+        dashboardDaily.visibility=if(projection!=null) View.VISIBLE else View.GONE
+        if(projection!=null) {
+            d25.showDaily(dashboardDaily,projection.days,{formatMinor("ARS",it)},{visibleNow()&&!state.busy})
+            dashboardDaily.addView(d25.note("Proyección según gastos registrados; ingresos previstos aún no incluidos."))
+        }
+        dashboardPlan.removeAllViews()
+        dashboardPlan.visibility=if(projection!=null) View.VISIBLE else View.GONE
+        if(projection!=null) dashboardPlan.addView(d25.note("Comprometido a 30 días · "+(today?.commitments?.minor?.let { formatMinor("ARS",it) } ?: "No disponible")))
+        plan.findViewWithTag<View>("d25-dashboard-plan-empty")?.visibility=if(projection==null) View.VISIBLE else View.GONE
         accountIcon(groups)
         val entries=snap?.entries?.sortedByDescending { it.effectiveAtEpochMillis }.orEmpty()
         fun renderEntries(panel: LinearLayout, limit: Int) {
