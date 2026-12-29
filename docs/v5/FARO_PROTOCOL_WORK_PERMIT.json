@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "cc3d4233633eb44f18ed0e9689eb0b6fd353ea4c",
-    "unit_id": "S4_BETA_R3_REMINDER_NOTICE_DEV",
-    "result": "PASS",
-    "scope": "AUTHENTIC_BETA_DEV_SCOPED_REMINDER_NOTICE_7_ORIGINAL_ANDROID_UI_PENDING",
+    "sha": "698bc27ac1c2c1ce75199ebfdfc531e8ec92e7ae",
+    "unit_id": "S4_PRIVATE_ALPHA_A1_VISUAL_ONLY",
+    "result": "RED_FIX",
+    "scope": "ALPHA_ONLY_FRAGMENT_LINT_INHERITED_SAF_NO_LINT_SUPPRESSION_NO_DONOR_RERUN",
     "evidence": [
       {
-        "path": "docs/v5/FARO_BETA_R3_REMINDER_NOTICE_B7_PASS_SCOPED_20261228.md",
-        "blob_sha": "9cd20c375e18706eb8f91ccbde14ae2603f83b70",
+        "path": "docs/v5/FARO_PRIVATE_ALPHA_A1_FRAGMENT_LINT_RED_FIX_EXACT2_20261228.md",
+        "blob_sha": "7281f1c582417d7ee7c9465923d7806aacf89d05",
         "marker": "## B7"
       }
     ]
@@ -81,5 +81,5 @@
     "LOCAL_PREPUBLISH_VALIDATION_AND_GROUPED_ORIGINAL_XML"
   ],
   "pre_audit_guard_run_id": 52426556531,
-  "next": "WAIT_CI 52430054373 and guard52430052713; B7 original evidence pending, no new functional permission."
+  "next": "A1 lint exact2 same-unit RED_FIX after documentary guard; separate READY."
 }
