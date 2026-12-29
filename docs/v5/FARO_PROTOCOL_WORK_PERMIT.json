@@ -1,15 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceCommitmentAdmission.kt",
-    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceCommitmentPaymentAdmission.kt",
-    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisFinanceAccountDev.kt",
-    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceController.kt",
-    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceForms.kt",
-    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaDebtApi35Test.kt",
-    ".github/workflows/faro-v5-private-alpha-f3a-debt-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRIVATE_ALPHA_F3A_GROUPED_DEBT_PAYMENTS",
   "reviewed_head": "5160e2f196917d3ba575ba150cae7df8c6e5790d",
   "pre_audit_head": "5160e2f196917d3ba575ba150cae7df8c6e5790d",
@@ -64,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -88,5 +80,5 @@
     "NO_RELEASE_NO_REAL_USER_DATA"
   ],
   "pre_audit_guard_run_id": 52529250146,
-  "next": "Exact7 F3A only after READY guard and original preflight."
+  "next": "F3A directed run52530492983 native evidence and guard, no release."
 }
