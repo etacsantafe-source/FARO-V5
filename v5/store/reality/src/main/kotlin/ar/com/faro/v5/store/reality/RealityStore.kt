@@ -4926,7 +4926,7 @@ class RealityStore(
         checkOpen()
         requireActiveScope(transactionScope, exactObjectiveWrite = true, exactMatterWrite = true, exactReminderWrite = true,
             exactBudgetSet = true, exactAccountCreate = true, exactExpenseRecord = true,
-            exactTransferRecord = true, exactIncomeRecord = true, exactSmartCompra = true, exactCommitment = true, exactCommitmentPayment = true, exactHouseholdNeeds = true)
+            exactTransferRecord = true, exactIncomeRecord = true, exactSmartCompra = true, exactCommitment = true, exactCommitmentPayment = true, exactProtection = true, exactHouseholdNeeds = true)
         if (exactWriteSql16) {
             checkExactWriteSql16Live()
             check(planningCreateAttempt == identity && planningCreatePromoted &&

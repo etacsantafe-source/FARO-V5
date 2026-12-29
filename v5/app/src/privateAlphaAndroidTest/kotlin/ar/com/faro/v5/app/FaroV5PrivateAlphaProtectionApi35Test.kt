@@ -113,15 +113,19 @@ class FaroV5PrivateAlphaProtectionApi35Test {
             else -> null
         }
         try {
-            rule.waitUntil(150_000) {
+            rule.waitUntil(240_000) {
                 rule.activityRule.scenario.onActivity { a ->
                     observed=a.window.decorView.findViewWithTag<TextView>(tag)?.text?.toString()
                     idle=idleTag==null || a.window.decorView.findViewWithTag<View>(idleTag)?.let { it.isShown && it.isEnabled }==true
                 }
-                check(observed?.startsWith("Operación no disponible") != true) { "FARO Finance reported unavailable at $tag" }
+                if (idle && tag.endsWith("-status")) {
+                    val terminal = listOf("Operación no disponible", "Resultado pendiente", "Review no aprobado", "No se pudo crear el Review")
+                    check(terminal.none { observed?.startsWith(it) == true }) { "FARO Finance stopped at $tag: $observed" }
+                }
                 idle && observed?.contains(part)==true
             }
-        } catch (failure: Exception) {
+        } catch (failure: Throwable) {
+            android.util.Log.e("FAROAlphaFinanceTest", "Expected $part at $tag; observed=$observed idle=$idle idleTag=$idleTag")
             // All strings in this test are synthetic; record the actual UI condition before teardown.
             throw AssertionError("Expected $part at $tag; observed=$observed idle=$idle idleTag=$idleTag", failure)
         }

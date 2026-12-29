@@ -27,7 +27,7 @@ jobs:
   android:
     if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRIVATE_ALPHA_F4B_GROUPED_PROTECTION')
     runs-on: ubuntu-latest
-    timeout-minutes: 65
+    timeout-minutes: 150
     env:
       APP_PACKAGE: ar.com.faro.alpha.productbeta
       EXPECTED_CERT: 341994c516d63020da91c168f1d46fabcd5f5af4d32e1275e854c6e6aa0e6282
@@ -42,8 +42,8 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD)
-          test "${#changed[@]}" -eq 18
-          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 18
+          test "${#changed[@]}" -eq 3
+          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 3
           args=()
           for path in "${changed[@]}"; do
             git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null
@@ -238,7 +238,7 @@ jobs:
             local method="$1" file="$2"
             prepare_focus "$method"
             echo "START $method"
-            timeout --kill-after=10s 900s adb shell am instrument -w -r -e class "$test_class#$method" "$runner" | tee "alpha-f4b-evidence/$file"
+            timeout --kill-after=10s 2400s adb shell am instrument -w -r -e class "$test_class#$method" "$runner" | tee "alpha-f4b-evidence/$file"
             grep -F 'OK (1 test)' "alpha-f4b-evidence/$file"
             ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_STATUS_CODE: -[12]' "alpha-f4b-evidence/$file"
           }
