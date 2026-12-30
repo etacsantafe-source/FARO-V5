@@ -2,16 +2,16 @@
   "schema": 1,
   "status": "BLOCKED",
   "paths": [],
-  "unit_id": "S4_PRIVATE_ALPHA_F5A_GROUPED_CREDIT_FINANCING",
-  "reviewed_head": "ddfe123f21a19061f66b8ee4b3fec998330e7a98",
-  "pre_audit_head": "ddfe123f21a19061f66b8ee4b3fec998330e7a98",
+  "unit_id": "S4_PRIVATE_ALPHA_F5B_LOCAL_FX_TRANSFER",
+  "reviewed_head": "674b53c57dfb5e089e051a7398ef5965632aa171",
+  "pre_audit_head": "674b53c57dfb5e089e051a7398ef5965632aa171",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F5A_ANDROID_TOOL_AVD_START_RED_FIX_EXACT1_20261229.md",
-          "blob_sha": "d593cc685677a56745976bc6b694ecadf9300014",
+          "path": "docs/v5/FARO_ALPHA_F5B_LOCAL_FX_TRANSFER_EXACT20_NO_READY_20261230.md",
+          "blob_sha": "519bbac7d2f394d2543b9c48d649bdaf63d830f1",
           "marker": "## B1"
         }
       ]
@@ -20,8 +20,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F5A_ANDROID_TOOL_AVD_START_RED_FIX_EXACT1_20261229.md",
-          "blob_sha": "d593cc685677a56745976bc6b694ecadf9300014",
+          "path": "docs/v5/FARO_ALPHA_F5B_LOCAL_FX_TRANSFER_EXACT20_NO_READY_20261230.md",
+          "blob_sha": "519bbac7d2f394d2543b9c48d649bdaf63d830f1",
           "marker": "## B2"
         }
       ]
@@ -30,8 +30,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F5A_ANDROID_TOOL_AVD_START_RED_FIX_EXACT1_20261229.md",
-          "blob_sha": "d593cc685677a56745976bc6b694ecadf9300014",
+          "path": "docs/v5/FARO_ALPHA_F5B_LOCAL_FX_TRANSFER_EXACT20_NO_READY_20261230.md",
+          "blob_sha": "519bbac7d2f394d2543b9c48d649bdaf63d830f1",
           "marker": "## B3"
         }
       ]
@@ -40,8 +40,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F5A_ANDROID_TOOL_AVD_START_RED_FIX_EXACT1_20261229.md",
-          "blob_sha": "d593cc685677a56745976bc6b694ecadf9300014",
+          "path": "docs/v5/FARO_ALPHA_F5B_LOCAL_FX_TRANSFER_EXACT20_NO_READY_20261230.md",
+          "blob_sha": "519bbac7d2f394d2543b9c48d649bdaf63d830f1",
           "marker": "## B4"
         }
       ]
@@ -50,14 +50,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F5A_ANDROID_TOOL_AVD_START_RED_FIX_EXACT1_20261229.md",
-          "blob_sha": "d593cc685677a56745976bc6b694ecadf9300014",
+          "path": "docs/v5/FARO_ALPHA_F5B_LOCAL_FX_TRANSFER_EXACT20_NO_READY_20261230.md",
+          "blob_sha": "519bbac7d2f394d2543b9c48d649bdaf63d830f1",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "BLOCKED",
+    "B7": "PENDING"
   },
   "last_code_review": {
     "sha": "8280fabab8b91833c5912f80b2862afdfca6668b",
@@ -72,12 +72,12 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Sentinel_f0fcc7fbca2881919ed0bc1f407d909f replying Sentinel_e080f94c1930819181f813069c2472ec: Autorizo F5A exact20 y encadenamiento",
-  "pre_audit_guard_run_id": 52639626151,
+  "authorization": null,
+  "pre_audit_guard_run_id": null,
   "unit_scoped_restrictions": [
-    "ALPHA_V4_CREDIT_LINE_AND_FINANCED_PURCHASE_LOCAL_ARS",
-    "NO_EXISTING_ROOT_MIGRATION_NO_REAL_DATA_NO_REDESIGN",
-    "NO_RELEASE_NO_OTHER_OWNER_NO_BANK_NO_FX"
+    "ALPHA_V5_LOCAL_MANUAL_FX_ARS_USD",
+    "NO_MIGRATION_NO_REAL_DATA_NO_REDESIGN",
+    "NO_RELEASE_NO_OTHER_OWNER_NO_BANK_NO_EXTERNAL_QUOTES"
   ],
-  "next": "F5B final finance.fx_transfer.record READ_ONLY exact scope audit, 28/29; no new READY or release."
+  "next": "F5B differential documented; guard and explicit exact20 authorization required. 28/29; no release."
 }
