@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_PRIVATE_ALPHA_F6_PREAUDIT",
+  "token_hash": "1bc24fe78f667993afd65addc7c7e4d8293577877f0a21609a00ef7454bda513",
   "target_head": "be3859ea37b52cdee42fb890122fbb41d3ad5561",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5908,
-  "timestamp": 1798653014
+  "epoch": 5909,
+  "timestamp": 1798661902
 }
