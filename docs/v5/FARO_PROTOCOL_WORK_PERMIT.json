@@ -1,11 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceUpdateApi35Test.kt",
-    ".github/workflows/faro-v5-private-alpha-f6-update-directed.yml",
-    ".github/workflows/faro-v5-private-alpha-a2-release.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRIVATE_ALPHA_F6_SIGNED_FINANCE_UPDATE",
   "reviewed_head": "b137b24b4090ed47dfda27b780d07f136b220a92",
   "pre_audit_head": "b137b24b4090ed47dfda27b780d07f136b220a92",
@@ -60,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,5 +80,5 @@
     "PUBLIC_APK_ONLY_AFTER_F6_B7_AND_GUARD",
     "NO_OTHER_MODULE_NO_PRODUCTION"
   ],
-  "next": "F6 exact3 READY, implement directed signed Alpha68/76 to candidate77 update, publish only after original B7 and guard."
+  "next": "F6 B6 exact3 published; await native signed-update run 52833240247 and guard 52833239960; 29/29 prior native operations, no release pending proof."
 }
