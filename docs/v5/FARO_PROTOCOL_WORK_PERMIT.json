@@ -1,10 +1,31 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/owner/finance/src/main/kotlin/ar/com/faro/v5/owner/finance/api/FinanceOperations.kt",
+    "v5/owner/finance/src/main/kotlin/ar/com/faro/v5/owner/finance/api/FinanceFx.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityAlphaFinanceFxSchemaV5.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceFxAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/BetaGenesisEmptyStoreReadback.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/FileBetaGenesisRootCustodian.kt",
+    "v5/store/generation/src/main/kotlin/ar/com/faro/v5/generation/FaroV5BetaCleanGenesisStage.kt",
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceRoot.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityStore.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceAccountCreateAdmission.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/Sql16DevFinanceCommitmentAdmission.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisFinanceAccountDev.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityW08ProjectionSources.kt",
+    "v5/store/reality/src/main/kotlin/ar/com/faro/v5/store/reality/RealityFinance9Budget.kt",
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceController.kt",
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceForms.kt",
+    "v5/app/src/productFirstDev/kotlin/ar/com/faro/v5/app/FaroV5ProductFinanceReadView.kt",
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFxApi35Test.kt",
+    ".github/workflows/faro-v5-private-alpha-f5b-fx-directed.yml"
+  ],
   "unit_id": "S4_PRIVATE_ALPHA_F5B_LOCAL_FX_TRANSFER",
-  "reviewed_head": "674b53c57dfb5e089e051a7398ef5965632aa171",
-  "pre_audit_head": "674b53c57dfb5e089e051a7398ef5965632aa171",
+  "reviewed_head": "5f4e517542f4d52a900324302c47ca0bef6940b4",
+  "pre_audit_head": "5f4e517542f4d52a900324302c47ca0bef6940b4",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -56,8 +77,8 @@
         }
       ]
     },
-    "B6": "BLOCKED",
-    "B7": "PENDING"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "8280fabab8b91833c5912f80b2862afdfca6668b",
@@ -72,12 +93,12 @@
       }
     ]
   },
-  "authorization": null,
-  "pre_audit_guard_run_id": null,
+  "authorization": "USER_EXPLICIT Sentinel_95b6a40fc9288191b782666ff1166a05 replying Sentinel_f524d5daafec819183cef952b3dfa8df: Autorizo F5B exact20 y encadenamiento",
+  "pre_audit_guard_run_id": 52656367721,
   "unit_scoped_restrictions": [
     "ALPHA_V5_LOCAL_MANUAL_FX_ARS_USD",
     "NO_MIGRATION_NO_REAL_DATA_NO_REDESIGN",
     "NO_RELEASE_NO_OTHER_OWNER_NO_BANK_NO_EXTERNAL_QUOTES"
   ],
-  "next": "F5B differential documented; guard and explicit exact20 authorization required. 28/29; no release."
+  "next": "F5B exact20 implementation after READY guard; native local FX only."
 }
