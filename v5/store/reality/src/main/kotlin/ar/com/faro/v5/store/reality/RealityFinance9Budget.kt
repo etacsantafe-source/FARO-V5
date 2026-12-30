@@ -125,7 +125,9 @@ internal class RealityFinance9Budget(private val connection: SQLiteConnection) {
                 "SELECT category FROM finance_budget_limit WHERE period=? AND currency_code=? " +
                 "UNION SELECT category FROM finance_entry WHERE kind='EXPENSE' AND currency_code=? " +
                 "AND effective_at_epoch_millis>=? AND effective_at_epoch_millis<? " +
-                "AND effective_at_epoch_millis<=? AND recorded_at_epoch_millis<=? ORDER BY category LIMIT 101"
+                "AND effective_at_epoch_millis<=? AND recorded_at_epoch_millis<=? " +
+                (if(RealityAlphaFinanceFxSchemaV5.isInstalled(connection)) "AND NOT EXISTS (SELECT 1 FROM finance_fx_transfer fx WHERE fx.debit_entry_id=finance_entry.entry_id) " else "") +
+                "ORDER BY category LIMIT 101"
             ).use { st ->
                 st.bindText(1,month.toString()); st.bindText(2,currency.value); st.bindText(3,currency.value)
                 st.bindLong(4,start); st.bindLong(5,end); st.bindLong(6,stamp.asOfMillis); st.bindLong(7,stamp.asOfMillis)
@@ -183,6 +185,7 @@ internal class RealityFinance9Budget(private val connection: SQLiteConnection) {
               ${if (asOf == null) "" else "AND e.effective_at_epoch_millis<=? AND e.recorded_at_epoch_millis<=?"}
               AND NOT EXISTS (SELECT 1 FROM finance_transfer t WHERE t.debit_entry_id = e.entry_id
                 ${if (asOf == null) "" else "AND t.effective_at_epoch_millis<=? AND t.recorded_at_epoch_millis<=?"})
+              ${if(RealityAlphaFinanceFxSchemaV5.isInstalled(connection)) "AND NOT EXISTS (SELECT 1 FROM finance_fx_transfer fx WHERE fx.debit_entry_id=e.entry_id)" else ""}
             """.trimIndent(),
         ).use { st ->
             st.bindText(1, query.key.category.value)

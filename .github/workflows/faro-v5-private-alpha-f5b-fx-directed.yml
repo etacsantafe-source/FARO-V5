@@ -1,0 +1,336 @@
+name: FARO private alpha F5B FX directed
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - '.github/workflows/faro-v5-private-alpha-f5b-fx-directed.yml'
+      - 'v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFxApi35Test.kt'
+permissions:
+  contents: read
+jobs:
+  android:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRIVATE_ALPHA_F5B_LOCAL_FX_TRANSFER')
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      APP_PACKAGE: ar.com.faro.alpha.productbeta
+      EXPECTED_CERT: 341994c516d63020da91c168f1d46fabcd5f5bf4d32e1275e854c6e6aa0e6282
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact source and permit
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD)
+          test "${#changed[@]}" -eq 20
+          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 20
+          args=()
+          for path in "${changed[@]}"; do
+            git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null
+            args+=(--path "$path")
+          done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit S4_PRIVATE_ALPHA_F5B_LOCAL_FX_TRANSFER "${args[@]}"
+          mkdir -p alpha-f5b-evidence
+          git rev-parse HEAD > alpha-f5b-evidence/source-sha.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare SDK and compile unchanged native transport for both Alpha ABIs
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+          bin="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for abi in x86_64 arm64-v8a; do
+            case "$abi" in
+              x86_64) triple=x86_64-linux-android ;;
+              arm64-v8a) triple=aarch64-linux-android ;;
+            esac
+            out="v5/app/src/privateAlpha/jniLibs/$abi"
+            mkdir -p "$out"
+            "$bin/${triple}35-clang" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared \
+              v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o "$out/libfaro_sql16_android_noreplace.so"
+            test -s "$out/libfaro_sql16_android_noreplace.so"
+          done
+          sha256sum v5/app/src/privateAlpha/jniLibs/*/*.so > alpha-f5b-evidence/native-sha256.txt
+      - name: Compile signed Alpha and test APK once, erase temporary signer
+        env:
+          KEY_B64: ${{ secrets.FARO_ALPHA_KEYSTORE_B64 }}
+          FARO_ALPHA_KEYSTORE_PASSWORD: ${{ secrets.FARO_ALPHA_KEYSTORE_PASSWORD }}
+          FARO_ALPHA_KEY_PASSWORD: ${{ secrets.FARO_ALPHA_KEY_PASSWORD }}
+          FARO_ALPHA_KEY_ALIAS: faro-alpha
+        run: |
+          set -euo pipefail
+          test -n "$KEY_B64" && test -n "$FARO_ALPHA_KEYSTORE_PASSWORD" && test -n "$FARO_ALPHA_KEY_PASSWORD"
+          umask 077
+          export FARO_ALPHA_KEYSTORE_FILE="$RUNNER_TEMP/faro-alpha-f5b.p12"
+          trap 'rm -f "$FARO_ALPHA_KEYSTORE_FILE"' EXIT
+          printf '%s' "$KEY_B64" | base64 -d > "$FARO_ALPHA_KEYSTORE_FILE"
+          unset KEY_B64
+          test -s "$FARO_ALPHA_KEYSTORE_FILE"
+          (cd v5 && ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+            -PfaroPrivateAlphaAndroidTest=true -PfaroPrivateAlphaStableSigning=true \
+            -PfaroPrivateAlphaVersionCode=76 -PfaroPrivateAlphaVersionName=5.0.0-alpha.76 \
+            :app:assemblePrivateAlpha :app:assemblePrivateAlphaAndroidTest) 2>&1 | tee alpha-f5b-evidence/build.log
+          mkdir -p alpha-f5b-apks
+          cp v5/app/build/outputs/apk/privateAlpha/app-privateAlpha.apk alpha-f5b-apks/app.apk
+          cp v5/app/build/outputs/apk/androidTest/privateAlpha/app-privateAlpha-androidTest.apk alpha-f5b-apks/test.apk
+          sign="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          for f in alpha-f5b-apks/*.apk; do
+            "$sign" verify --print-certs "$f" > "alpha-f5b-evidence/$(basename "$f").cert.txt"
+            test "$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "alpha-f5b-evidence/$(basename "$f").cert.txt")" = "$EXPECTED_CERT"
+          done
+          sha256sum alpha-f5b-apks/*.apk > alpha-f5b-evidence/apk-sha256.txt
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging alpha-f5b-apks/app.apk > alpha-f5b-evidence/badging.txt
+          grep -F "package: name='$APP_PACKAGE' versionCode='76'" alpha-f5b-evidence/badging.txt
+          apkanalyzer="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name apkanalyzer -print -quit)"
+          "$apkanalyzer" manifest print alpha-f5b-apks/app.apk > alpha-f5b-evidence/manifest.xml
+          python3 - <<'PY'
+          import os, hashlib, xml.etree.ElementTree as ET, zipfile
+          ns='{http://schemas.android.com/apk/res/android}'
+          root=ET.parse('alpha-f5b-evidence/manifest.xml').getroot()
+          assert root.get('package')==os.environ['APP_PACKAGE']
+          a=root.find('application')
+          assert a.get(ns+'name')=='ar.com.faro.v5.app.FaroV5PrivateAlphaApplication'
+          assert a.get(ns+'debuggable','false')=='false' and a.get(ns+'allowBackup')=='false'
+          assert {x.get(ns+'name') for x in root if x.tag.startswith('uses-permission')}=={'android.permission.INTERNET','android.permission.POST_NOTIFICATIONS','android.permission.REQUEST_INSTALL_PACKAGES'}
+          assert not [x for x in a if x.tag in ('provider','service','activity-alias')]
+          receivers=a.findall('receiver')
+          assert len(receivers)==1 and receivers[0].get(ns+'exported')=='false'
+          acts=a.findall('activity')
+          assert len(acts)==1 and acts[0].get(ns+'name')=='ar.com.faro.v5.app.FaroV5PrivateAlphaActivity'
+          with zipfile.ZipFile('alpha-f5b-apks/app.apk') as z:
+              for abi in ('x86_64','arm64-v8a'):
+                  name=f'lib/{abi}/libfaro_sql16_android_noreplace.so'
+                  actual=z.read(name)
+                  assert actual[:4]==b'\x7fELF'
+                  # AGP may strip debug symbols; the packaged artifact is hashed independently.
+                  with open('alpha-f5b-evidence/packaged-native-sha256.txt','a') as f:
+                      f.write(f'{hashlib.sha256(actual).hexdigest()}  {name}\n')
+              assert not any(n.startswith('assets/faro-') or (n.startswith('assets/') and 'synthetic' in n.lower()) for n in z.namelist())
+          PY
+      - name: Prepare bounded native grouped session
+        run: |
+          cat > "$RUNNER_TEMP/faro-f5b.sh" <<'SCRIPT'
+          set -Eeuo pipefail
+          cd "$GITHUB_WORKSPACE"
+          diagnostics() {
+            timeout 15s adb shell dumpsys activity activities > alpha-f5b-evidence/activity-state.txt 2>&1 || true
+            timeout 15s adb shell dumpsys window > alpha-f5b-evidence/window-state.txt 2>&1 || true
+            timeout 15s adb shell dumpsys power > alpha-f5b-evidence/power-state.txt 2>&1 || true
+            timeout 30s adb logcat -d > alpha-f5b-evidence/diagnostic-logcat.txt 2>&1 || true
+            timeout 15s adb logcat -d -s FAROAlphaFinance:I FAROAlphaFinanceTest:I System.err:W TestRunner:E > alpha-f5b-evidence/finance-diagnostics.txt 2>&1 || true
+          }
+          trap diagnostics ERR
+          init_session() {
+          sha256sum -c alpha-f5b-evidence/apk-sha256.txt
+          adb get-state | grep -Fx device
+          test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+          adb shell input keyevent KEYCODE_WAKEUP
+          adb shell wm dismiss-keyguard
+          adb shell logcat -b crash -c
+          adb shell logcat -c
+          timeout 90s adb install -r -t alpha-f5b-apks/app.apk
+          timeout 90s adb install -r -t alpha-f5b-apks/test.apk
+          verify_device() {
+            local pkg="$1" file="$2" path hash expected
+            path="$(adb shell pm path "$pkg" | tr -d '\r' | sed -n 's/^package://p' | head -1)"
+            test -n "$path"
+            hash="$(adb shell sha256sum "$path" | tr -d '\r' | cut -d' ' -f1)"
+            expected="$(sha256sum "$file" | cut -d' ' -f1)"
+            test "$hash" = "$expected"
+            printf '%s %s\n' "$pkg" "$hash" >> alpha-f5b-evidence/device-apks.txt
+          }
+          verify_device "$APP_PACKAGE" alpha-f5b-apks/app.apk
+          verify_device "$APP_PACKAGE.test" alpha-f5b-apks/test.apk
+          }
+          runner="$APP_PACKAGE.test/androidx.test.runner.AndroidJUnitRunner"
+          test_class=ar.com.faro.v5.app.FaroV5PrivateAlphaFxApi35Test
+          record_focus() {
+            local stem="$1"
+            timeout 15s adb shell dumpsys window > "$stem-window.txt" &&
+            timeout 15s adb shell dumpsys activity activities > "$stem-activity.txt" &&
+            timeout 15s adb shell dumpsys power > "$stem-power.txt" &&
+            timeout 15s adb shell dumpsys window policy > "$stem-policy.txt"
+          }
+          app_focus_healthy() {
+            local stem="$1"
+            grep -Eq 'mWakefulness=Awake([[:space:]]|$)' "$stem-power.txt" &&
+            grep -Eq '^[[:space:]]*showing=false[[:space:]]*$' "$stem-policy.txt" &&
+            ! grep -Eq '^[[:space:]]*showing=true[[:space:]]*$' "$stem-policy.txt" &&
+            ! grep -Eiq 'Application Not Responding|Application Error|ANR Dialog' "$stem-window.txt" "$stem-activity.txt" &&
+            grep -Eq "mCurrentFocus.*$APP_PACKAGE/.*FaroV5PrivateAlphaActivity" "$stem-window.txt" &&
+            grep -Eq "mFocusedApp.*$APP_PACKAGE/.*FaroV5PrivateAlphaActivity" "$stem-window.txt" &&
+            grep -Eq "(topResumedActivity|mResumedActivity).*$APP_PACKAGE/.*FaroV5PrivateAlphaActivity" "$stem-activity.txt"
+          }
+          launcher_anr_focused() {
+            grep -Eq 'mCurrentFocus=.*Application Not Responding: com\.google\.android\.apps\.nexuslauncher\}' "$1-window.txt"
+          }
+          prepare_focus() {
+            local method="$1" attempt stem home launcher
+            for attempt in 1 2 3; do
+              stem="alpha-f5b-evidence/preflight-$method-$attempt"
+              echo "PRE-INSTRUMENT $method attempt=$attempt" | tee "$stem.txt"
+              test "$(timeout 15s adb get-state | tr -d '\r')" = device
+              test "$(timeout 15s adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+              timeout 15s adb shell input keyevent KEYCODE_WAKEUP
+              timeout 15s adb shell wm dismiss-keyguard
+              record_focus "$stem-pre"
+              if launcher_anr_focused "$stem-pre"; then
+                home="$(timeout 20s adb shell cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME | tr -d '\r' | tail -n 1)"
+                if [[ ! "$home" =~ ^com\.google\.android\.apps\.nexuslauncher/[.a-zA-Z0-9_]+$ ]]; then
+                  echo "BLOCKED_INFRA unexpected resolved HOME: $home" | tee -a "$stem.txt"; return 1
+                fi
+                launcher="${home%%/*}"
+                echo "RECOVER_CONFIRMED_LAUNCHER_ANR $launcher" | tee -a "$stem.txt"
+                timeout 20s adb shell am force-stop --user 0 "$launcher"
+                timeout 30s adb shell am start -W --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME -n "$home" >> "$stem.txt" 2>&1 || true
+                sleep 2
+                record_focus "$stem-home"
+              elif grep -Eq 'mCurrentFocus=.*(Application Not Responding|Application Error|ANR Dialog)' "$stem-pre-window.txt"; then
+                echo "STOP_UNKNOWN_OR_APP_DIALOG" | tee -a "$stem.txt"; return 1
+              fi
+              timeout 45s adb shell am start -W -n "$APP_PACKAGE/ar.com.faro.v5.app.FaroV5PrivateAlphaActivity" >> "$stem.txt" 2>&1 || true
+              sleep 2
+              record_focus "$stem-post1"
+              grep -E 'mCurrentFocus|mFocusedApp' "$stem-post1-window.txt" | tee -a "$stem.txt" || true
+              grep -E 'topResumedActivity|mResumedActivity' "$stem-post1-activity.txt" | tee -a "$stem.txt" || true
+              if app_focus_healthy "$stem-post1"; then
+                sleep 2
+                record_focus "$stem-post2"
+                if app_focus_healthy "$stem-post2"; then
+                  echo "FARO_F5B_APP_FOCUS_HEALTH_PASS samples=2" | tee -a "$stem.txt"
+                  return 0
+                fi
+              fi
+              sleep 3
+            done
+            echo "BLOCKED_INFRA_PRE_INSTRUMENT_FOCUS $method"
+            return 1
+          }
+          instrument() {
+            local method="$1" file="$2"
+            prepare_focus "$method"
+            echo "START $method"
+            timeout --kill-after=10s 2400s adb shell am instrument -w -r -e class "$test_class#$method" "$runner" | tee "alpha-f5b-evidence/$file"
+            grep -F 'OK (1 test)' "alpha-f5b-evidence/$file"
+            ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_STATUS_CODE: -[12]' "alpha-f5b-evidence/$file"
+          }
+          case "${1:-}" in
+            init) init_session ;;
+            a01FxLocal) instrument a01FxLocal line-original.txt ;;
+            a02ReverseAndDenied) instrument a02ReverseAndDenied purchase-original.txt ;;
+            a03ColdRecovery)
+              timeout 30s adb shell am force-stop "$APP_PACKAGE"
+              timeout 30s adb shell am force-stop "$APP_PACKAGE.test"
+              instrument a03ColdRecovery restart-original.txt ;;
+            finish)
+              for f in line purchase restart; do
+                grep -F 'OK (1 test)' "alpha-f5b-evidence/$f-original.txt"
+                grep -F 'INSTRUMENTATION_STATUS_CODE: 0' "alpha-f5b-evidence/$f-original.txt"
+                ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_STATUS_CODE: -[12]' "alpha-f5b-evidence/$f-original.txt"
+              done
+              adb logcat -b crash -d > alpha-f5b-evidence/crash.txt
+              test ! -s alpha-f5b-evidence/crash.txt
+              echo FARO_ALPHA_F5B_FX_NATIVE_PASS > alpha-f5b-evidence/result.txt ;;
+            *) exit 2 ;;
+          esac
+          SCRIPT
+          bash -n "$RUNNER_TEMP/faro-f5b.sh"
+      - name: Enable emulator KVM
+        run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Start API35 Android once
+        run: |
+          set -Eeuo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          avdmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name avdmanager -print -quit)"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "emulator" "platform-tools" "system-images;android-35;google_apis;x86_64"
+          # Pin identical tool and AVD locations for avdmanager, emulator, and all later steps.
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          printf '%s\n' "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          export ANDROID_SDK_HOME="$RUNNER_TEMP/faro-f5b-home"
+          export ANDROID_USER_HOME="$ANDROID_SDK_HOME/.android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          export ANDROID_SERIAL=emulator-5554
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'ANDROID_SDK_HOME=%s\nANDROID_USER_HOME=%s\nANDROID_EMULATOR_HOME=%s\nANDROID_AVD_HOME=%s\nANDROID_SERIAL=%s\n' "$ANDROID_SDK_HOME" "$ANDROID_USER_HOME" "$ANDROID_EMULATOR_HOME" "$ANDROID_AVD_HOME" "$ANDROID_SERIAL" >> "$GITHUB_ENV"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -x "$ANDROID_HOME/emulator/emulator"
+          {
+            command -v adb
+            adb version
+            echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME"
+            echo no | "$avdmanager" create avd --force --name faro-f5b --package "system-images;android-35;google_apis;x86_64" --device pixel_5 --path "$ANDROID_AVD_HOME/faro-f5b.avd"
+            test -s "$ANDROID_AVD_HOME/faro-f5b.ini"
+            test -s "$ANDROID_AVD_HOME/faro-f5b.avd/config.ini"
+            "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx faro-f5b
+          } 2>&1 | tee alpha-f5b-evidence/android-tool-preflight.txt
+          adb start-server
+          nohup "$ANDROID_HOME/emulator/emulator" -avd faro-f5b -port 5554 -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none > alpha-f5b-evidence/emulator.log 2>&1 </dev/null &
+          echo "$!" > "$RUNNER_TEMP/faro-f5b-emulator.pid"
+          export FARO_EMULATOR_PID="$!"
+          # Bound both boot and connection, abort promptly if the launched process exits.
+          timeout 600s bash -c 'until [ "$(adb get-state 2>/dev/null || true)" = device ] && [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do kill -0 "$FARO_EMULATOR_PID" || { tail -80 alpha-f5b-evidence/emulator.log; exit 1; }; sleep 2; done'
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          bash "$RUNNER_TEMP/faro-f5b.sh" init
+      - name: Run a01FxLocal
+        id: line
+        run: bash "$RUNNER_TEMP/faro-f5b.sh" a01FxLocal
+      - name: Preserve line case originals now
+        if: always() && steps.line.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: faro-alpha-f5b-line-originals-${{ github.run_attempt }}
+          path: alpha-f5b-evidence
+          if-no-files-found: error
+      - name: Run a02ReverseAndDenied
+        id: purchase
+        run: bash "$RUNNER_TEMP/faro-f5b.sh" a02ReverseAndDenied
+      - name: Preserve purchase case originals now
+        if: always() && steps.purchase.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: faro-alpha-f5b-purchase-originals-${{ github.run_attempt }}
+          path: alpha-f5b-evidence
+          if-no-files-found: error
+      - name: Run a03ColdRecovery
+        id: restart
+        run: bash "$RUNNER_TEMP/faro-f5b.sh" a03ColdRecovery
+      - name: Preserve restart case originals now
+        if: always() && steps.restart.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: faro-alpha-f5b-restart-originals-${{ github.run_attempt }}
+          path: alpha-f5b-evidence
+          if-no-files-found: error
+      - name: Seal three-case original results
+        run: bash "$RUNNER_TEMP/faro-f5b.sh" finish
+      - name: Retain original evidence only, never publish APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: faro-alpha-f5b-originals-${{ github.run_attempt }}
+          path: alpha-f5b-evidence
+          if-no-files-found: error
+      - name: Stop the single emulator after evidence
+        if: always()
+        run: |
+          if test -x "$ANDROID_HOME/platform-tools/adb"; then timeout 30s "$ANDROID_HOME/platform-tools/adb" -s emulator-5554 emu kill || true; fi
+          if test -f "$RUNNER_TEMP/faro-f5b-emulator.pid"; then
+            kill "$(cat "$RUNNER_TEMP/faro-f5b-emulator.pid")" 2>/dev/null || true
+          fi

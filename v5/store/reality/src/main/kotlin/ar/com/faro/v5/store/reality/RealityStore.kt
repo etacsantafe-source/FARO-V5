@@ -90,6 +90,8 @@ import ar.com.faro.v5.owner.finance.api.FinanceAccountNature
 import ar.com.faro.v5.owner.finance.api.FinanceAccountSnapshot
 import ar.com.faro.v5.owner.finance.api.FinanceAccountDisplayName
 import ar.com.faro.v5.owner.finance.api.FinanceCurrencyCode
+import ar.com.faro.v5.owner.finance.api.FinanceFxCommand
+import ar.com.faro.v5.owner.finance.api.FinanceFxWritePort
 import ar.com.faro.v5.owner.finance.api.FinanceSnapshot
 import ar.com.faro.v5.owner.finance.api.FinanceEntryRecord
 import ar.com.faro.v5.owner.finance.api.FinanceCalendarItem
@@ -264,6 +266,7 @@ class RealityStore(
     private val financeCommitmentPaymentSql16Dev: Sql16DevFinanceCommitmentPaymentAdmission? = null,
     private val financeProtectionSql16Dev: Sql16DevFinanceProtectionAdmission? = null,
     private val financeCreditSql16Dev: Sql16DevFinanceCreditAdmission? = null,
+    private val financeFxSql16Dev: Sql16DevFinanceFxAdmission? = null,
 ) : AtomicApplyTransactionPort,
     ApplyCommitPort,
     DependencyStampLookupPort,
@@ -277,7 +280,7 @@ class RealityStore(
         materialWriteGate?.withMaterialWrite(block) ?: block()
     private val financeBudgetWriteSql16 get() = financeBudgetSql16Dev?.writable == true
     private val exactWriteSql16 get() =
-        reminderSql16Dev != null || objectiveCreateSql16Dev?.writable == true || matterCreateSql16Dev?.writable == true || financeBudgetWriteSql16 || financeCommitmentSql16Dev?.writable == true || financeCommitmentPaymentSql16Dev?.writable == true || financeProtectionSql16Dev?.writable == true || financeCreditSql16Dev?.writable == true ||
+        reminderSql16Dev != null || objectiveCreateSql16Dev?.writable == true || matterCreateSql16Dev?.writable == true || financeBudgetWriteSql16 || financeCommitmentSql16Dev?.writable == true || financeCommitmentPaymentSql16Dev?.writable == true || financeProtectionSql16Dev?.writable == true || financeCreditSql16Dev?.writable == true || financeFxSql16Dev?.writable == true ||
             financeAccountSql16Dev?.writable == true || financeExpenseSql16Dev?.writable == true ||
             financeTransferSql16Dev?.writable == true || financeIncomeSql16Dev?.writable == true || smartCompraSql16Dev?.writable == true || householdNeedsSql16Dev?.writable == true
     private fun checkExactWriteSql16Live() {
@@ -295,6 +298,7 @@ class RealityStore(
             financeCommitmentPaymentSql16Dev != null -> financeCommitmentPaymentSql16Dev.checkLive()
             financeProtectionSql16Dev != null -> financeProtectionSql16Dev.checkLive()
             financeCreditSql16Dev != null -> financeCreditSql16Dev.checkLive()
+            financeFxSql16Dev != null -> financeFxSql16Dev.checkLive()
             else -> checkNotNull(financeBudgetSql16Dev).checkLive()
         }
     }
@@ -304,7 +308,7 @@ class RealityStore(
                 householdRecipeSaveWriteDev == null && w06AtomicDev == null && objectiveCreateSql16Dev == null && matterCreateSql16Dev == null &&
                 financeBudgetSql16Dev == null && financeAccountSql16Dev == null && financeExpenseSql16Dev == null &&
                 financeTransferSql16Dev == null && financeIncomeSql16Dev == null && smartCompraSql16Dev == null &&
-                householdNeedsSql16Dev == null && financeCommitmentSql16Dev == null && financeCommitmentPaymentSql16Dev == null && financeProtectionSql16Dev == null && financeCreditSql16Dev == null &&
+                householdNeedsSql16Dev == null && financeCommitmentSql16Dev == null && financeCommitmentPaymentSql16Dev == null && financeProtectionSql16Dev == null && financeCreditSql16Dev == null && financeFxSql16Dev == null &&
                 householdActive10Dev == null && householdActive12DevReadOnly == null && householdActive13DevReadOnly == null &&
                 householdActive14DevReadOnly == null && householdActive15DevReadOnly == null &&
                 !householdStage10ReadOnly && !householdStage12ReadOnly && !householdStage13ReadOnly &&
@@ -319,7 +323,7 @@ class RealityStore(
                 householdRecipeSaveWriteDev == null && w06AtomicDev == null && matterCreateSql16Dev == null &&
                 objectiveCreateSql16Dev == null && financeBudgetSql16Dev == null && financeAccountSql16Dev == null &&
                 financeExpenseSql16Dev == null && financeTransferSql16Dev == null && financeIncomeSql16Dev == null &&
-                smartCompraSql16Dev == null && financeCommitmentSql16Dev == null && financeCommitmentPaymentSql16Dev == null && financeProtectionSql16Dev == null && financeCreditSql16Dev == null &&
+                smartCompraSql16Dev == null && financeCommitmentSql16Dev == null && financeCommitmentPaymentSql16Dev == null && financeProtectionSql16Dev == null && financeCreditSql16Dev == null && financeFxSql16Dev == null &&
                 householdActive10Dev == null && householdActive12DevReadOnly == null && householdActive13DevReadOnly == null &&
                 householdActive14DevReadOnly == null && householdActive15DevReadOnly == null &&
                 !householdStage10ReadOnly && !householdStage12ReadOnly && !householdStage13ReadOnly &&
@@ -437,7 +441,7 @@ class RealityStore(
             check(planningStage8 && !financeStage9 && !financeActive9 && householdActive16DevReadOnly != null &&
                 householdRecipeSaveWriteDev == null && w06AtomicDev == null && matterCreateSql16Dev == null &&
                 objectiveCreateSql16Dev == null && financeBudgetSql16Dev == null && financeAccountSql16Dev == null && financeExpenseSql16Dev == null &&
-                financeTransferSql16Dev == null && financeIncomeSql16Dev == null && smartCompraSql16Dev == null && householdNeedsSql16Dev == null && reminderSql16Dev == null && financeCommitmentSql16Dev == null && financeCommitmentPaymentSql16Dev == null && financeCreditSql16Dev == null &&
+                financeTransferSql16Dev == null && financeIncomeSql16Dev == null && smartCompraSql16Dev == null && householdNeedsSql16Dev == null && reminderSql16Dev == null && financeCommitmentSql16Dev == null && financeCommitmentPaymentSql16Dev == null && financeCreditSql16Dev == null && financeFxSql16Dev == null &&
                 householdActive10Dev == null && householdActive12DevReadOnly == null && householdActive13DevReadOnly == null &&
                 householdActive14DevReadOnly == null && householdActive15DevReadOnly == null &&
                 !householdStage10ReadOnly && !householdStage12ReadOnly && !householdStage13ReadOnly &&
@@ -452,7 +456,22 @@ class RealityStore(
             check(planningStage8 && !financeStage9 && !financeActive9 && householdActive16DevReadOnly != null &&
                 householdRecipeSaveWriteDev == null && w06AtomicDev == null && matterCreateSql16Dev == null &&
                 objectiveCreateSql16Dev == null && financeBudgetSql16Dev == null && financeAccountSql16Dev == null && financeExpenseSql16Dev == null &&
-                financeTransferSql16Dev == null && financeIncomeSql16Dev == null && smartCompraSql16Dev == null && householdNeedsSql16Dev == null && reminderSql16Dev == null && financeCommitmentSql16Dev == null && financeCommitmentPaymentSql16Dev == null && financeProtectionSql16Dev == null &&
+                financeTransferSql16Dev == null && financeIncomeSql16Dev == null && smartCompraSql16Dev == null && householdNeedsSql16Dev == null && reminderSql16Dev == null && financeCommitmentSql16Dev == null && financeCommitmentPaymentSql16Dev == null && financeProtectionSql16Dev == null && financeFxSql16Dev == null &&
+                householdActive10Dev == null && householdActive12DevReadOnly == null && householdActive13DevReadOnly == null &&
+                householdActive14DevReadOnly == null && householdActive15DevReadOnly == null &&
+                !householdStage10ReadOnly && !householdStage12ReadOnly && !householdStage13ReadOnly &&
+                !householdStage14ReadOnly && !householdStage15ReadOnly && !householdStage16ReadOnly &&
+                !householdNeedsWritableDev && !household12WritableDev && !householdStockCompensationWritableDev &&
+                !householdStockReservationWritableDev && !householdStockReservation15WritableDev &&
+                !householdStockConsumptionWritableDev && !householdStockConsumptionUndoWritableDev)
+            it.requireFile(Path.of(fileName), materialWriteGate)
+            it.checkLive()
+        }
+        financeFxSql16Dev?.let {
+            check(planningStage8 && !financeStage9 && !financeActive9 && householdActive16DevReadOnly != null &&
+                householdRecipeSaveWriteDev == null && w06AtomicDev == null && matterCreateSql16Dev == null &&
+                objectiveCreateSql16Dev == null && financeBudgetSql16Dev == null && financeAccountSql16Dev == null && financeExpenseSql16Dev == null &&
+                financeTransferSql16Dev == null && financeIncomeSql16Dev == null && smartCompraSql16Dev == null && householdNeedsSql16Dev == null && reminderSql16Dev == null && financeCommitmentSql16Dev == null && financeCommitmentPaymentSql16Dev == null && financeProtectionSql16Dev == null && financeCreditSql16Dev == null &&
                 householdActive10Dev == null && householdActive12DevReadOnly == null && householdActive13DevReadOnly == null &&
                 householdActive14DevReadOnly == null && householdActive15DevReadOnly == null &&
                 !householdStage10ReadOnly && !householdStage12ReadOnly && !householdStage13ReadOnly &&
@@ -715,6 +734,7 @@ class RealityStore(
     private var commitmentPaymentInTransaction: TransactionId? = null
     private var protectionInTransaction: TransactionId? = null
     private var creditInTransaction: TransactionId? = null
+    private var fxInTransaction: TransactionId? = null
     private var accountCreatedInTransaction: TransactionId? = null
     private var expenseRecordedInTransaction: TransactionId? = null
     private var incomeRecordedInTransaction: TransactionId? = null
@@ -736,6 +756,7 @@ class RealityStore(
         financeCommitmentPaymentSql16Dev != null -> commitmentPaymentInTransaction
         financeProtectionSql16Dev != null -> protectionInTransaction
         financeCreditSql16Dev != null -> creditInTransaction
+        financeFxSql16Dev != null -> fxInTransaction
         else -> budgetSetInTransaction
     }
     private var planningCreatePoisoned = false
@@ -790,6 +811,11 @@ class RealityStore(
 
     fun promoteSql16FinanceCreditDevOnly(identity: ApplyAttemptIdentity) = synchronized(lock) {
         checkOpen(); val admission=checkNotNull(financeCreditSql16Dev)
+        check(admission.writable); admission.checkLive(); promoteSql16PlanningCreate(identity)
+    }
+
+    fun promoteSql16FinanceFxDevOnly(identity: ApplyAttemptIdentity) = synchronized(lock) {
+        checkOpen(); val admission=checkNotNull(financeFxSql16Dev)
         check(admission.writable); admission.checkLive(); promoteSql16PlanningCreate(identity)
     }
 
@@ -876,7 +902,7 @@ class RealityStore(
             check(householdRecipeSaveWriteDev?.betaMenu == null) { "Beta Menu uses only exact fenced attempt reservation" }
             check(objectiveCreateSql16Dev?.writable != false && matterCreateSql16Dev?.writable != false && financeBudgetSql16Dev?.writable != false && financeAccountSql16Dev?.writable != false &&
                 financeExpenseSql16Dev?.writable != false && financeTransferSql16Dev?.writable != false &&
-                financeIncomeSql16Dev?.writable != false && smartCompraSql16Dev?.writable != false && financeCommitmentSql16Dev?.writable != false && financeCommitmentPaymentSql16Dev?.writable != false && financeProtectionSql16Dev?.writable != false && financeCreditSql16Dev?.writable != false) {
+                financeIncomeSql16Dev?.writable != false && smartCompraSql16Dev?.writable != false && financeCommitmentSql16Dev?.writable != false && financeCommitmentPaymentSql16Dev?.writable != false && financeProtectionSql16Dev?.writable != false && financeCreditSql16Dev?.writable != false && financeFxSql16Dev?.writable != false) {
                 "Receipt-only profiles have no Apply authority"
             }
             if (exactWriteSql16) withMaterialAdmission {
@@ -912,6 +938,12 @@ class RealityStore(
                         check(canChangeExactSql16FinanceCredit(creditAdmission.command))
                         check(findAttemptByPlan(plan.planFingerprint)==null)
                     }
+                    val fxAdmission=financeFxSql16Dev
+                    if(fxAdmission!=null) {
+                        fxAdmission.checkPlan(plan)
+                        check(canChangeExactSql16FinanceFx(fxAdmission.command))
+                        check(findAttemptByPlan(plan.planFingerprint)==null)
+                    }
                     val budget = financeBudgetSql16Dev?.checkPlan(plan)
                     val account = financeAccountSql16Dev
                     if (account != null) {
@@ -939,7 +971,7 @@ class RealityStore(
                         check(canRecordExactSql16FinanceTransfer(transfer.command))
                         if (transfer.isBeta) check(findAttemptByPlan(plan.planFingerprint) == null)
                     }
-                    val editedAt = if (account != null || expense != null || transfer != null || income != null || smart != null || commitment != null || paymentAdmission != null || protectionAdmission != null || creditAdmission != null) 0L else
+                    val editedAt = if (account != null || expense != null || transfer != null || income != null || smart != null || commitment != null || paymentAdmission != null || protectionAdmission != null || creditAdmission != null || fxAdmission != null) 0L else
                         budget?.recordedAtEpochMillis ?: objectiveCreateSql16Dev?.checkPlan(plan)
                             ?: reminderSql16Dev?.checkPlan(plan) ?: checkNotNull(matterCreateSql16Dev).checkPlan(plan)
                     if (budget != null) {
@@ -1018,7 +1050,9 @@ class RealityStore(
 
     val financePersistence: FinancePersistencePort =
         object : FinancePersistencePort {
-            override fun read(): FinanceSnapshot = readFinance()
+            override fun read(): FinanceSnapshot = synchronized(lock) {
+                readFinance().also { ledger -> if(activeTransactionId==null && RealityAlphaFinanceFxSchemaV5.isInstalled(connection)) RealityAlphaFinanceFxRows(connection).read(ledger) }
+            }
 
             override fun createAccount(
                 create: FinanceAccountCreate,
@@ -1077,8 +1111,11 @@ class RealityStore(
     private fun betaCommitmentImage():BetaCommitmentImage {
         financeCommitmentSql16Dev?.let { RealityAlphaFinanceCommitmentSchemaV2.verifyProfile(connection,it.isAlphaManual) }
         financeCommitmentPaymentSql16Dev?.let { RealityAlphaFinanceCommitmentSchemaV2.verifyProfile(connection,it.isAlphaManual) }
-        val raw=BetaCommitmentImage(readFinance(),RealityFinance9CommitmentWriter(connection).betaRows(),
-            RealityFinance9Budget(connection).betaRows(),readBetaTransferLinks())
+        val ledger=readFinance()
+        val raw=BetaCommitmentImage(ledger,RealityFinance9CommitmentWriter(connection).betaRows(),
+            RealityFinance9Budget(connection).betaRows(),readBetaTransferLinks(),fxRows=RealityAlphaFinanceFxRows(connection).read(ledger))
+        val fxIds=raw.fxRows.flatMap{listOf(it.debitId,it.creditId)}.toSet()
+        check(raw.transfers.none{it.debit in fxIds || it.credit in fxIds} && raw.rows.payments.none{it.entry in fxIds})
         return if(RealityAlphaFinanceCreditSchemaV4.isInstalled(connection))
             raw.copy(creditRows=RealityAlphaFinanceCreditRows(connection).read(raw)) else raw
     }
@@ -1267,6 +1304,42 @@ class RealityStore(
         } }
     }
 
+    private fun fxImage()=FxImage(protectionImage())
+    private fun fxBefore(a:Sql16DevFinanceFxAdmission,c:FinanceFxCommand):Boolean {
+        if(c!=a.command)return false
+        a.checkLive()
+        if(!RealityAlphaFinanceFxSchemaV5.isInstalled(connection) || !hasConfirmedFinanceOpening(c.from) || !hasConfirmedFinanceOpening(c.to))return false
+        return a.before(fxImage()).also{a.checkLive()}
+    }
+    fun canReviewBetaSql16FinanceFx(c:FinanceFxCommand):Boolean=synchronized(lock) {
+        checkOpen();val a=checkNotNull(financeFxSql16Dev)
+        check(!a.writable && activeTransactionId==null);fxBefore(a,c)
+    }
+    fun describeBetaSql16FinanceFx(c:FinanceFxCommand):String=synchronized(lock) {
+        check(canReviewBetaSql16FinanceFx(c));val l=readFinance()
+        fun money(code:FinanceCurrencyCode,n:Long)=code.value+" "+java.math.BigDecimal.valueOf(n,2).toPlainString()
+        "Cambio manual "+l.accounts.single{it.accountId==c.from}.displayName.value+" · "+money(c.fromCurrency,c.debit)+
+            " → "+l.accounts.single{it.accountId==c.to}.displayName.value+" · "+money(c.toCurrency,c.credit)+
+            " · "+c.concept.value+". Registro local; no envía dinero."
+    }
+    fun canChangeExactSql16FinanceFx(c:FinanceFxCommand):Boolean=synchronized(lock) {
+        checkOpen();val a=checkNotNull(financeFxSql16Dev);check(a.writable);fxBefore(a,c)
+    }
+    fun provesBetaSql16FinanceFxEffect(c:FinanceFxCommand):Boolean=synchronized(lock) {
+        checkOpen();val a=checkNotNull(financeFxSql16Dev);check(activeTransactionId==null);a.checkLive()
+        (c==a.command && RealityAlphaFinanceFxSchemaV5.isInstalled(connection) && a.effect(fxImage())).also{a.checkLive()}
+    }
+    fun exactBetaFinanceFxDevOnly():FinanceFxWritePort=synchronized(lock) {
+        checkOpen();val a=checkNotNull(financeFxSql16Dev);check(a.writable);a.checkLive()
+        FinanceFxWritePort { c,scope -> synchronized(lock) {
+            checkOpen();requireActiveScope(scope,exactFx=true)
+            check(fxInTransaction==null && fxBefore(a,c))
+            for(k in FinanceEntryKind.entries)check(recordFinanceEntry(c.entry(k),scope,fxLeg=true)==c.snapshot(k))
+            RealityAlphaFinanceFxRows(connection).write(c)
+            a.after(fxImage());fxInTransaction=scope.transactionId
+        } }
+    }
+
     private fun changeBetaCommitment(command: BetaFinanceCommitmentCommand,scope: RealityTransactionScope) = synchronized(lock) {
         checkOpen(); requireActiveScope(scope,exactCommitment=true)
         val admission=checkNotNull(financeCommitmentSql16Dev)
@@ -1336,6 +1409,7 @@ class RealityStore(
         admission.checkLive()
         val before = readFinance()
         admission.writable && command == admission.command && before.revision == admission.expectedRevision &&
+            (command.currency.value=="ARS" || (admission.isAlphaManual && RealityAlphaFinanceFxSchemaV5.isInstalled(connection))) &&
             before.accounts.none { it.accountId == command.accountId }
     }
 
@@ -1717,7 +1791,7 @@ class RealityStore(
             financeExpenseSql16Dev == null && financeTransferSql16Dev == null &&
             financeIncomeSql16Dev == null && smartCompraSql16Dev == null &&
             householdNeedsSql16Dev == null && financeCommitmentSql16Dev == null &&
-            financeCommitmentPaymentSql16Dev == null && financeProtectionSql16Dev == null && financeCreditSql16Dev == null)
+            financeCommitmentPaymentSql16Dev == null && financeProtectionSql16Dev == null && financeCreditSql16Dev == null && financeFxSql16Dev == null)
         require(generation.isNotBlank() && sequence > 0)
         val fence = checkNotNull(householdActive16DevReadOnly)
         fun live():Boolean { check(fence()); current(); return true }
@@ -1780,7 +1854,7 @@ class RealityStore(
                 val byId=ledger.entries.filter{it.currency==query.currency &&
                     it.recordedAtEpochMillis<=asOf && it.effectiveAtEpochMillis<=asOf}.associateBy{it.entryId.value}
                 val rows=RealityFinance9CommitmentWriter(connection).betaRows()
-                val transfers=readBetaTransferLinks().flatMap{listOf(it.debit,it.credit)}.toSet()
+                val transfers=readBetaTransferLinks().flatMap{listOf(it.debit,it.credit)}.toSet() + RealityAlphaFinanceFxRows(connection).read(ledger).flatMap{listOf(it.debitId,it.creditId)}
                 val linked=rows.payments.map{it.entry}
                 check(linked.size==linked.toSet().size && linked.none{it in transfers})
                 val selected=calendar.items.filter{it.state!=ar.com.faro.v5.owner.finance.api.FinanceCommitmentState.CANCELLED}
@@ -3090,7 +3164,7 @@ class RealityStore(
                 financeExpenseSql16Dev == null && financeTransferSql16Dev == null &&
                 financeIncomeSql16Dev == null && smartCompraSql16Dev == null &&
                 householdNeedsSql16Dev == null && financeCommitmentSql16Dev == null &&
-                financeCommitmentPaymentSql16Dev == null && financeProtectionSql16Dev == null && financeCreditSql16Dev == null && !householdNeedsWritableDev &&
+                financeCommitmentPaymentSql16Dev == null && financeProtectionSql16Dev == null && financeCreditSql16Dev == null && financeFxSql16Dev == null && !householdNeedsWritableDev &&
                 !household12WritableDev && !householdStockCompensationWritableDev &&
                 !householdStockReservationWritableDev && !householdStockReservation15WritableDev &&
                 !householdStockConsumptionWritableDev && !householdStockConsumptionUndoWritableDev)
@@ -4848,6 +4922,11 @@ class RealityStore(
                         check(creditInTransaction==transactionId)
                         admission.after(creditImage())
                         admission.commit(checkNotNull(findReceipt(transactionId)),exactProductDigest()) { connection.execSQL("COMMIT TRANSACTION") }
+                    } else if (financeFxSql16Dev != null) {
+                        val admission=financeFxSql16Dev
+                        check(fxInTransaction==transactionId)
+                        admission.after(fxImage())
+                        admission.commit(checkNotNull(findReceipt(transactionId)),exactProductDigest()) { connection.execSQL("COMMIT TRANSACTION") }
                     } else if (finance?.witnessesProductCommit == true) {
                         // This image is measured on the same uncommitted SQLite connection.
                         // A witness without the matching durable attempt is not a receipt.
@@ -4909,6 +4988,7 @@ class RealityStore(
                         financeCommitmentPaymentSql16Dev != null -> financeCommitmentPaymentSql16Dev.quarantine(failure)
                         financeProtectionSql16Dev != null -> financeProtectionSql16Dev.quarantine(failure)
                         financeCreditSql16Dev != null -> financeCreditSql16Dev.quarantine(failure)
+                        financeFxSql16Dev != null -> financeFxSql16Dev.quarantine(failure)
                         else -> checkNotNull(financeBudgetSql16Dev).quarantine(failure)
                     }
                 } catch (quarantineFailure: Throwable) {
@@ -4938,6 +5018,7 @@ class RealityStore(
             commitmentPaymentInTransaction = null
             protectionInTransaction = null
             creditInTransaction = null
+            fxInTransaction = null
             accountCreatedInTransaction = null
             expenseRecordedInTransaction = null
             incomeRecordedInTransaction = null
@@ -5023,7 +5104,7 @@ class RealityStore(
         checkOpen()
         requireActiveScope(transactionScope, exactObjectiveWrite = true, exactMatterWrite = true, exactReminderWrite = true,
             exactBudgetSet = true, exactAccountCreate = true, exactExpenseRecord = true,
-            exactTransferRecord = true, exactIncomeRecord = true, exactSmartCompra = true, exactCommitment = true, exactCommitmentPayment = true, exactProtection = true, exactCredit = true, exactHouseholdNeeds = true)
+            exactTransferRecord = true, exactIncomeRecord = true, exactSmartCompra = true, exactCommitment = true, exactCommitmentPayment = true, exactProtection = true, exactCredit = true, exactFx = true, exactHouseholdNeeds = true)
         if (exactWriteSql16) {
             checkExactWriteSql16Live()
             check(planningCreateAttempt == identity && planningCreatePromoted &&
@@ -6203,10 +6284,11 @@ class RealityStore(
         transferLeg: Boolean = false,
         commitmentPaymentLeg: Boolean = false,
         protectionLeg: Boolean = false,
+        fxLeg:Boolean=false,
     ): FinanceEntrySnapshot = synchronized(lock) {
         checkOpen()
         requireActiveScope(transactionScope, exactExpenseRecord = true, exactTransferRecord = transferLeg,
-            exactIncomeRecord = !transferLeg, exactCommitmentPayment = commitmentPaymentLeg, exactProtection=protectionLeg)
+            exactIncomeRecord = !transferLeg, exactCommitmentPayment = commitmentPaymentLeg, exactProtection=protectionLeg,exactFx=fxLeg)
         if (financeExpenseSql16Dev != null) {
             check(expenseRecordedInTransaction == null && canRecordExactSql16FinanceExpense(record))
         }
@@ -7653,11 +7735,11 @@ class RealityStore(
 
     private fun requireActiveScope(scope: RealityTransactionScope, exactObjectiveWrite: Boolean = false,
         exactMatterWrite: Boolean = false, exactReminderWrite: Boolean = false, exactBudgetSet: Boolean = false, exactAccountCreate: Boolean = false,
-        exactExpenseRecord: Boolean = false, exactTransferRecord: Boolean = false, exactIncomeRecord: Boolean = false, exactSmartCompra: Boolean = false, exactCommitment: Boolean = false, exactCommitmentPayment: Boolean = false, exactProtection:Boolean=false, exactCredit:Boolean=false, exactHouseholdNeeds: Boolean = false,
+        exactExpenseRecord: Boolean = false, exactTransferRecord: Boolean = false, exactIncomeRecord: Boolean = false, exactSmartCompra: Boolean = false, exactCommitment: Boolean = false, exactCommitmentPayment: Boolean = false, exactProtection:Boolean=false, exactCredit:Boolean=false, exactFx:Boolean=false, exactHouseholdNeeds: Boolean = false,
     ) {
         check(objectiveCreateSql16Dev?.writable != false && matterCreateSql16Dev?.writable != false && financeAccountSql16Dev?.writable != false && financeExpenseSql16Dev?.writable != false &&
             financeTransferSql16Dev?.writable != false && financeIncomeSql16Dev?.writable != false &&
-            householdNeedsSql16Dev?.writable != false && smartCompraSql16Dev?.writable != false && financeBudgetSql16Dev?.writable != false && financeCommitmentSql16Dev?.writable != false && financeCommitmentPaymentSql16Dev?.writable != false && financeProtectionSql16Dev?.writable != false && financeCreditSql16Dev?.writable != false) { "Receipt-only admission" }
+            householdNeedsSql16Dev?.writable != false && smartCompraSql16Dev?.writable != false && financeBudgetSql16Dev?.writable != false && financeCommitmentSql16Dev?.writable != false && financeCommitmentPaymentSql16Dev?.writable != false && financeProtectionSql16Dev?.writable != false && financeCreditSql16Dev?.writable != false && financeFxSql16Dev?.writable != false) { "Receipt-only admission" }
         if (exactWriteSql16) {
             val isOwnerWrite = when {
                 householdNeedsSql16Dev != null -> exactHouseholdNeeds
@@ -7673,6 +7755,7 @@ class RealityStore(
                 financeCommitmentPaymentSql16Dev != null -> exactCommitmentPayment
                 financeProtectionSql16Dev != null -> exactProtection
                 financeCreditSql16Dev != null -> exactCredit
+                financeFxSql16Dev != null -> exactFx
                 else -> exactBudgetSet
             }
             check(isOwnerWrite && planningCreatePromoted && planningCreateAttempt?.transactionId == scope.transactionId)
@@ -7685,7 +7768,7 @@ class RealityStore(
         check(activeTransactionId == sqliteScope.transactionId &&
             ((w06AtomicDev == null && reminderSql16Dev == null && !financeBudgetWriteSql16 && financeAccountSql16Dev == null &&
                 financeExpenseSql16Dev == null && financeTransferSql16Dev == null &&
-                financeIncomeSql16Dev == null && smartCompraSql16Dev == null && householdNeedsSql16Dev == null && financeCommitmentSql16Dev == null && financeCommitmentPaymentSql16Dev == null && financeProtectionSql16Dev == null && financeCreditSql16Dev == null) || activeApplyScope === sqliteScope)) {
+                financeIncomeSql16Dev == null && smartCompraSql16Dev == null && householdNeedsSql16Dev == null && financeCommitmentSql16Dev == null && financeCommitmentPaymentSql16Dev == null && financeProtectionSql16Dev == null && financeCreditSql16Dev == null && financeFxSql16Dev == null) || activeApplyScope === sqliteScope)) {
             "Reality transaction identity mismatch"
         }
     }

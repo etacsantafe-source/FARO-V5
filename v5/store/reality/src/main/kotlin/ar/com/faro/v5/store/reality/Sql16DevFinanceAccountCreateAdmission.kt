@@ -40,7 +40,7 @@ class Sql16DevFinanceAccountCreateAdmission private constructor(
     internal val isBeta get() = betaPhysical != null
     internal val writable get() = write != null
     init {
-        require(command.currency == FinanceCurrencyCode.of("ARS") &&
+        require((command.currency.value=="ARS" || (isAlphaManual && command.currency.value=="USD")) &&
             (if (isAlphaManual) command.accountId.value.startsWith("alpha-account-") else
                 command.openingBalanceMinor == 0L && command.nature == FinanceAccountNature.CASH) &&
             ((betaPhysical == null && physical != null && command.accountId.value.startsWith("p004d1a-")) ||

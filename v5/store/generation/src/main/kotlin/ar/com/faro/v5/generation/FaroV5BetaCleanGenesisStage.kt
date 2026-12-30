@@ -48,7 +48,7 @@ internal class FaroV5BetaCleanGenesisStage(
             val request = scope.request
             buildUnderCustody(scope.root, request.descriptor, request.operation, finishedAtMillis,
                 setOf("finance9-dev-root.lock", scope.protectedMarkerName), scope::requireLive,
-                scope::quarantineAfterUnverifiedClose, prepareDirectories = { scope.prepareFreshAndroidDirectories(*it.toTypedArray()) },alphaFinanceV2=scope.alphaFinanceV2,alphaFinanceV3=scope.alphaFinanceV3,alphaFinanceV4=scope.alphaFinanceV4)
+                scope::quarantineAfterUnverifiedClose, prepareDirectories = { scope.prepareFreshAndroidDirectories(*it.toTypedArray()) },alphaFinanceV2=scope.alphaFinanceV2,alphaFinanceV3=scope.alphaFinanceV3,alphaFinanceV4=scope.alphaFinanceV4,alphaFinanceV5=scope.alphaFinanceV5)
         }
 
     /** The builder's physical member fence remains live until seal publication completes. */
@@ -58,7 +58,7 @@ internal class FaroV5BetaCleanGenesisStage(
             var evidence: FileBetaGenesisRootCustodian.SealEvidence? = null
             buildUnderCustody(scope.root, request.descriptor, request.operation, finishedAtMillis,
                 setOf("finance9-dev-root.lock", scope.protectedMarkerName), scope::requireLive,
-                scope::quarantineAfterUnverifiedClose, prepareDirectories = { scope.prepareFreshAndroidDirectories(*it.toTypedArray()) },alphaFinanceV2=scope.alphaFinanceV2,alphaFinanceV3=scope.alphaFinanceV3,alphaFinanceV4=scope.alphaFinanceV4) { result, fence ->
+                scope::quarantineAfterUnverifiedClose, prepareDirectories = { scope.prepareFreshAndroidDirectories(*it.toTypedArray()) },alphaFinanceV2=scope.alphaFinanceV2,alphaFinanceV3=scope.alphaFinanceV3,alphaFinanceV4=scope.alphaFinanceV4,alphaFinanceV5=scope.alphaFinanceV5) { result, fence ->
                 afterClosedStep("before-genesis-seal", result.staged)
                 fence()
                 evidence = scope.sealCompletedDev(result.financeSourceFingerprint, result.closedStageFingerprint,
@@ -81,6 +81,7 @@ internal class FaroV5BetaCleanGenesisStage(
         alphaFinanceV2:Boolean=false,
         alphaFinanceV3:Boolean=false,
         alphaFinanceV4:Boolean=false,
+        alphaFinanceV5:Boolean=false,
         afterVerified: (Result, () -> Unit) -> Unit = { _, _ -> },
     ): Result {
         requireCustody()
@@ -184,11 +185,12 @@ internal class FaroV5BetaCleanGenesisStage(
             if(alphaFinanceV2) step("alpha-finance-v2-schema") { RealityAlphaFinanceCommitmentSchemaV2.prepareFreshStagedSixteen(db,::fence) }
             if(alphaFinanceV3) step("alpha-finance-v3-schema") { check(alphaFinanceV2); RealityAlphaFinanceProtectionSchemaV3.prepareFreshStagedSixteen(db,::fence) }
             if(alphaFinanceV4) step("alpha-finance-v4-schema") { check(alphaFinanceV2 && alphaFinanceV3); RealityAlphaFinanceCreditSchemaV4.prepareFreshStagedSixteen(db,::fence) }
+            if(alphaFinanceV5) step("alpha-finance-v5-schema") { check(alphaFinanceV4); RealityAlphaFinanceFxSchemaV5.prepareFreshStagedSixteen(db,::fence) }
             sealed()
             val before = FaroV5Household13Evidence2DevJournaledCutover.fingerprint(staged, false)
             FaroV5GenerationStoreGraph.requireSealedHousehold16ArchiveStage(staged, evidence2 = true)
             sealed()
-            val versions = BetaGenesisEmptyStoreReadback.verifyProfile(directory, operation.value, source, finishedAtMillis, ::sealed,alphaFinanceV2,alphaFinanceV3,alphaFinanceV4)
+            val versions = BetaGenesisEmptyStoreReadback.verifyProfile(directory, operation.value, source, finishedAtMillis, ::sealed,alphaFinanceV2,alphaFinanceV3,alphaFinanceV4,alphaFinanceV5)
             sealed()
             check(before == FaroV5Household13Evidence2DevJournaledCutover.fingerprint(staged, false)) {
                 "Genesis verification changed closed database bytes"

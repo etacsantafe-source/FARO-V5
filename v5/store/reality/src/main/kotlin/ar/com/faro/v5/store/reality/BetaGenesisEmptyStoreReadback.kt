@@ -33,7 +33,7 @@ object BetaGenesisEmptyStoreReadback {
     ): Map<String, Int> = verifyProfile(directory,operationId,sourceFingerprint,finishedAtMillis,requireExclusiveSealedStage,false)
 
     fun verifyProfile(directory:Path,operationId:String,sourceFingerprint:String,finishedAtMillis:Long,
-        requireExclusiveSealedStage:()->Unit,alphaFinanceV2:Boolean,alphaFinanceV3:Boolean=false,alphaFinanceV4:Boolean=false): Map<String,Int> {
+        requireExclusiveSealedStage:()->Unit,alphaFinanceV2:Boolean,alphaFinanceV3:Boolean=false,alphaFinanceV4:Boolean=false,alphaFinanceV5:Boolean=false): Map<String,Int> {
         require(operationId.isNotBlank() && operationId.length <= 128)
         require(sourceFingerprint.matches(Regex("[0-9a-f]{64}")) && finishedAtMillis >= 0)
         requireExclusiveSealedStage()
@@ -95,6 +95,7 @@ object BetaGenesisEmptyStoreReadback {
                     RealityAlphaFinanceCommitmentSchemaV2.verifyProfile(db,alphaFinanceV2)
                     RealityAlphaFinanceProtectionSchemaV3.verifyProfile(db,alphaFinanceV3)
                     RealityAlphaFinanceCreditSchemaV4.verifyProfile(db,alphaFinanceV4)
+                    RealityAlphaFinanceFxSchemaV5.verifyProfile(db,alphaFinanceV5)
                     one(db, "SELECT 1 FROM profile_state WHERE singleton_id=1 AND display_name='' AND provenance='' AND revision=0")
                     for (table in realityMetadata - setOf("profile_state", "finance_acl_state", "finance_schema_migration_audit")) {
                         one(db, "SELECT 1 FROM " + table + " WHERE singleton_id=1 AND revision=0")
@@ -132,7 +133,7 @@ object BetaGenesisEmptyStoreReadback {
         verifyMaterialSchemaProfile(directory,pristine,requireMaterialIdentity,false)
 
     fun verifyMaterialSchemaProfile(directory: Path, pristine: Boolean,
-        requireMaterialIdentity: () -> Unit,alphaFinanceV2:Boolean,alphaFinanceV3:Boolean=false,alphaFinanceV4:Boolean=false): Map<String,String> {
+        requireMaterialIdentity: () -> Unit,alphaFinanceV2:Boolean,alphaFinanceV3:Boolean=false,alphaFinanceV4:Boolean=false,alphaFinanceV5:Boolean=false): Map<String,String> {
         check(directory == directory.toAbsolutePath().normalize() && directory.toRealPath() == directory)
         val result = linkedMapOf<String, String>()
         for ((name, version) in versions) {
@@ -158,6 +159,7 @@ object BetaGenesisEmptyStoreReadback {
                     RealityAlphaFinanceCommitmentSchemaV2.verifyProfile(db,alphaFinanceV2)
                     RealityAlphaFinanceProtectionSchemaV3.verifyProfile(db,alphaFinanceV3)
                     RealityAlphaFinanceCreditSchemaV4.verifyProfile(db,alphaFinanceV4)
+                    RealityAlphaFinanceFxSchemaV5.verifyProfile(db,alphaFinanceV5)
                 }
                 text(name); text(version.toString())
                 db.prepare("PRAGMA application_id").use {

@@ -25,13 +25,16 @@ internal object FaroV5PrivateAlphaFinanceRoot {
     internal const val REQUEST = "faro-alpha-finance-install-request-v1.txt"
     private const val PREFIX = "faro-alpha-finance-platform-"
     private const val KEY_PREFIX = "faro_alpha_finance_v1_"
-    private const val SCHEMA = "alpha-finance-sql16-v4"
+    private const val SCHEMA = "alpha-finance-sql16-v5"
+    private const val V4_SCHEMA = "alpha-finance-sql16-v4"
     private const val V3_SCHEMA = "alpha-finance-sql16-v3"
     private const val OLD_SCHEMA = "alpha-finance-sql16-v2"
-    private const val OPERATION = "alpha-finance-genesis-v4"
+    private const val OPERATION = "alpha-finance-genesis-v5"
+    private const val V4_OPERATION = "alpha-finance-genesis-v4"
     private const val V3_OPERATION = "alpha-finance-genesis-v3"
     private const val OLD_OPERATION = "alpha-finance-genesis-v2"
-    private const val DOMAIN = "FARO_ALPHA_FINANCE_REQUEST_V4"
+    private const val DOMAIN = "FARO_ALPHA_FINANCE_REQUEST_V5"
+    private const val V4_DOMAIN = "FARO_ALPHA_FINANCE_REQUEST_V4"
     private const val V3_DOMAIN = "FARO_ALPHA_FINANCE_REQUEST_V3"
     private const val OLD_DOMAIN = "FARO_ALPHA_FINANCE_REQUEST_V2"
     private val privateFile = PosixFilePermissions.fromString("rw-------")
@@ -57,6 +60,7 @@ internal object FaroV5PrivateAlphaFinanceRoot {
         val domain=when(request.descriptor.schemaSetFingerprint) {
             OLD_SCHEMA -> OLD_DOMAIN.also{check(request.operation.value==OLD_OPERATION)}
             V3_SCHEMA -> V3_DOMAIN.also{check(request.operation.value==V3_OPERATION)}
+            V4_SCHEMA -> V4_DOMAIN.also{check(request.operation.value==V4_OPERATION)}
             SCHEMA -> DOMAIN.also{check(request.operation.value==OPERATION)}
             else -> error("Unknown Alpha Finance profile")
         }
@@ -75,6 +79,7 @@ internal object FaroV5PrivateAlphaFinanceRoot {
         val (op,schema)=when(fields[0]){
             OLD_DOMAIN -> OLD_OPERATION to OLD_SCHEMA
             V3_DOMAIN -> V3_OPERATION to V3_SCHEMA
+            V4_DOMAIN -> V4_OPERATION to V4_SCHEMA
             DOMAIN -> OPERATION to SCHEMA
             else -> error("Unknown Alpha Finance domain")
         }
@@ -136,6 +141,8 @@ internal object FaroV5PrivateAlphaFinanceRoot {
             aliases() == setOf(KEY_PREFIX + request.installationId)) { "Unknown or missing Alpha finance identity" }
         return request
     }
+
+    internal fun supportsFx(context: Context):Boolean = runCatching { readRequest(base(context)).descriptor.schemaSetFingerprint==SCHEMA }.getOrDefault(false)
 
     private fun observe(context: Context, request: BetaGenesisInstallRequest): Evidence {
         val platform = FaroV5BetaAndroidGenesisIdentity.platformAlphaFinance(context, request)

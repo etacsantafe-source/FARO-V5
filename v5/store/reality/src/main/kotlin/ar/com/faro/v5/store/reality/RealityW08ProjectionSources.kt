@@ -256,7 +256,7 @@ internal fun productFinanceDashboard(
     check(group?.totalMinor == projection.days.single { it.date == projection.today }.balance.minor)
     if (!current()) return null
     val entries = scopedLedger.entries.filter { it.recordedAtEpochMillis <= asOf && it.effectiveAtEpochMillis <= asOf }
-    val transferIds = db.prepare("SELECT debit_entry_id,credit_entry_id FROM finance_transfer " +
+    val ordinaryTransferIds = db.prepare("SELECT debit_entry_id,credit_entry_id FROM finance_transfer " +
         "WHERE currency_code=? AND effective_at_epoch_millis<=? AND recorded_at_epoch_millis<=? ORDER BY transfer_id LIMIT 2501").use {
         it.bindText(1,currency.value); it.bindLong(2,asOf); it.bindLong(3,asOf)
         val ids = entries.map { e -> e.entryId.value }.toSet()
@@ -271,7 +271,12 @@ internal fun productFinanceDashboard(
             }
         }
     }
-    val activity = RealityProductFinanceActivityWindow(currency,input.stamp,entries,transferIds)
+    val fxIds=RealityAlphaFinanceFxRows(db).read(ledger).map{it.command()}
+        .filter{it.effectiveAt<=asOf && it.recordedAt<=asOf}
+        .map{it.entry(if(it.fromCurrency==currency)FinanceEntryKind.EXPENSE else FinanceEntryKind.INCOME).entryId.value}
+        .filter{it in entries.map{e->e.entryId.value}.toSet()}.toSet()
+    check(fxIds.none{it in ordinaryTransferIds})
+    val activity = RealityProductFinanceActivityWindow(currency,input.stamp,entries,ordinaryTransferIds+fxIds)
     val budgets = RealityFinance9Budget(db).dashboardRows(currency, zone, input.stamp, projection)
     return RealityProductFinanceDashboard(currency,input.stamp,zone,projection,group,activity,budgets)
         .takeIf { current() }

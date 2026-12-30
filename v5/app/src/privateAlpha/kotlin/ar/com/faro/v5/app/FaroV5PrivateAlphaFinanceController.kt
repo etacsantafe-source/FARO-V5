@@ -23,11 +23,12 @@ import java.util.concurrent.atomic.AtomicReference
 
 /** Explicit manual Finance input. Not a bank connector or an alternate ledger. */
 internal sealed interface AlphaFinanceDraft {
-    data class Account(val name: String, val nature: FinanceAccountNature, val openingMinor: Long) : AlphaFinanceDraft
+    data class Account(val name: String, val nature: FinanceAccountNature, val openingMinor: Long,val currency:FinanceCurrencyCode=FinanceCurrencyCode.of("ARS")) : AlphaFinanceDraft
     data class Entry(val account: FinanceAccountId, val kind: FinanceEntryKind, val amountMinor: Long,
         val date: LocalDate, val concept: String, val category: String) : AlphaFinanceDraft
     data class Transfer(val from: FinanceAccountId, val to: FinanceAccountId, val amountMinor: Long,
         val date: LocalDate, val concept: String) : AlphaFinanceDraft
+    data class Fx(val from:FinanceAccountId,val to:FinanceAccountId,val debit:Long,val credit:Long,val date:LocalDate,val concept:String):AlphaFinanceDraft
     data class Budget(val key: FinanceBudgetKey,val limitMinor:Long?) : AlphaFinanceDraft
     data class Commitment(val value: BetaFinanceCommitmentCommand) : AlphaFinanceDraft
     data class CreditLine(val name:String,val creditor:String,val limit:Long):AlphaFinanceDraft
@@ -44,7 +45,7 @@ internal sealed interface AlphaFinanceDraft {
 internal data class AlphaFinancePreview(val text: String, val state: ConversationPlanReviewState)
 internal data class AlphaFinanceUiState(val snapshot: FinanceSnapshot? = null, val preview: AlphaFinancePreview? = null,
     val status: String = "Activá o consultá Finanzas.", val busy: Boolean = false,
-    val product: RealityBetaFinanceProductReadSnapshot? = null)
+    val product: RealityBetaFinanceProductReadSnapshot? = null,val fxEnabled:Boolean=false)
 
 internal class FaroV5PrivateAlphaFinanceController(private val activity: Activity,
     private val foreground: () -> Boolean) : AutoCloseable {
@@ -167,6 +168,7 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
             override val payload get() = FinanceEntryRecordPayload.payload(value) }
         data class Transfer(val value: FinanceTransferRecord) : Command {
             override val payload get() = FinanceTransferRecordPayload.payload(value) }
+        data class Fx(val value:FinanceFxCommand):Command { override val payload get()=value.payload }
         data class Budget(val value: FinanceBudgetChange) : Command {
             override val payload get()=FinanceBudgetChangePayload.payload(value) }
         data class Commitment(val value: BetaFinanceCommitmentCommand) : Command {
@@ -184,7 +186,7 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
         val id = UUID.randomUUID().toString()
         fun time(date: LocalDate): Long = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
             .also { require(it in 0..now) }
-        fun known(account: FinanceAccountId) { require(cut.snapshot.accounts.any { it.accountId == account }) }
+        fun known(account: FinanceAccountId) { require(cut.snapshot.accounts.any { it.accountId == account && it.currency.value=="ARS" }) }
         fun protection(op:OperationId,target:String?=null,label:String?=null,amount:Long?=null,expense:FinanceEntryRecord?=null):Command {
             val p=checkNotNull(product?.protection)
             check(p.revision==cut.snapshot.revision)
@@ -196,7 +198,7 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
         return when (draft) {
             is AlphaFinanceDraft.Account -> Command.Account(FinanceAccountCreate(
                 FinanceAccountId.of("alpha-account-" + id), FinanceAccountDisplayName.of(draft.name),
-                FinanceCurrencyCode.of("ARS"), draft.nature, draft.openingMinor))
+                draft.currency, draft.nature, draft.openingMinor))
             is AlphaFinanceDraft.Entry -> {
                 known(draft.account)
                 Command.Entry(FinanceEntryRecord(FinanceEntryId.of("alpha-entry-" + id), draft.account,
@@ -208,6 +210,13 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
                 Command.Transfer(FinanceTransferRecord(FinanceTransferId("alpha-transfer-" + id),
                     draft.from, draft.to, FinanceCurrencyCode.of("ARS"), draft.amountMinor,
                     time(draft.date), now, FinanceEntryConcept.of(draft.concept), false))
+            }
+            is AlphaFinanceDraft.Fx -> {
+                require(FaroV5PrivateAlphaFinanceRoot.supportsFx(app))
+                val from=cut.snapshot.accounts.single{it.accountId==draft.from}
+                val to=cut.snapshot.accounts.single{it.accountId==draft.to}
+                Command.Fx(FinanceFxCommand("alpha-fx-"+id,cut.snapshot.revision,from.accountId,to.accountId,
+                    from.currency,to.currency,draft.debit,draft.credit,time(draft.date),now,FinanceEntryConcept.of(draft.concept)))
             }
             is AlphaFinanceDraft.Budget -> {
                 check(product?.dashboard?.stamp?.revision==cut.snapshot.revision && product?.query?.from==draft.key.period)
@@ -263,9 +272,14 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
         fun itemName(id:FinanceCommitmentId)=product?.calendar?.items?.singleOrNull{it.id==id}?.title ?: id.value
         fun debtName(id:FinanceCommitmentId?)=id?.let { key -> product?.calendar?.debts?.singleOrNull{it.id==key}?.title ?: key.value } ?: "Sin deuda"
         val text = when(val cmd = p.command) {
-            is Command.Account -> "Cuenta: ${cmd.value.displayName.value} · ${cmd.value.nature.name} · saldo inicial ${money(cmd.value.openingBalanceMinor)}"
+            is Command.Account -> "Cuenta: ${cmd.value.displayName.value} · ${cmd.value.nature.name} · saldo inicial ${cmd.value.currency.value} ${BigDecimal.valueOf(cmd.value.openingBalanceMinor,2).toPlainString()}"
             is Command.Entry -> "${if(cmd.value.kind == FinanceEntryKind.INCOME) "Ingreso" else "Gasto"} · ${name(cmd.value.accountId)} · ${money(cmd.value.amountMinor)} · ${cmd.value.concept.value} · ${cmd.value.category.value} · ${date(cmd.value.effectiveAtEpochMillis)}"
             is Command.Transfer -> "Transferencia: ${name(cmd.value.fromAccountId)} → ${name(cmd.value.toAccountId)} · ${money(cmd.value.amountMinor)} · ${cmd.value.concept.value} · ${date(cmd.value.effectiveAtEpochMillis)}"
+            is Command.Fx -> cmd.value.let { q ->
+                "Cambio manual · "+name(q.from)+" "+q.fromCurrency.value+" "+BigDecimal.valueOf(q.debit,2).toPlainString()+
+                    " → "+name(q.to)+" "+q.toCurrency.value+" "+BigDecimal.valueOf(q.credit,2).toPlainString()+
+                    " · "+q.concept.value+" · "+date(q.effectiveAt)+". No envía dinero."
+            }
             is Command.Budget -> cmd.value.let { b ->
                 (b.limitMinor?.let { "Fijar presupuesto "+money(it) } ?: "Quitar presupuesto")+
                     " · "+b.key.period+" · "+b.key.category.value+". No mueve dinero."
@@ -329,6 +343,7 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
             val cmd = when(format) {
                 FinanceAccountCreatePayload.FORMAT_ID -> Command.Account(checkNotNull(FinanceAccountCreatePayload.decode(payload)))
                 FinanceEntryRecordPayload.FORMAT_ID -> Command.Entry(checkNotNull(FinanceEntryRecordPayload.decode(payload)))
+                FinanceFxPayload.FORMAT_ID -> Command.Fx(checkNotNull(FinanceFxPayload.decode(payload)))
                 FinanceTransferRecordPayload.FORMAT_ID -> Command.Transfer(checkNotNull(FinanceTransferRecordPayload.decode(payload)))
                 "${FinanceOperations.BUDGET_SET.value}.v1", "${FinanceOperations.BUDGET_CLEAR.value}.v1" -> {
                     val op=if(format.startsWith(FinanceOperations.BUDGET_SET.value+".")) FinanceOperations.BUDGET_SET else FinanceOperations.BUDGET_CLEAR
@@ -396,6 +411,8 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
                     FinanceCurrencyCode.of("ARS"),lane),gesture,workspaceRevision,review).let { owner.confirm(it); alive(token); owner.execute(it) }
                 is Command.Transfer -> BetaFinanceTransferAction(BetaFinanceTransferIntent(request,ALPHA_FINANCE_WORKSPACE,cmd.value,ledgerRevision,lane),
                     gesture,workspaceRevision,review).let { owner.confirm(it); alive(token); owner.execute(it) }
+                is Command.Fx -> BetaFinanceFxAction(BetaFinanceFxIntent(request,ALPHA_FINANCE_WORKSPACE,cmd.value,ledgerRevision,lane),
+                    gesture,workspaceRevision,review).let { owner.confirm(it); alive(token); owner.execute(it) }
                 is Command.Budget -> BetaFinanceBudgetAction(BetaFinanceBudgetIntent(request,ALPHA_FINANCE_WORKSPACE,cmd.value,lane),
                     gesture,workspaceRevision,review).let { owner.confirm(it); alive(token); owner.execute(it) }
                 is Command.Commitment -> BetaFinanceCommitmentAction(BetaFinanceCommitmentIntent(request,ALPHA_FINANCE_WORKSPACE,cmd.value,ledgerRevision,lane),
@@ -432,7 +449,7 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
         }
     }
     private fun state(cut: Cut,p: Pending?,status: String) = AlphaFinanceUiState(cut.snapshot,
-        p?.let { preview(it,cut.snapshot) },status, product=product?.takeIf { it.dashboard.stamp.revision == cut.snapshot.revision })
+        p?.let { preview(it,cut.snapshot) },status, product=product?.takeIf { it.dashboard.stamp.revision == cut.snapshot.revision },fxEnabled=FaroV5PrivateAlphaFinanceRoot.supportsFx(app))
 
     fun consult() = work { token ->
         plannedMonth=null; budgetKey=null; product=null

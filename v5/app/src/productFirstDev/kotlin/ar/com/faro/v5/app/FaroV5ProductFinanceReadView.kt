@@ -513,7 +513,8 @@ internal class FaroV5ProductFinanceReadView(
             entries.take(limit).forEach { e ->
                 val name=snap?.accounts?.singleOrNull { it.accountId==e.accountId }?.displayName?.value.orEmpty()
                 val sign=if(e.kind==FinanceEntryKind.INCOME) "+" else "−"
-                panel.addView(d25.note(name+" · "+e.concept.value+" · "+sign+formatMinor(e.currency.value,e.amountMinor)))
+                val label=if(e.provenanceLabel?.startsWith("fx:")==true) "Cambio entre monedas · " else ""
+                panel.addView(d25.note(name+" · "+label+e.concept.value+" · "+sign+formatMinor(e.currency.value,e.amountMinor)))
             }
         }
         renderEntries(dashboardRecent,4); renderEntries(dashboardMovements,200)

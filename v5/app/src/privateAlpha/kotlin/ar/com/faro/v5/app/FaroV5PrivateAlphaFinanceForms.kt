@@ -36,13 +36,14 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
         }
     }
     private val accountName=field("Nombre de cuenta", "alpha-account-name")
-    private val opening=field("Saldo inicial ARS", "alpha-account-opening", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+    private val currency=spinner("alpha-account-currency",listOf("ARS","USD"))
+    private val opening=field("Saldo inicial", "alpha-account-opening", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
     private val natures=FinanceAccountNature.entries
     private val nature=spinner("alpha-account-nature",listOf("Efectivo","Banco","Billetera","Inversión registrada","Otra"))
     private val accountButton=d25.action("Revisar cuenta") {
         performInput {
             controller.prepare(AlphaFinanceDraft.Account(accountName.text.toString(),natures[nature.selectedItemPosition],
-                parseMinor(opening.text.toString(),allowZero=true)))
+                parseMinor(opening.text.toString(),allowZero=true),FinanceCurrencyCode.of(if(currency.selectedItemPosition==1)"USD" else "ARS")))
         }
     }.apply { tag="alpha-account-review" }
     private val kind=spinner("alpha-entry-kind",listOf("Ingreso","Gasto","Transferencia"))
@@ -54,7 +55,7 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
     private val category=field("Categoría","alpha-entry-category")
     private val entryButton=d25.action("Revisar movimiento") {
         performInput {
-            val accounts=checkNotNull(snapshot).accounts
+            val accounts=checkNotNull(snapshot).accounts.filter{it.currency.value=="ARS"}
             val selected=accounts[from.selectedItemPosition].accountId
             val value=parseMinor(amount.text.toString(),allowZero=false)
             val day=LocalDate.parse(date.text.toString(),DateTimeFormatter.ISO_LOCAL_DATE)
@@ -66,6 +67,24 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
             }
         }
     }.apply { tag="alpha-entry-review" }
+    private val fxFrom=spinner("alpha-fx-from",emptyList())
+    private val fxTo=spinner("alpha-fx-to",emptyList())
+    private val fxDebit=field("Importe entregado","alpha-fx-debit",InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+    private val fxCredit=field("Importe recibido","alpha-fx-credit",InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+    private val fxDate=field("Fecha del cambio AAAA-MM-DD","alpha-fx-date").apply{setText(LocalDate.now().toString())}
+    private val fxConcept=field("Concepto del cambio","alpha-fx-concept")
+    private val fxButton=d25.action("Revisar cambio entre monedas") { performInput {
+        val accounts=checkNotNull(snapshot).accounts
+        controller.prepare(AlphaFinanceDraft.Fx(accounts[fxFrom.selectedItemPosition].accountId,accounts[fxTo.selectedItemPosition].accountId,
+            parseMinor(fxDebit.text.toString(),false),parseMinor(fxCredit.text.toString(),false),LocalDate.parse(fxDate.text.toString()),fxConcept.text.toString()))
+    }}.apply{tag="alpha-fx-review"}
+    private val fxPanel=column().apply{
+        tag="alpha-fx-panel";visibility=View.GONE
+        addView(d25.note("Cambio entre monedas: registrá los importes efectivamente entregado y recibido. No envía dinero."))
+        addView(d25.note("Cuenta y moneda de origen"));addView(fxFrom);addView(fxDebit)
+        addView(d25.note("Cuenta y moneda de destino"));addView(fxTo);addView(fxCredit)
+        addView(fxDate);addView(fxConcept);addView(fxButton)
+    }
     private val accountStatus=d25.note("").apply { tag="alpha-account-status" }
     private val entryStatus=d25.note("").apply { tag="alpha-entry-status" }
     private val accountError=d25.note("").apply { tag="alpha-account-input-error" }
@@ -92,8 +111,8 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
     private val movementReview=reviewPanel("alpha-entry-pending")
     val accounts=column().apply {
         tag="alpha-manual-accounts"
-        addView(d25.note("Crear cuenta manual en ARS"))
-        addView(accountName); addView(nature); addView(opening); addView(accountButton); addView(accountError)
+        addView(d25.note("Crear cuenta manual"))
+        addView(accountName); addView(nature); addView(currency); addView(opening); addView(accountButton); addView(accountError)
         addView(accountStatus); addView(accountReview.view)
     }
     val movements=column().apply {
@@ -102,7 +121,7 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
         addView(kind); addView(d25.note("Cuenta de origen o del movimiento")); addView(from)
         addView(d25.note("Cuenta destino (solo transferencia)")); addView(to)
         addView(amount); addView(date); addView(concept); addView(category); addView(entryButton); addView(entryError)
-        addView(entryStatus); addView(movementReview.view)
+        addView(fxPanel); addView(entryStatus); addView(movementReview.view)
     }
     // Named real selected-month calendar controls; income and expense remain distinct.
     private val planMonth=field("Mes AAAA-MM","alpha-plan-month").apply { setText(YearMonth.now().toString()) }
@@ -304,7 +323,7 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
         }
         val newSchedules=product?.calendar?.schedules.orEmpty()
         val newItems=product?.calendar?.items.orEmpty()
-        val newAccounts=state.snapshot?.accounts.orEmpty()
+        val newAccounts=state.snapshot?.accounts.orEmpty().filter{it.currency.value=="ARS"}
         if(scheduleRows!=newSchedules) {
             val old=scheduleRows.getOrNull(schedules.selectedItemPosition)?.definition?.id
             scheduleRows=newSchedules
@@ -393,12 +412,18 @@ internal class FaroV5PrivateAlphaFinanceForms(private val context: Context,
         val before=snapshot?.accounts?.map { it.accountId }
         snapshot=state.snapshot
         if(before!=state.snapshot?.accounts?.map { it.accountId }) {
-            val names=state.snapshot?.accounts?.map { it.displayName.value }.orEmpty()
+            val names=state.snapshot?.accounts?.filter{it.currency.value=="ARS"}?.map { it.displayName.value }.orEmpty()
+            val fxNames=state.snapshot?.accounts?.map{it.displayName.value+" · "+it.currency.value}.orEmpty()
+            setChoices(fxFrom,fxNames);setChoices(fxTo,fxNames)
             setChoices(from,names); setChoices(to,names)
         }
         val enabled=!state.busy && state.preview==null && state.snapshot!=null
         accountButton.isEnabled=enabled
-        entryButton.isEnabled=enabled && state.snapshot!!.accounts.isNotEmpty()
+        entryButton.isEnabled=enabled && state.snapshot!!.accounts.any{it.currency.value=="ARS"}
+        currency.visibility=if(state.fxEnabled)View.VISIBLE else View.GONE
+        if(!state.fxEnabled)currency.setSelection(0)
+        fxPanel.visibility=if(state.fxEnabled)View.VISIBLE else View.GONE
+        fxButton.isEnabled=enabled && state.fxEnabled && state.snapshot!!.accounts.map{it.currency.value}.toSet()==setOf("ARS","USD")
         listOf(accountReview,movementReview,planReview).forEach { panel ->
             val pending=state.preview
             panel.view.visibility=if(pending!=null) View.VISIBLE else View.GONE

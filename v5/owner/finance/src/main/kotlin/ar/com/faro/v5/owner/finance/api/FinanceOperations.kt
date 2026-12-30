@@ -35,6 +35,7 @@ object FinanceOperations {
     val PLAN_ITEM_CANCEL = OperationId("finance.plan_item.cancel")
     val SCHEDULE_CREATE = OperationId("finance.schedule.create")
     val PLAN_ITEM_CREATE = OperationId("finance.plan_item.create")
+    val FX_TRANSFER_RECORD = OperationId("finance.fx_transfer.record")
     val TRANSFER_RECORD = OperationId("finance.transfer.record")
 
     val ACTIVE_W01_ADDITIONAL_REVIEW = setOf(
