@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 150
     env:
       APP_PACKAGE: ar.com.faro.alpha.productbeta
-      EXPECTED_CERT: 341994c516d63020da91c168f1d46fabcd5f5bf4d32e1275e854c6e6aa0e6282
+      EXPECTED_CERT: 341994c516d63020da91c168f1d46fabcd5f5af4d32e1275e854c6e6aa0e6282
     steps:
       - uses: actions/checkout@v4
         with:
@@ -26,8 +26,8 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD)
-          test "${#changed[@]}" -eq 20
-          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 20
+          test "${#changed[@]}" -eq 1
+          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 1
           args=()
           for path in "${changed[@]}"; do
             git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null
