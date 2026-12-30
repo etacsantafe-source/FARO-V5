@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "DOT_GLOBAL_CHAT_M1",
+  "token_hash": "d05279fe25df0b1dacaf8410484d9d5183a64753282275364d3ce7765055a6af",
   "target_head": "2c592e1a0e2ea4ce0799264ca49616a5252c61f4",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 5922,
-  "timestamp": 1798664844
+  "epoch": 5923,
+  "timestamp": 1798673540
 }
