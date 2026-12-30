@@ -42,13 +42,35 @@ jobs:
           jq -e '.approval=="PUBLIC_APK_ONLY" and .package=="ar.com.faro.alpha.productbeta" and .channel=="faro-alpha"' "$req" >/dev/null
           git merge-base --is-ancestor "$closed" HEAD
           git merge-base --is-ancestor "$source" "$closed"
-          git show "$closed:docs/v5/FARO_PROTOCOL_WORK_PERMIT.json" | jq -e --arg s "$source" '.status=="BLOCKED" and .last_code_review.result=="PASS" and .last_code_review.unit_id=="S4_PRIVATE_ALPHA_A2_SIGNED_UPDATER" and .last_code_review.sha==$s' >/dev/null
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg s "$source" --argjson a "$attempt" '.head_sha==$s and .conclusion=="success" and .run_attempt==$a and .event=="push" and .head_branch=="work/s3-night-20261102" and (.path|split("@")[0])==".github/workflows/faro-v5-private-alpha-a2-update-directed.yml"' >/dev/null
+          unit="$(jq -er '.unit_id // "S4_PRIVATE_ALPHA_A2_SIGNED_UPDATER"' "$req")"
+          case "$unit" in
+            S4_PRIVATE_ALPHA_A2_SIGNED_UPDATER)
+              workflow=.github/workflows/faro-v5-private-alpha-a2-update-directed.yml
+              artifact="faro-alpha-a2-signed-candidate-$source-$attempt"
+              prefix=alpha-a2
+              marker=FARO_A2_NATIVE_PASS
+              min_source=67
+              size=0 ;;
+            S4_PRIVATE_ALPHA_F6_SIGNED_FINANCE_UPDATE)
+              test "$version" = 77
+              test "$cert" = 341994c516d63020da91c168f1d46fabcd5f5af4d32e1275e854c6e6aa0e6282
+              size="$(jq -er '.size_bytes' "$req")"
+              [[ "$size" =~ ^[1-9][0-9]+$ ]]
+              workflow=.github/workflows/faro-v5-private-alpha-f6-update-directed.yml
+              artifact="faro-alpha-f6-signed-candidate-$source-$attempt"
+              prefix=alpha-f6
+              marker=FARO_ALPHA_F6_SIGNED_FINANCE_UPDATE_NATIVE_PASS
+              min_source=68 ;;
+            *) echo "Unrecognized release proof unit"; exit 1 ;;
+          esac
+          git show "$closed:docs/v5/FARO_PROTOCOL_WORK_PERMIT.json" | jq -e --arg s "$source" --arg u "$unit" '.status=="BLOCKED" and .last_code_review.result=="PASS" and .last_code_review.unit_id==$u and .last_code_review.sha==$s' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" | jq -e --arg s "$source" --argjson a "$attempt" --arg w "$workflow" '.head_sha==$s and .conclusion=="success" and .run_attempt==$a and .event=="push" and .head_branch=="work/s3-night-20261102" and (.path|split("@")[0])==$w' >/dev/null
           gh api "repos/$GITHUB_REPOSITORY/actions/runs/$guard" | jq -e --arg s "$closed" '.head_sha==$s and .conclusion=="success" and (.path|split("@")[0])==".github/workflows/faro-v5-protocol-guard.yml"' >/dev/null
           printf 'source=%s\nrun=%s\nattempt=%s\nversion=%s\nhash=%s\ncert=%s\n' "$source" "$run" "$attempt" "$version" "$hash" "$cert" >> "$GITHUB_OUTPUT"
+          printf 'artifact=%s\nprefix=%s\nmarker=%s\nmin_source=%s\nsize=%s\n' "$artifact" "$prefix" "$marker" "$min_source" "$size" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
-          name: faro-alpha-a2-signed-candidate-${{ steps.release.outputs.source }}-${{ steps.release.outputs.attempt }}
+          name: ${{ steps.release.outputs.artifact }}
           github-token: ${{ github.token }}
           run-id: ${{ steps.release.outputs.run }}
           path: candidate
@@ -58,14 +80,33 @@ jobs:
           VERSION: ${{ steps.release.outputs.version }}
           HASH: ${{ steps.release.outputs.hash }}
           CERT: ${{ steps.release.outputs.cert }}
+          PREFIX: ${{ steps.release.outputs.prefix }}
+          MARKER: ${{ steps.release.outputs.marker }}
+          MIN_SOURCE: ${{ steps.release.outputs.min_source }}
+          EXPECTED_SIZE: ${{ steps.release.outputs.size }}
         run: |
           set -euo pipefail
-          file="candidate/alpha-a2-apks/FARO-alpha-$VERSION.apk"
+          file="candidate/$PREFIX-apks/FARO-alpha-$VERSION.apk"
           test -s "$file"
-          test "$(cat candidate/alpha-a2-evidence/source-sha.txt)" = "$SOURCE"
-          grep -Fx FARO_A2_NATIVE_PASS candidate/alpha-a2-evidence/result.txt
+          test "$(cat "candidate/$PREFIX-evidence/source-sha.txt")" = "$SOURCE"
+          grep -Fx "$MARKER" "candidate/$PREFIX-evidence/result.txt"
           test "$(sha256sum "$file" | cut -d' ' -f1)" = "$HASH"
-          test "$(cat candidate/alpha-a2-evidence/stable-cert-sha256.txt)" = "$CERT"
+          test "$(cat "candidate/$PREFIX-evidence/stable-cert-sha256.txt")" = "$CERT"
+          if [ "$PREFIX" = alpha-f6 ]; then
+            test "$(stat -c %s "$file")" = "$EXPECTED_SIZE"
+            for label in clean68-stage clean68-installed clean77-finance donor76-finance donor76-stage donor76-installed populated77-finance; do
+              grep -F 'OK (1 test)' "candidate/$PREFIX-evidence/$label-original.txt"
+              grep -F 'INSTRUMENTATION_STATUS_CODE: 0' "candidate/$PREFIX-evidence/$label-original.txt"
+              ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_STATUS_CODE: -[12]' "candidate/$PREFIX-evidence/$label-original.txt"
+            done
+            test -f "candidate/$PREFIX-evidence/clean-crash.txt"
+            test ! -s "candidate/$PREFIX-evidence/clean-crash.txt"
+            test -f "candidate/$PREFIX-evidence/populated-crash.txt"
+            test ! -s "candidate/$PREFIX-evidence/populated-crash.txt"
+            observed="$(sed -n 's/.*POPULATED_76_CANONICAL_SHA256=\([a-f0-9]*\).*/\1/p' "candidate/$PREFIX-evidence/donor76-finance-marker.txt")"
+            [[ "$observed" =~ ^[a-f0-9]{64}$ ]]
+            grep -F "POPULATED_77_CANONICAL_SHA256=$observed" "candidate/$PREFIX-evidence/populated77-finance-marker.txt"
+          fi
           sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
           "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "build-tools;36.0.0"
           sign="$ANDROID_HOME/build-tools/36.0.0/apksigner"
@@ -83,7 +124,7 @@ jobs:
           packageName=ar.com.faro.alpha.productbeta
           versionCode=$VERSION
           versionName=$name
-          minimumSourceVersionCode=67
+          minimumSourceVersionCode=$MIN_SOURCE
           apkUrl=https://github.com/etacsantafe-source/FARO-V5/releases/download/faro-alpha-channel/FARO-alpha-$VERSION.apk
           sha256=$HASH
           sizeBytes=$(stat -c %s "$file")

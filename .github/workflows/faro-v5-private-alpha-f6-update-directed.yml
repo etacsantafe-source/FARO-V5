@@ -1,0 +1,438 @@
+name: FARO private alpha F6 Finance signed update directed
+on:
+  push:
+    branches: [work/s3-night-20261102]
+    paths:
+      - '.github/workflows/faro-v5-private-alpha-f6-update-directed.yml'
+      - 'v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceUpdateApi35Test.kt'
+permissions:
+  contents: read
+jobs:
+  android:
+    if: contains(github.event.head_commit.message, 'FARO-UNIT:S4_PRIVATE_ALPHA_F6_SIGNED_FINANCE_UPDATE')
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    env:
+      APP_PACKAGE: ar.com.faro.alpha.productbeta
+      DONOR_VERSION: '76'
+      TARGET_VERSION: '77'
+      EXPECTED_CERT: 341994c516d63020da91c168f1d46fabcd5f5af4d32e1275e854c6e6aa0e6282
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify exact source and permit
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
+          mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD)
+          test "${#changed[@]}" -eq 3
+          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 3
+          args=()
+          for path in "${changed[@]}"; do
+            git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null
+            args+=(--path "$path")
+          done
+          python3 scripts/quality/faro-protocol-gate.py --mode preflight --head HEAD^ --unit S4_PRIVATE_ALPHA_F6_SIGNED_FINANCE_UPDATE "${args[@]}"
+          mkdir -p alpha-f6-evidence
+          git rev-parse HEAD > alpha-f6-evidence/source-sha.txt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            v5/gradle/wrapper/gradle-wrapper.properties
+            v5/gradle/libs.versions.toml
+      - name: Prepare SDK and compile unchanged native transport for both Alpha ABIs
+        run: |
+          set -euo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "platforms;android-37.0" "build-tools;36.0.0" "ndk;28.2.13676358"
+          test -f "$ANDROID_HOME/platforms/android-37.0/android.jar"
+          if [ ! -e "$ANDROID_HOME/platforms/android-37" ]; then ln -s android-37.0 "$ANDROID_HOME/platforms/android-37"; fi
+          bin="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          for abi in x86_64 arm64-v8a; do
+            case "$abi" in
+              x86_64) triple=x86_64-linux-android ;;
+              arm64-v8a) triple=aarch64-linux-android ;;
+            esac
+            out="v5/app/src/privateAlpha/jniLibs/$abi"
+            mkdir -p "$out"
+            "$bin/${triple}35-clang" -std=c17 -O2 -Wall -Wextra -Werror -fPIC -shared \
+              v5/app/src/v2CoreDev/cpp/faro_sql16_android_noreplace.c -o "$out/libfaro_sql16_android_noreplace.so"
+            test -s "$out/libfaro_sql16_android_noreplace.so"
+          done
+          sha256sum v5/app/src/privateAlpha/jniLibs/*/*.so > alpha-f6-evidence/native-sha256.txt
+      - name: Build signed B and A/test pair once, then destroy runner signing copy
+        env:
+          KEY_B64: ${{ secrets.FARO_ALPHA_KEYSTORE_B64 }}
+          FARO_ALPHA_KEYSTORE_PASSWORD: ${{ secrets.FARO_ALPHA_KEYSTORE_PASSWORD }}
+          FARO_ALPHA_KEY_PASSWORD: ${{ secrets.FARO_ALPHA_KEY_PASSWORD }}
+          FARO_ALPHA_KEY_ALIAS: faro-alpha
+        run: |
+          set -euo pipefail
+          test -n "$KEY_B64" && test -n "$FARO_ALPHA_KEYSTORE_PASSWORD" && test -n "$FARO_ALPHA_KEY_PASSWORD"
+          umask 077
+          export FARO_ALPHA_KEYSTORE_FILE="$RUNNER_TEMP/faro-alpha-stable.p12"
+          trap 'rm -f "$FARO_ALPHA_KEYSTORE_FILE" "$RUNNER_TEMP/faro-alpha-wrong.p12"' EXIT
+          printf '%s' "$KEY_B64" | base64 -d > "$FARO_ALPHA_KEYSTORE_FILE"
+          unset KEY_B64
+          test -s "$FARO_ALPHA_KEYSTORE_FILE"
+          mkdir -p alpha-f6-apks alpha-f6-evidence v5/app/src/privateAlphaAndroidTest/assets
+          build() {
+            local ver="$1"; shift
+            (cd v5 && ./gradlew --no-daemon --max-workers=1 --no-parallel --no-configuration-cache \
+            -Pkotlin.compiler.execution.strategy=in-process "-Dorg.gradle.jvmargs=-Xmx4096m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8" \
+            -PfaroPrivateAlphaAndroidTest=true -PfaroPrivateAlphaStableSigning=true "-PfaroPrivateAlphaVersionCode=$ver" "-PfaroPrivateAlphaVersionName=5.0.0-alpha.$ver" "$@")
+          }
+          curl --fail --silent --show-error --location --max-redirs 5 --retry 2 \
+            https://github.com/etacsantafe-source/FARO-V5/releases/download/faro-alpha-channel/FARO-alpha-68.apk \
+            -o alpha-f6-apks/FARO-alpha-68.apk
+          echo '843d673eff6903596d5d6fcfea00649eaa8b37f92abe0c0cd320070fbca00916  alpha-f6-apks/FARO-alpha-68.apk' | sha256sum -c
+          build "$TARGET_VERSION" :app:assemblePrivateAlpha 2>&1 | tee alpha-f6-evidence/build-b.log
+          cp v5/app/build/outputs/apk/privateAlpha/app-privateAlpha.apk "alpha-f6-apks/FARO-alpha-$TARGET_VERSION.apk"
+          cp "alpha-f6-apks/FARO-alpha-$TARGET_VERSION.apk" v5/app/src/privateAlphaAndroidTest/assets/faro-alpha-update-b.apk
+          keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/faro-alpha-wrong.p12" -storepass ephemeral-test-only -keypass ephemeral-test-only -alias wrong -keyalg RSA -keysize 2048 -validity 1 -dname "CN=Wrong test only" >/dev/null 2>&1
+          sign="$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          "$sign" sign --ks "$RUNNER_TEMP/faro-alpha-wrong.p12" --ks-pass pass:ephemeral-test-only --ks-key-alias wrong --out v5/app/src/privateAlphaAndroidTest/assets/faro-alpha-wrong-signer.apk "alpha-f6-apks/FARO-alpha-$TARGET_VERSION.apk"
+          build "$DONOR_VERSION" :app:assemblePrivateAlpha :app:assemblePrivateAlphaAndroidTest 2>&1 | tee alpha-f6-evidence/build-a.log
+          cp v5/app/build/outputs/apk/privateAlpha/app-privateAlpha.apk "alpha-f6-apks/FARO-alpha-$DONOR_VERSION.apk"
+          cp v5/app/build/outputs/apk/androidTest/privateAlpha/app-privateAlpha-androidTest.apk alpha-f6-apks/instrumentation.apk
+          for f in alpha-f6-apks/*.apk; do
+            "$sign" verify --print-certs "$f" > "alpha-f6-evidence/$(basename "$f").cert.txt"
+          done
+          # Android refuses nonmatching instrumentation on a nondebug host.
+          getcert() { sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "alpha-f6-evidence/$1.cert.txt"; }
+          cert="$(getcert FARO-alpha-$DONOR_VERSION.apk)"
+          test "$cert" = "341994c516d63020da91c168f1d46fabcd5f5af4d32e1275e854c6e6aa0e6282"
+          test "$cert" = "$(getcert FARO-alpha-$TARGET_VERSION.apk)"
+          test "$cert" = "$(getcert instrumentation.apk)"
+          test "$cert" = "$(getcert FARO-alpha-68.apk)"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging alpha-f6-apks/FARO-alpha-68.apk > alpha-f6-evidence/badging-68.txt
+          grep -F "package: name='$APP_PACKAGE' versionCode='68'" alpha-f6-evidence/badging-68.txt
+          printf '%s\n' "$cert" > alpha-f6-evidence/stable-cert-sha256.txt
+          sha256sum alpha-f6-apks/*.apk > alpha-f6-evidence/apk-pair-sha256.txt
+          aapt="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          apkanalyzer="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name apkanalyzer -print -quit)"
+          for v in "$DONOR_VERSION" "$TARGET_VERSION"; do
+            "$aapt" dump badging "alpha-f6-apks/FARO-alpha-$v.apk" > "alpha-f6-evidence/badging-$v.txt"
+            grep -F "package: name='$APP_PACKAGE' versionCode='$v'" "alpha-f6-evidence/badging-$v.txt"
+            "$apkanalyzer" manifest print "alpha-f6-apks/FARO-alpha-$v.apk" > "alpha-f6-evidence/manifest-$v.xml"
+          done
+          python3 - <<'PY'
+          import os,xml.etree.ElementTree as ET,zipfile
+          ns='{http://schemas.android.com/apk/res/android}'
+          for v in (os.environ['DONOR_VERSION'],os.environ['TARGET_VERSION']):
+              root=ET.parse(f'alpha-f6-evidence/manifest-{v}.xml').getroot()
+              assert root.get('package')==os.environ['APP_PACKAGE']
+              a=root.find('application')
+              assert a.get(ns+'name')=='ar.com.faro.v5.app.FaroV5PrivateAlphaApplication'
+              assert a.get(ns+'debuggable','false')=='false' and a.get(ns+'allowBackup')=='false'
+              assert {x.get(ns+'name') for x in root if x.tag.startswith('uses-permission')}=={'android.permission.INTERNET','android.permission.POST_NOTIFICATIONS','android.permission.REQUEST_INSTALL_PACKAGES'}
+              assert not [x for x in a if x.tag in ('provider','service','activity-alias')]
+              receivers=a.findall('receiver')
+              assert len(receivers)==1 and receivers[0].get(ns+'name')=='ar.com.faro.v5.platform.android.update.FaroUpdateInstallStatusReceiver' and receivers[0].get(ns+'exported')=='false'
+              acts=a.findall('activity')
+              assert len(acts)==1 and acts[0].get(ns+'name')=='ar.com.faro.v5.app.FaroV5PrivateAlphaActivity' and acts[0].get(ns+'exported')=='true'
+              with zipfile.ZipFile(f'alpha-f6-apks/FARO-alpha-{v}.apk') as z:
+                  for abi in ('x86_64','arm64-v8a'):
+                      assert z.read(f'lib/{abi}/libfaro_sql16_android_noreplace.so')[:4]==b'\x7fELF'
+                  assert not any(n.startswith('assets/faro-') or (n.startswith('assets/') and 'synthetic' in n.lower()) for n in z.namelist())
+          PY
+      - name: Prepare bounded native update session
+        run: |
+          cat > "$RUNNER_TEMP/faro-f6.sh" <<'SCRIPT'
+          set -Eeuo pipefail
+          cd "$GITHUB_WORKSPACE"
+          E=alpha-f6-evidence
+          A=alpha-f6-apks
+          runner="$APP_PACKAGE.test/androidx.test.runner.AndroidJUnitRunner"
+          update_class=ar.com.faro.v5.app.FaroV5PrivateAlphaUpdateApi35Test
+          finance_class=ar.com.faro.v5.app.FaroV5PrivateAlphaFinanceUpdateApi35Test
+          diagnostics() {
+            timeout 15s adb shell dumpsys activity activities > "$E/activity-state.txt" 2>&1 || true
+            timeout 15s adb shell dumpsys window > "$E/window-state.txt" 2>&1 || true
+            timeout 30s adb logcat -d > "$E/diagnostic-logcat.txt" 2>&1 || true
+          }
+          trap diagnostics ERR
+          init_session() {
+            sha256sum -c "$E/apk-pair-sha256.txt"
+            adb get-state | grep -Fx device
+            test "$(adb shell getprop ro.build.version.sdk | tr -d '\r')" = 35
+            adb shell input keyevent KEYCODE_WAKEUP
+            adb shell wm dismiss-keyguard
+            adb shell wm size 1080x2340
+            adb shell wm density 480
+            adb shell settings put system font_scale 1.0
+            adb shell cmd uimode night no
+            adb shell logcat -b crash -c
+          }
+          verify_device() {
+            local pkg="$1" file="$2" dest="$3" path hash expected
+            path="$(adb shell pm path "$pkg" | tr -d '\r' | sed -n 's/^package://p' | head -1)"
+            test -n "$path"
+            hash="$(adb shell sha256sum "$path" | tr -d '\r' | cut -d' ' -f1)"
+            expected="$(sha256sum "$file" | cut -d' ' -f1)"
+            test "$hash" = "$expected"
+            printf '%s %s\n' "$pkg" "$hash" > "$E/$dest"
+          }
+          record_focus() {
+            local stem="$1"
+            timeout 15s adb shell dumpsys window > "$stem-window.txt" &&
+            timeout 15s adb shell dumpsys activity activities > "$stem-activity.txt" &&
+            timeout 15s adb shell dumpsys power > "$stem-power.txt" &&
+            timeout 15s adb shell dumpsys window policy > "$stem-policy.txt"
+          }
+          app_focus_healthy() {
+            local stem="$1"
+            grep -Eq 'mWakefulness=Awake([[:space:]]|$)' "$stem-power.txt" &&
+            grep -Eq '^[[:space:]]*showing=false[[:space:]]*$' "$stem-policy.txt" &&
+            ! grep -Eq '^[[:space:]]*showing=true[[:space:]]*$' "$stem-policy.txt" &&
+            ! grep -Eiq 'Application Not Responding|Application Error|ANR Dialog' "$stem-window.txt" "$stem-activity.txt" &&
+            grep -Eq "mCurrentFocus.*$APP_PACKAGE/.*FaroV5PrivateAlphaActivity" "$stem-window.txt" &&
+            grep -Eq "mFocusedApp.*$APP_PACKAGE/.*FaroV5PrivateAlphaActivity" "$stem-window.txt" &&
+            grep -Eq "(topResumedActivity|mResumedActivity).*$APP_PACKAGE/.*FaroV5PrivateAlphaActivity" "$stem-activity.txt"
+          }
+          launcher_anr_focused() {
+            grep -Eq 'mCurrentFocus=.*Application Not Responding: com\.google\.android\.apps\.nexuslauncher\}' "$1-window.txt"
+          }
+          prepare_focus() {
+            local method="$1" attempt stem home launcher
+            for attempt in 1 2 3; do
+              stem="alpha-f6-evidence/preflight-$method-$attempt"
+              echo "PRE-INSTRUMENT $method attempt=$attempt" | tee "$stem.txt"
+              test "$(timeout 15s adb get-state | tr -d '\r')" = device
+              test "$(timeout 15s adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+              timeout 15s adb shell input keyevent KEYCODE_WAKEUP
+              timeout 15s adb shell wm dismiss-keyguard
+              record_focus "$stem-pre"
+              if launcher_anr_focused "$stem-pre"; then
+                home="$(timeout 20s adb shell cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME | tr -d '\r' | tail -n 1)"
+                if [[ ! "$home" =~ ^com\.google\.android\.apps\.nexuslauncher/[.a-zA-Z0-9_]+$ ]]; then
+                  echo "BLOCKED_INFRA unexpected resolved HOME: $home" | tee -a "$stem.txt"; return 1
+                fi
+                launcher="${home%%/*}"
+                echo "RECOVER_CONFIRMED_LAUNCHER_ANR $launcher" | tee -a "$stem.txt"
+                timeout 20s adb shell am force-stop --user 0 "$launcher"
+                timeout 30s adb shell am start -W --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME -n "$home" >> "$stem.txt" 2>&1 || true
+                sleep 2
+                record_focus "$stem-home"
+              elif grep -Eq 'mCurrentFocus=.*(Application Not Responding|Application Error|ANR Dialog)' "$stem-pre-window.txt"; then
+                echo "STOP_UNKNOWN_OR_APP_DIALOG" | tee -a "$stem.txt"; return 1
+              fi
+              timeout 45s adb shell am start -W -n "$APP_PACKAGE/ar.com.faro.v5.app.FaroV5PrivateAlphaActivity" >> "$stem.txt" 2>&1 || true
+              sleep 2
+              record_focus "$stem-post1"
+              grep -E 'mCurrentFocus|mFocusedApp' "$stem-post1-window.txt" | tee -a "$stem.txt" || true
+              grep -E 'topResumedActivity|mResumedActivity' "$stem-post1-activity.txt" | tee -a "$stem.txt" || true
+              if app_focus_healthy "$stem-post1"; then
+                sleep 2
+                record_focus "$stem-post2"
+                if app_focus_healthy "$stem-post2"; then
+                  echo "FARO_F6_APP_FOCUS_HEALTH_PASS samples=2" | tee -a "$stem.txt"
+                  return 0
+                fi
+              fi
+              sleep 3
+            done
+            echo "BLOCKED_INFRA_PRE_INSTRUMENT_FOCUS $method"
+            return 1
+          }
+          instrument() {
+            local selector="$1" label="$2"
+            prepare_focus "$label"
+            echo "START $selector $label"
+            timeout --kill-after=10s 2400s adb shell am instrument -w -r -e class "$selector" "$runner" | tee "$E/$label-original.txt"
+            grep -F 'OK (1 test)' "$E/$label-original.txt"
+            grep -F 'INSTRUMENTATION_STATUS_CODE: 0' "$E/$label-original.txt"
+            grep -F 'INSTRUMENTATION_CODE: -1' "$E/$label-original.txt"
+            ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_STATUS_CODE: -[12]' "$E/$label-original.txt"
+          }
+          install_baseline() {
+            local version="$1" label="$2"
+            test "$ANDROID_SERIAL" = emulator-5554
+            timeout 120s adb install -r -t "$A/FARO-alpha-$version.apk"
+            timeout 120s adb install -r -t "$A/instrumentation.apk"
+            verify_device "$APP_PACKAGE" "$A/FARO-alpha-$version.apk" "$label-before-app.txt"
+            verify_device "$APP_PACKAGE.test" "$A/instrumentation.apk" "$label-before-test.txt"
+            adb shell dumpsys package "$APP_PACKAGE" > "$E/$label-before-package.txt"
+            grep -F "versionCode=$version " "$E/$label-before-package.txt"
+            adb shell appops set "$APP_PACKAGE" REQUEST_INSTALL_PACKAGES allow
+            adb shell pm grant "$APP_PACKAGE" android.permission.POST_NOTIFICATIONS
+          }
+          consent() {
+            local label="$1" found=0 point x y
+            for attempt in $(seq 1 15); do
+              timeout 15s adb shell rm -f /data/local/tmp/faro-f6-consent.xml
+              timeout 20s adb shell uiautomator dump /data/local/tmp/faro-f6-consent.xml >/dev/null 2>&1 || true
+              adb exec-out cat /data/local/tmp/faro-f6-consent.xml > "$E/$label-consent.xml" 2>/dev/null || true
+              point="$(python3 - "$E/$label-consent.xml" <<'PY2'
+          import re,sys,xml.etree.ElementTree as E
+          try:
+              root=E.parse(sys.argv[1]).getroot()
+              for n in root.iter('node'):
+                  if n.get('package') not in ('com.android.packageinstaller','com.google.android.packageinstaller','com.android.permissioncontroller','com.google.android.permissioncontroller'): continue
+                  if n.get('text','').strip().lower() not in ('update','install'): continue
+                  if n.get('enabled')!='true': continue
+                  b=list(map(int,re.findall(r'\d+',n.get('bounds',''))))
+                  if len(b)==4: print((b[0]+b[2])//2,(b[1]+b[3])//2); break
+          except (E.ParseError,OSError): pass
+          PY2
+          )"
+              if [ -n "$point" ]; then
+                adb exec-out screencap -p > "$E/$label-consent.png"
+                read -r x y <<< "$point"
+                adb shell input tap "$x" "$y"
+                found=1;break
+              fi
+              sleep 2
+            done
+            test "$found" -eq 1
+          }
+          signed_update() {
+            local label="$1"
+            adb shell logcat -b main -c
+            instrument "$update_class#u02StageRejectAndCommitWithAndroidConsent" "$label-stage"
+            adb logcat -d -s FARO_A2:I > "$E/$label-pending.txt"
+            grep -F AWAITING_USER_ACTION "$E/$label-pending.txt"
+            consent "$label"
+            for attempt in $(seq 1 45); do
+              if adb shell dumpsys package "$APP_PACKAGE" | grep -Fq "versionCode=$TARGET_VERSION "; then break; fi
+              sleep 2
+            done
+            adb shell dumpsys package "$APP_PACKAGE" > "$E/$label-after-package.txt"
+            grep -F "versionCode=$TARGET_VERSION " "$E/$label-after-package.txt"
+            verify_device "$APP_PACKAGE" "$A/FARO-alpha-$TARGET_VERSION.apk" "$label-after-app.txt"
+            timeout 30s adb shell am force-stop "$APP_PACKAGE"
+            timeout 45s adb shell am start -W -n "$APP_PACKAGE/ar.com.faro.v5.app.FaroV5PrivateAlphaActivity" > "$E/$label-restart.txt"
+            grep -F 'Status: ok' "$E/$label-restart.txt"
+            timeout 30s adb shell am force-stop "$APP_PACKAGE"
+            timeout 30s adb shell am force-stop "$APP_PACKAGE.test"
+            timeout 120s adb install -r -t "$A/instrumentation.apk"
+            verify_device "$APP_PACKAGE.test" "$A/instrumentation.apk" "$label-after-test.txt"
+            instrument "$update_class#u03VerifyAfterReplacementAndColdRestart" "$label-installed"
+            adb logcat -d -s FARO_A2:I > "$E/$label-installed-callback.txt"
+            grep -F "version=$TARGET_VERSION preference=DARK" "$E/$label-installed-callback.txt"
+          }
+          case "${1:-}" in
+            init) init_session ;;
+            clean)
+              install_baseline 68 clean68
+              signed_update clean68
+              instrument "$finance_class#a01Published68To77CleanActivation" clean77-finance
+              adb logcat -d -s FARO_F6:I > "$E/clean77-finance-marker.txt"
+              grep -F CLEAN_68_TO_77_AUTHENTIC_EMPTY_FINANCE "$E/clean77-finance-marker.txt"
+              adb logcat -b crash -d > "$E/clean-crash.txt"
+              test ! -s "$E/clean-crash.txt" ;;
+            populated)
+              # Discard ONLY the first synthetic emulator scenario, before creating the second.
+              test "$ANDROID_SERIAL" = emulator-5554
+              adb uninstall "$APP_PACKAGE.test"
+              adb uninstall "$APP_PACKAGE"
+              test -z "$(adb shell pm path "$APP_PACKAGE" 2>/dev/null || true)"
+              adb shell logcat -b crash -c
+              install_baseline "$DONOR_VERSION" donor76
+              instrument "$finance_class#a02Populate76BeforeSignedReplacement" donor76-finance
+              adb logcat -d -s FARO_F6:I > "$E/donor76-finance-marker.txt"
+              digest_before="$(sed -n 's/.*POPULATED_76_CANONICAL_SHA256=\([a-f0-9]*\).*/\1/p' "$E/donor76-finance-marker.txt")"
+              [[ "$digest_before" =~ ^[a-f0-9]{64}$ ]]
+              signed_update donor76
+              timeout 30s adb shell am force-stop "$APP_PACKAGE"
+              timeout 30s adb shell am force-stop "$APP_PACKAGE.test"
+              instrument "$finance_class#a03Verify77PopulatedAfterColdReplacement" populated77-finance
+              adb logcat -d -s FARO_F6:I > "$E/populated77-finance-marker.txt"
+              grep -F "POPULATED_77_CANONICAL_SHA256=$digest_before" "$E/populated77-finance-marker.txt"
+              adb logcat -b crash -d > "$E/populated-crash.txt"
+              test ! -s "$E/populated-crash.txt" ;;
+            finish)
+              for label in clean68-stage clean68-installed clean77-finance donor76-finance donor76-stage donor76-installed populated77-finance; do
+                grep -F 'OK (1 test)' "$E/$label-original.txt"
+                grep -F 'INSTRUMENTATION_STATUS_CODE: 0' "$E/$label-original.txt"
+                ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_STATUS_CODE: -[12]' "$E/$label-original.txt"
+              done
+              test -f "$E/clean-crash.txt"
+              test ! -s "$E/clean-crash.txt"
+              test -f "$E/populated-crash.txt"
+              test ! -s "$E/populated-crash.txt"
+              echo FARO_ALPHA_F6_SIGNED_FINANCE_UPDATE_NATIVE_PASS > "$E/result.txt" ;;
+            *) exit 2 ;;
+          esac
+          SCRIPT
+          bash -n "$RUNNER_TEMP/faro-f6.sh"
+      - name: Enable emulator KVM
+        run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
+      - name: Start API35 Android once
+        run: |
+          set -Eeuo pipefail
+          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
+          avdmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name avdmanager -print -quit)"
+          "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "emulator" "platform-tools" "system-images;android-35;google_apis;x86_64"
+          # Pin identical tool and AVD locations for avdmanager, emulator, and all later steps.
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          printf '%s\n' "$ANDROID_HOME/platform-tools" "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          export ANDROID_SDK_HOME="$RUNNER_TEMP/faro-f6-home"
+          export ANDROID_USER_HOME="$ANDROID_SDK_HOME/.android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          export ANDROID_SERIAL=emulator-5554
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'ANDROID_SDK_HOME=%s\nANDROID_USER_HOME=%s\nANDROID_EMULATOR_HOME=%s\nANDROID_AVD_HOME=%s\nANDROID_SERIAL=%s\n' "$ANDROID_SDK_HOME" "$ANDROID_USER_HOME" "$ANDROID_EMULATOR_HOME" "$ANDROID_AVD_HOME" "$ANDROID_SERIAL" >> "$GITHUB_ENV"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -x "$ANDROID_HOME/emulator/emulator"
+          {
+            command -v adb
+            adb version
+            echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME"
+            echo no | "$avdmanager" create avd --force --name faro-f6 --package "system-images;android-35;google_apis;x86_64" --device pixel_5 --path "$ANDROID_AVD_HOME/faro-f6.avd"
+            test -s "$ANDROID_AVD_HOME/faro-f6.ini"
+            test -s "$ANDROID_AVD_HOME/faro-f6.avd/config.ini"
+            "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx faro-f6
+          } 2>&1 | tee alpha-f6-evidence/android-tool-preflight.txt
+          adb start-server
+          nohup "$ANDROID_HOME/emulator/emulator" -avd faro-f6 -port 5554 -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none > alpha-f6-evidence/emulator.log 2>&1 </dev/null &
+          echo "$!" > "$RUNNER_TEMP/faro-f6-emulator.pid"
+          export FARO_EMULATOR_PID="$!"
+          # Bound both boot and connection, abort promptly if the launched process exits.
+          timeout 600s bash -c 'until [ "$(adb get-state 2>/dev/null || true)" = device ] && [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]; do kill -0 "$FARO_EMULATOR_PID" || { tail -80 alpha-f6-evidence/emulator.log; exit 1; }; sleep 2; done'
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          bash "$RUNNER_TEMP/faro-f6.sh" init
+      - name: Actual published Alpha68 to Alpha77, clean Finance
+        run: bash "$RUNNER_TEMP/faro-f6.sh" clean
+      - name: Preserve first scenario originals
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: faro-alpha-f6-clean-originals-${{ github.run_attempt }}
+          path: alpha-f6-evidence
+          if-no-files-found: warn
+      - name: Populated Alpha76 to Alpha77, preservation and cold restart
+        run: bash "$RUNNER_TEMP/faro-f6.sh" populated
+      - name: Seal original results
+        run: bash "$RUNNER_TEMP/faro-f6.sh" finish
+      - name: Retain full original evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: faro-alpha-f6-originals-${{ github.run_attempt }}
+          path: alpha-f6-evidence
+          if-no-files-found: error
+      - name: Seal accepted signed Alpha77 candidate only after native PASS
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: faro-alpha-f6-signed-candidate-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            alpha-f6-apks/FARO-alpha-77.apk
+            alpha-f6-evidence
+          if-no-files-found: error
+          retention-days: 30
+      - name: Stop the single emulator after evidence
+        if: always()
+        run: |
+          adb emu kill || true
+          if [ -f "$RUNNER_TEMP/faro-f6-emulator.pid" ]; then kill "$(cat "$RUNNER_TEMP/faro-f6-emulator.pid")" 2>/dev/null || true; fi
