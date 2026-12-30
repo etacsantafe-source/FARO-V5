@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "a56cb2e6bfb8bc494039a06ac069aebd48bd169f",
-    "unit_id": "S4_PRIVATE_ALPHA_F5B_LOCAL_FX_TRANSFER",
+    "sha": "ffa1290d1ce55c97654e2b7980ca96101d260f9c",
+    "unit_id": "S4_PRIVATE_ALPHA_F6_SIGNED_FINANCE_UPDATE",
     "result": "PASS",
-    "scope": "ALPHA_LOCAL_FX_NATIVE_3_OF_3",
+    "scope": "NATIVE_SIGNED_ALPHA_68_76_TO_77_7_OF_7",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ALPHA_F5B_LOCAL_FX_TRANSFER_B7_PASS_20261230.md",
-        "blob_sha": "cb10e00725b6c5125671d18f426753286f4fd7e0",
+        "path": "docs/v5/FARO_ALPHA_F6_SIGNED_FINANCE_UPDATE_B7_PASS_20261230.md",
+        "blob_sha": "0290f781301dd7b868e80139ba96cc6589c84b93",
         "marker": "## B7"
       }
     ]
@@ -80,5 +80,5 @@
     "PUBLIC_APK_ONLY_AFTER_F6_B7_AND_GUARD",
     "NO_OTHER_MODULE_NO_PRODUCTION"
   ],
-  "next": "F6 B6 exact3 published; await native signed-update run 52833240247 and guard 52833239960; 29/29 prior native operations, no release pending proof."
+  "next": "F6 B7 PASS 7/7 originales; tras guardia verde, publicar exclusivamente APK Alfa 77 y manifiesto del canal aprobado."
 }
