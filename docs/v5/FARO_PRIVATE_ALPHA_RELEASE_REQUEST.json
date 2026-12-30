@@ -1,13 +1,16 @@
 {
-  "source": "08632b704aa1ed6b93102a79ff0a124dd7c1c406",
-  "run_id": 52452613012,
+  "unit_id": "S4_PRIVATE_ALPHA_F6_SIGNED_FINANCE_UPDATE",
+  "source": "ffa1290d1ce55c97654e2b7980ca96101d260f9c",
+  "run_id": 52833240247,
   "run_attempt": 1,
-  "b7_guard_run_id": 52454784405,
-  "b7_checkpoint": "1f65826c7b82345abfdcdefb6cdd3427f24988bb",
-  "version_code": 68,
-  "apk_sha256": "843d673eff6903596d5d6fcfea00649eaa8b37f92abe0c0cd320070fbca00916",
+  "b7_guard_run_id": 52838903220,
+  "b7_checkpoint": "6d90114ec94c32d1d06a9fa766c9fa3096b13c68",
+  "version_code": 77,
+  "apk_sha256": "59db47f08a90e6e34ff1e9dc61c9070203a312f89ad514d936ca3fcb980e51d0",
   "cert_sha256": "341994c516d63020da91c168f1d46fabcd5f5af4d32e1275e854c6e6aa0e6282",
+  "size_bytes": 62130328,
   "approval": "PUBLIC_APK_ONLY",
   "package": "ar.com.faro.alpha.productbeta",
-  "channel": "faro-alpha"
+  "channel": "faro-alpha",
+  "authorization": "USER_EXPLICIT Sentinel_2d194e5d01fc8191ae7f2afafa156f88: Autorizo F6 exact3 y publicación si verde"
 }
