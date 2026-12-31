@@ -65,6 +65,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -323,6 +324,8 @@ fun FaroV5ShellScaffold(
             ?: FaroV5ShellDestination.CHAT
     val productVisual = LocalFaroV5ProductVisual.current
     val privateAlphaVisual = LocalFaroV5PrivateAlphaVisual.current
+    val alphaChat = LocalFaroV5AlphaChatPort.current
+    val alphaState = if (alphaChat != null) alphaChat.state.collectAsState().value else null
     // G1 visual only: no Workspace ID, persistence or dispatch.
     var alphaDraft by remember(privateAlphaVisual) { mutableStateOf("") }
     var alphaHidden by remember(privateAlphaVisual) { mutableStateOf(false) }
@@ -626,13 +629,14 @@ fun FaroV5ShellScaffold(
                     FaroV5PrivateAlphaGlobalChat(
                         expanded = currentDestination == FaroV5ShellDestination.CHAT,
                         hidden = alphaHidden,
-                        draft = alphaDraft,
-                        onDraftChange = { alphaDraft = it.take(12_000) },
+                        draft = alphaState?.text ?: alphaDraft,
+                        onDraftChange = { if (alphaChat != null) alphaChat.edit(it) else alphaDraft = it.take(12_000) },
                         canReturn = alphaReturnStack != null,
                         onExpand = ::expandAlphaChat,
                         onReduce = ::returnFromAlphaChat,
-                        onHide = { alphaHidden = true },
+                        onHide = { alphaChat?.cancelVoice(); alphaHidden = true },
                         onShow = { alphaHidden = false },
+                        chatState = alphaState, onVoice = { alphaChat?.toggleVoice() },
                     )
                 } else if (!privateAlphaVisual && productVisual && !drawerState.isOpen &&
                     !(currentDestination == FaroV5ShellDestination.CHAT && imeVisible)) {
@@ -793,7 +797,8 @@ fun FaroV5ShellScaffold(
                                     onNavigate = { destination -> navigate(destination) },
                                 )
                             } else if (key == FaroV5ShellDestination.CHAT && privateAlphaVisual) {
-                                FaroV5PrivateAlphaChatUnavailable()
+                                if (alphaChat != null && alphaState != null) FaroV5PrivateAlphaChatContent(alphaState, alphaChat)
+                                else FaroV5PrivateAlphaChatUnavailable()
                             } else if (key == FaroV5ShellDestination.CHAT && timelineReadPort != null) {
                                 if (sourceUncertainForEntry.value) {
                                     Text("No disponible. Volvé a consultar Guardados.")

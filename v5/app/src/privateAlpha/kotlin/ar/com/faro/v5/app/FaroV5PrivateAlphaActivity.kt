@@ -27,10 +27,14 @@ import java.util.concurrent.Executor
 
 /** A1: presentation, navigation and local theme only, no owner or fixture mount. */
 class FaroV5PrivateAlphaActivity : ComponentActivity() {
-    companion object { const val PACKAGE_ID = "ar.com.faro.alpha.productbeta" }
+    companion object {
+        const val PACKAGE_ID = "ar.com.faro.alpha.productbeta"
+    }
     private var theme = FaroV5AjustesTheme.SYSTEM
     private var controller: FaroV5ProductAjustesController? = null
     private var financeController: FaroV5PrivateAlphaFinanceController? = null
+    private var chatController: FaroV5PrivateAlphaChatController? = null
+    private val alphaWorker = java.util.concurrent.Executors.newSingleThreadExecutor()
     private var topResumed = false
     private var destroyed = false
     private var authorized = false
@@ -73,14 +77,17 @@ class FaroV5PrivateAlphaActivity : ComponentActivity() {
             recreate()
         } else if (!installed) {
             installed = true
+            val chat = FaroV5PrivateAlphaChatController(this, ::foreground, alphaWorker)
+            chatController = chat
             FaroV5SurfaceHost.install(
                 activity = this, s4NavigationMode = true,
                 assistantRequestMode = FaroV5AssistantRequestMode.EXPLICIT_CONSULT,
                 reviewDisclosureMode = FaroV5ReviewDisclosureMode.EXPLICIT_OPEN,
                 showRadarWithoutSources = true, ajustesPort = ajustesPort(checkNotNull(controller)),
+                alphaChatPort = chat,
                 syntheticFinanceViewFactory = { destination ->
                     financeController?.close()
-                    val finance = FaroV5PrivateAlphaFinanceController(this, ::foreground)
+                    val finance = FaroV5PrivateAlphaFinanceController(this, ::foreground, alphaWorker)
                     financeController = finance
                     FaroV5ProductFinanceReadView(this, reviewSession = null, reviewCommitMonitor = Any(),
                         visibleDestination = { authorized && !destroyed && destination() },
@@ -129,21 +136,37 @@ class FaroV5PrivateAlphaActivity : ComponentActivity() {
     }
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) checkUpdatesIfForeground() else financeController?.revoke()
+        if (hasFocus) checkUpdatesIfForeground() else {
+            financeController?.revoke()
+            chatController?.revoke()
+        }
     }
     override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
         super.onTopResumedActivityChanged(isTopResumedActivity)
         topResumed = isTopResumedActivity
-        if (topResumed) checkUpdatesIfForeground() else financeController?.revoke()
+        if (topResumed) checkUpdatesIfForeground() else {
+            financeController?.revoke()
+            chatController?.revoke()
+        }
     }
     override fun onPause() {
+        chatController?.revoke()
         financeController?.revoke()
         super.onPause()
+    }
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 703) {
+            chatController?.permissionResult(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+        }
     }
     override fun onDestroy() {
         destroyed = true
         financeController?.close()
         financeController = null
+        chatController?.close()
+        chatController = null
+        alphaWorker.shutdown()
         controller?.close()
         controller = null
         super.onDestroy()

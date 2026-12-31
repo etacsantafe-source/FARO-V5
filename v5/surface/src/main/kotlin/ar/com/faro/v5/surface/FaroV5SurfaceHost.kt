@@ -208,12 +208,14 @@ object FaroV5SurfaceHost {
         productObjectiveChatRadarFactory: ((ConversationId, () -> Boolean) -> FaroV5RadarNativeControls)? = null,
         agendaReadPort: FaroV5AgendaReadPort? = null,
         ajustesPort: FaroV5AjustesPort? = null,
+        alphaChatPort: FaroV5AlphaChatPort? = null,
     ) {
         val alphaPackage = activity.packageName == "ar.com.faro.alpha.productbeta"
         val privateAlphaVisual = alphaPackage &&
             activity.javaClass.name == "ar.com.faro.v5.app.FaroV5PrivateAlphaActivity" &&
             (activity.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) == 0
         require(!alphaPackage || (privateAlphaVisual && s4NavigationMode)) { "Private alpha requires its dedicated visual host" }
+        require(alphaChatPort == null || privateAlphaVisual) { "G2 port is private Alpha only" }
         if (privateAlphaVisual) {
             // No owner/fixture data binding is permitted in the A1 presentation.
             require(listOf<Any?>(
@@ -239,6 +241,7 @@ object FaroV5SurfaceHost {
         activity.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
                 LocalFaroV5PrivateAlphaVisual provides privateAlphaVisual,
+                LocalFaroV5AlphaChatPort provides alphaChatPort,
                 LocalFaroV5AjustesPort provides productAjustes,
                 LocalFaroV5ProductThemeOverride provides productAjustes?.appliedTheme?.darkOverride,
                 LocalFaroV5BookmarkChatActions provides bookmarkChatActions,

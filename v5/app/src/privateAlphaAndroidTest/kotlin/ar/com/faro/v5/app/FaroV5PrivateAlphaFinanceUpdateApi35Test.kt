@@ -118,10 +118,10 @@ class FaroV5PrivateAlphaFinanceUpdateApi35Test {
     private val month:YearMonth get()=YearMonth.from(due)
     private fun selectFinance() {
         val version = ar.com.faro.v5.platform.android.update.AndroidInstalledUpdateIdentityPort(ctx).current().versionCode
-        val nav=if(version==78L) hasContentDescription("Abrir menú") else hasTestTag("d14-nav-FINANZAS")
+        val nav=if(version>=78L) hasContentDescription("Abrir menú") else hasTestTag("d14-nav-FINANZAS")
         rule.waitUntil(60_000){runCatching{rule.onAllNodes(nav).fetchSemanticsNodes().size==1}.getOrDefault(false)}
         rule.onNode(nav).performTouchInput{click(center)}; rule.waitForIdle()
-        if(version==78L) {
+        if(version>=78L) {
             rule.waitUntil(60_000){rule.onAllNodes(hasTestTag("ux01-drawer")).fetchSemanticsNodes().size==1}
             val item=rule.onNode(hasText("Finanzas") and hasClickAction())
             if(!item.isDisplayed()) item.performScrollTo()
@@ -223,7 +223,7 @@ class FaroV5PrivateAlphaFinanceUpdateApi35Test {
 
     // Canonical comparison of persisted IDs, values, links, revision, and receipts, not just balance.
     // The file contains only a digest of synthetic data, written in private test-owned storage.
-    private fun canonicalFingerprint():String {
+    private fun canonicalFingerprint(includeWorkspaceRevision:Boolean=true):String {
         val proof=FaroV5PrivateAlphaFinanceRoot.inspect(ctx)
         val req=proof.request
         val root=FaroV5BetaAndroidGenesisIdentity.verifyExistingAlphaFinance(ctx,req).expectedRoot
@@ -235,7 +235,7 @@ class FaroV5PrivateAlphaFinanceUpdateApi35Test {
                 out.writeUTF(req.descriptor.generationId.value)
                 out.writeUTF(req.descriptor.schemaSetFingerprint)
                 out.writeLong(req.descriptor.createdAtEpochMillis)
-                out.writeLong(workspaceRevision)
+                if(includeWorkspaceRevision) out.writeLong(workspaceRevision)
                 FileDevRootLease.acquireExisting(root,gate).use {
                     val stage=FileStorageGenerationLayout(root).requireStaged(req.descriptor.generationId).directory
                     SQLiteDatabase.openDatabase(stage.resolve("reality.db").toString(),null,SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS).use { db ->
@@ -283,6 +283,7 @@ class FaroV5PrivateAlphaFinanceUpdateApi35Test {
 
     @Test fun a02Populate76BeforeSignedReplacement() = populateBefore(76L, "FARO_F6", "POPULATED_76_CANONICAL_SHA256=")
     @Test fun g1Populate77BeforeSignedReplacement() = populateBefore(77L, "FARO_G1", "POPULATED_77_CANONICAL_SHA256=")
+    @Test fun g2Populate78BeforeSignedReplacement() = populateBefore(78L, "FARO_G2", "POPULATED_78_CANONICAL_SHA256=")
 
     private fun populateBefore(version:Long, logTag:String, marker:String) {
         assertVersion(version)
@@ -301,6 +302,7 @@ class FaroV5PrivateAlphaFinanceUpdateApi35Test {
 
     @Test fun a03Verify77PopulatedAfterColdReplacement() = verifyAfter(77L, "FARO_F6", "POPULATED_77_CANONICAL_SHA256=")
     @Test fun g1Verify78PopulatedAfterColdReplacement() = verifyAfter(78L, "FARO_G1", "POPULATED_78_CANONICAL_SHA256=")
+    @Test fun g2Verify79PopulatedBeforeChat() = verifyAfter(79L, "FARO_G2", "POPULATED_79_CANONICAL_SHA256=")
 
     private fun verifyAfter(version:Long, logTag:String, marker:String) {
         assertVersion(version)
@@ -311,5 +313,95 @@ class FaroV5PrivateAlphaFinanceUpdateApi35Test {
         val digest=canonicalFingerprint()
         assertEquals(ctx.filesDir.resolve("f6-canonical-before").readText(),digest)
         android.util.Log.i(logTag,marker+digest)
+    }
+
+    private fun wsCut():ar.com.faro.v5.workspace.WorkspaceRevisionSnapshot {
+        val proof=FaroV5PrivateAlphaFinanceRoot.financePlatform(ctx)
+        return BetaGenesisAlphaChatRead.open(proof,gate).use { owner ->
+            owner.foregroundEntered();owner.confirm()
+            (owner.workspace() as BetaGenesisReadResult.Available<ar.com.faro.v5.workspace.WorkspaceRevisionSnapshot>).value
+        }
+    }
+    private fun g2Click(tag:String) {
+        val m=hasTestTag(tag)
+        rule.waitUntil(90_000){runCatching{rule.onAllNodes(m).fetchSemanticsNodes().size==1}.getOrDefault(false)}
+        val node=rule.onNode(m)
+        if(!node.isDisplayed())node.performScrollTo()
+        node.performClick();rule.waitForIdle()
+    }
+    private fun g2Text(value:String) {
+        rule.waitUntil(90_000){runCatching{rule.onAllNodes(hasTestTag("alpha-g1-draft")).fetchSemanticsNodes().size==1}.getOrDefault(false)}
+        rule.onNodeWithTag("alpha-g1-draft").performTextInput(value)
+        rule.waitForIdle()
+    }
+    private fun g2Wait(part:String) {
+        rule.waitUntil(150_000){runCatching {
+            rule.onAllNodes(hasTestTag("alpha-g2-status") and hasText(part,substring=true)).fetchSemanticsNodes().size==1
+        }.getOrDefault(false)}
+    }
+    private fun g2SavedId():String = wsCut().workspace.conversations.single{isAlphaChatId(it.id)}.id.value
+    @Test fun g2WorkspaceFinanceCoexistence() {
+        assertVersion(79L)
+        openPlan();assertFixture()
+        g2Click("alpha-g1-expand")
+        val original=canonicalFingerprint(false)
+        val initial=wsCut()
+        assertEquals(1,initial.workspace.conversations.size)
+        g2Text("Temporal G2 no guardar")
+        g2Click("alpha-g2-discard")
+        assertEquals(initial.revision,wsCut().revision)
+        rule.onNodeWithTag("alpha-g1-send").assertIsNotEnabled()
+        g2Text("Consulta guardada G2")
+        g2Click("alpha-g2-save");g2Wait("guardada localmente")
+        val id=g2SavedId()
+        assertNotEquals(ALPHA_FINANCE_WORKSPACE.value,id)
+        assertEquals(original,canonicalFingerprint(false))
+        g2Click("alpha-g2-new")
+        g2Click("alpha-g2-refresh");g2Wait("actualizados")
+        g2Click("alpha-g2-open-"+id);g2Wait("Conversación abierta")
+        assertEquals("Consulta guardada G2",rule.onNodeWithTag("alpha-g1-draft").fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
+        // Theme/activity recreation must load canonical saved draft explicitly, not auto-send.
+        rule.activityRule.scenario.recreate()
+        g2Click("alpha-g2-refresh");g2Wait("actualizados")
+        g2Click("alpha-g2-open-"+id);g2Wait("Conversación abierta")
+        assertEquals("Consulta guardada G2",rule.onNodeWithTag("alpha-g1-draft").fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
+        assertEquals(original,canonicalFingerprint(false))
+        // Navigate to Finance and perform a single real manual review after Chat.
+        openFinance();tapLabel("Ver cuentas")
+        set("alpha-account-name","Cuenta convivencia G2");set("alpha-account-opening","10");choose("alpha-account-nature",1)
+        tap("alpha-account-review");awaitText("alpha-account-pending-text","Cuenta convivencia G2")
+        assertTrue(ctx.noBackupFilesDir.resolve("faro-alpha-finance-pending-v1.bin").exists())
+        val revisionPending=wsCut().revision
+        g2Click("alpha-g1-expand")
+        g2Click("alpha-g2-new")
+        g2Text("No mutar mientras Review pendiente")
+        g2Click("alpha-g2-save");g2Wait("Review pendiente")
+        assertEquals(revisionPending,wsCut().revision)
+        assertEquals(original,canonicalFingerprint(false))
+        g2Click("alpha-g2-discard")
+        g2Click("alpha-g1-reduce")
+        // The Finance view may have been remounted: reload the original pending Review.
+        var inAccount = false
+        rule.activityRule.scenario.onActivity { a ->
+            inAccount = a.window.decorView.findViewWithTag<View>("alpha-account-pending-confirm")?.isShown==true
+        }
+        if(inAccount) tapLabel("Volver a saldo y cuentas")
+        tap("alpha-finance-activate");awaitText("alpha-finance-home-status","Review pendiente")
+        tapLabel("Ver cuentas")
+        awaitText("alpha-account-pending-text","Cuenta convivencia G2")
+        tap("alpha-account-pending-confirm");awaitText("alpha-account-status","Registro guardado")
+        val final=ledger()
+        assertEquals(5L,final.revision)
+        assertEquals(2,final.accounts.size)
+        assertEquals(1,final.entries.size)
+        assertFalse(ctx.noBackupFilesDir.resolve("faro-alpha-finance-pending-v1.bin").exists())
+        g2Click("alpha-g1-expand")
+        g2Click("alpha-g2-refresh");g2Wait("actualizados")
+        g2Click("alpha-g2-open-"+id);g2Wait("Conversación abierta")
+        assertEquals("Consulta guardada G2",rule.onNodeWithTag("alpha-g1-draft").fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
+        android.util.Log.i("FARO_G2","COEXISTENCE_WORKSPACE_FINANCE_PENDING_GUARD_PASS")
     }
 }

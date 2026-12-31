@@ -468,7 +468,7 @@ class BetaGenesisAlphaFinanceRead private constructor(private val owner: BetaGen
     }
     fun finance(): BetaGenesisReadResult<FinanceSnapshot> = owner.finance()
     fun financeWorkspace(): BetaGenesisReadResult<WorkspaceRevisionSnapshot> = when (val r = owner.workspace()) {
-        is BetaGenesisReadResult.Available -> if (r.value.workspace.conversations.all { it.id == ALPHA_FINANCE_WORKSPACE })
+        is BetaGenesisReadResult.Available -> if (r.value.workspace.conversations.all { it.id == ALPHA_FINANCE_WORKSPACE || isAlphaChatId(it.id) })
             r else BetaGenesisReadResult.Denied
         BetaGenesisReadResult.Denied -> BetaGenesisReadResult.Denied
         BetaGenesisReadResult.Unavailable -> BetaGenesisReadResult.Unavailable
@@ -502,5 +502,27 @@ class BetaGenesisAlphaFinanceRead private constructor(private val owner: BetaGen
     companion object {
         fun open(platform: BetaGenesisAlphaFinancePlatform, gate: SingleProcessMaterialWriteGate) =
             BetaGenesisAlphaFinanceRead(BetaGenesisReadGrantOwner.openAlphaFinanceDelegate(platform, gate))
+    }
+}
+
+/** A local Chat cut on the existing Alpha root. Neither Finance data nor authority is exposed. */
+class BetaGenesisAlphaChatRead private constructor(private val owner: BetaGenesisReadGrantOwner) : AutoCloseable {
+    fun foregroundEntered() = owner.foregroundEnteredDev()
+    fun foregroundLost() = owner.foregroundLostDev()
+    fun confirm() = owner.confirmLocalReadDev(BetaGenesisReadScope.WORKSPACE_READ)
+    // Includes reserved metadata only so the controller can fail closed on pending Review.
+    // Never pass the reserved entry to the surface.
+    fun workspace(): BetaGenesisReadResult<WorkspaceRevisionSnapshot> = when(val r=owner.workspace()) {
+        is BetaGenesisReadResult.Available -> if (r.value.workspace.conversations.all { it.id == ALPHA_FINANCE_WORKSPACE || isAlphaChatId(it.id) })
+            r else BetaGenesisReadResult.Denied
+        BetaGenesisReadResult.Denied -> BetaGenesisReadResult.Denied
+        BetaGenesisReadResult.Unavailable -> BetaGenesisReadResult.Unavailable
+    }
+    fun selected(target: ConversationId, revision: Long): BetaGenesisReadResult<BetaWorkspaceSelectedReadback> =
+        if (isAlphaChatId(target)) owner.selectedReadback(target,revision) else BetaGenesisReadResult.Denied
+    override fun close() = owner.close()
+    companion object {
+        fun open(platform: BetaGenesisAlphaFinancePlatform, gate: SingleProcessMaterialWriteGate) =
+            BetaGenesisAlphaChatRead(BetaGenesisReadGrantOwner.openAlphaFinanceDelegate(platform, gate))
     }
 }

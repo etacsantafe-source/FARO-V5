@@ -221,7 +221,7 @@ sealed interface BetaWorkspaceIntent {
     val target: ConversationId
     val key: IdempotencyKey
     data class Create(override val context: BetaWorkspaceContext, override val target: ConversationId,
-        val atMillis: Long, override val key: IdempotencyKey) : BetaWorkspaceIntent
+        val atMillis: Long, override val key: IdempotencyKey, val distinct: Boolean = false) : BetaWorkspaceIntent
     sealed interface Transition : BetaWorkspaceIntent
     data class Select(override val context: BetaWorkspaceContext, override val target: ConversationId,
         override val key: IdempotencyKey) : Transition
@@ -2088,7 +2088,7 @@ class ConversationWorkspaceStore private constructor(
                 return@transaction WorkspaceWriteResult.Stale(before)
             }
             // Preserve V4.4 empty-chat reuse without a second authority.
-            if (request.selectOnCreate) {
+            if (request.selectOnCreate && beta?.distinct != true) {
                 val active = before.workspace.activeConversationId
                 val old = before.workspace.conversations.firstOrNull { it.id == active }
                 if (active != null && old != null && !old.archived && !old.hasPendingReview &&
@@ -2225,7 +2225,7 @@ class ConversationWorkspaceStore private constructor(
     private fun betaFingerprint(intent: BetaWorkspaceIntent): String {
         val fields = listOf(intent.context.selected?.value ?: "")
         val (kind, extra) = when (intent) {
-            is BetaWorkspaceIntent.Create -> "create" to listOf(intent.atMillis.toString())
+            is BetaWorkspaceIntent.Create -> "create" to (listOf(intent.atMillis.toString()) + if(intent.distinct) listOf("distinct") else emptyList())
             is BetaWorkspaceIntent.Select -> "select" to emptyList()
             is BetaWorkspaceIntent.Rename -> "rename" to listOf(intent.title)
             is BetaWorkspaceIntent.Pin -> "pin" to listOf(intent.pinned.toString())
@@ -2283,7 +2283,7 @@ class ConversationWorkspaceStore private constructor(
             if (selected) readTimelineInternal(affected) else null))
     }
 
-    private fun betaExecute(intent: BetaWorkspaceIntent, fence: ProductChatCommitFence): BetaWorkspaceMutationResult =
+    private fun betaExecute(intent: BetaWorkspaceIntent, fence: ProductChatCommitFence, blockAlphaFinanceReview: Boolean = false): BetaWorkspaceMutationResult =
         withMaterialAdmission { synchronized(mutex) {
             checkOpen()
             // Do not issue a second transaction for recovered or conflicting receipt.
@@ -2293,6 +2293,9 @@ class ConversationWorkspaceStore private constructor(
             // such a receipt as success, or perform a second mutation under its key.
             if (lookupReplay(intent.key, betaFingerprint(intent)) != null)
                 return@synchronized BetaWorkspaceMutationResult.Unknown
+            if (blockAlphaFinanceReview && readCurrent().workspace.conversations.any {
+                    it.id.value == "alpha-finance-manual-v1" && it.hasPendingReview
+                }) return@synchronized BetaWorkspaceMutationResult.Denied
             val result = when (intent) {
                 is BetaWorkspaceIntent.Create -> create(WorkspaceCreateRequest(
                     ConversationWorkspaceEntry(intent.target, "Nuevo chat", intent.atMillis),
@@ -2639,7 +2642,7 @@ class ConversationWorkspaceStore private constructor(
         /** This handle has no generic SQL, Review, Apply or raw writable store access.
          * Recovery is physically RO and never invokes a mutation transaction. */
         interface BetaMutationHandle : AutoCloseable {
-            fun execute(intent: BetaWorkspaceIntent, fence: ProductChatCommitFence): BetaWorkspaceMutationResult
+            fun execute(intent: BetaWorkspaceIntent, fence: ProductChatCommitFence, blockAlphaFinanceReview: Boolean = false): BetaWorkspaceMutationResult
             fun reconcile(intent: BetaWorkspaceIntent): BetaWorkspaceMutationResult
         }
 
@@ -2650,10 +2653,10 @@ class ConversationWorkspaceStore private constructor(
             else ConversationWorkspaceStore(fileName, BundledSQLiteDriver(), {}, true, verifier,
                 gate, recipeDevFence = requireBound)
             return object : BetaMutationHandle {
-                override fun execute(intent: BetaWorkspaceIntent, fence: ProductChatCommitFence): BetaWorkspaceMutationResult {
+                override fun execute(intent: BetaWorkspaceIntent, fence: ProductChatCommitFence, blockAlphaFinanceReview: Boolean): BetaWorkspaceMutationResult {
                     check(!recoveryOnly)
                     requireBound()
-                    return store.betaExecute(intent, fence).also { requireBound() }
+                    return store.betaExecute(intent, fence, blockAlphaFinanceReview).also { requireBound() }
                 }
                 override fun reconcile(intent: BetaWorkspaceIntent): BetaWorkspaceMutationResult {
                     check(recoveryOnly)

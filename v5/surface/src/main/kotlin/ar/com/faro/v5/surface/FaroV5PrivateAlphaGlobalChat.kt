@@ -10,6 +10,10 @@ import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Send
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
+import kotlinx.coroutines.flow.StateFlow
+import ar.com.faro.v5.kernel.contracts.ConversationWorkspaceEntry
+import ar.com.faro.v5.kernel.contracts.ConversationTimelineSnapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -23,8 +27,32 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 
-// G1 only. Controlled presentation with a bounded in-memory draft; no real conversation,
-// permission, recording, submit callback or model port is reachable here.
+/** Only the authenticated Alpha Activity may provide this narrow G2 surface port. */
+data class FaroV5AlphaChatState(
+    val text: String = "",
+    val saved: List<ConversationWorkspaceEntry> = emptyList(),
+    val selected: String? = null,
+    val timeline: ConversationTimelineSnapshot? = null,
+    val busy: Boolean = false,
+    val voiceAvailable: Boolean = false,
+    val recording: Boolean = false,
+    val dirty: Boolean = false,
+    val status: String = "Chat local · IA aún no disponible",
+)
+interface FaroV5AlphaChatPort {
+    val state: StateFlow<FaroV5AlphaChatState>
+    fun edit(text: String)
+    fun refresh()
+    fun save()
+    fun open(id: String)
+    fun newTemporary()
+    fun discard()
+    fun toggleVoice()
+    fun cancelVoice()
+}
+internal val LocalFaroV5AlphaChatPort = staticCompositionLocalOf<FaroV5AlphaChatPort?> { null }
+
+// G1 layout reused with one G2 port; no assistant dispatch.
 @Composable
 internal fun FaroV5PrivateAlphaGlobalChat(
     expanded: Boolean,
@@ -36,6 +64,8 @@ internal fun FaroV5PrivateAlphaGlobalChat(
     onReduce: () -> Unit,
     onHide: () -> Unit,
     onShow: () -> Unit,
+    chatState: FaroV5AlphaChatState? = null,
+    onVoice: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -67,10 +97,10 @@ internal fun FaroV5PrivateAlphaGlobalChat(
                     }
                 }
                 IconButton(
-                    onClick = {}, enabled = false,
+                    onClick = onVoice, enabled = chatState?.let { !it.busy && (it.voiceAvailable || it.recording) } == true,
                     modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                        .testTag("alpha-g1-mic").semantics { stateDescription = "Dictado no disponible todavía" },
-                ) { Icon(AlphaG1MicIcon, contentDescription = "Micrófono") }
+                        .testTag("alpha-g1-mic").semantics { stateDescription = when { chatState?.recording == true -> "Cancelar dictado"; chatState?.voiceAvailable == true -> "Dictado local"; else -> "Dictado local no disponible" } },
+                ) { Icon(if (chatState?.recording == true) Icons.Default.Close else AlphaG1MicIcon, contentDescription = if (chatState?.recording == true) "Cancelar dictado" else "Micrófono") }
                 IconButton(
                     onClick = {}, enabled = false,
                     modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
@@ -84,12 +114,12 @@ internal fun FaroV5PrivateAlphaGlobalChat(
                 }
             }
             Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
-                Text("Chat y dictado aún no disponibles", color = colors.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall,
+                Text(chatState?.let { if (it.recording) "Escuchando en el dispositivo…" else it.status } ?: "Chat y dictado aún no disponibles", color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall, maxLines=2,
                     modifier = Modifier.testTag("alpha-g1-availability"))
                 val editor: @Composable (Modifier) -> Unit = { mod ->
                     OutlinedTextField(
-                        value = draft, onValueChange = onDraftChange,
+                        value = draft, onValueChange = onDraftChange, enabled = chatState?.let { !it.busy && !it.recording } ?: true,
                         modifier = mod.testTag("alpha-g1-draft"),
                         placeholder = { Text("Escribile a FARO…", maxLines = 1) },
                         minLines = 1, maxLines = if (expanded) 4 else 2,
@@ -119,6 +149,38 @@ internal fun FaroV5PrivateAlphaChatUnavailable() {
         Text("Todavía no hay una conversación conectada. El texto de la barra es temporal y no se envía.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.testTag("alpha-g1-chat-unbound"))
+    }
+}
+
+@Composable
+internal fun FaroV5PrivateAlphaChatContent(state: FaroV5AlphaChatState, port: FaroV5AlphaChatPort) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)
+        .testTag("alpha-g2-chat"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Tu espacio para conversar con FARO", style = MaterialTheme.typography.headlineSmall)
+        Text(if (state.selected == null) "Consulta temporal · no se guarda sola"
+            else "Conversación guardada · borrador local", style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.testTag("alpha-g2-mode"))
+        Text("La IA y el envío todavía no están habilitados. Podés editar y guardar tu borrador.")
+        Text(state.status, modifier=Modifier.testTag("alpha-g2-status"), color=MaterialTheme.colorScheme.onSurfaceVariant)
+        val enabled = !state.busy && !state.recording
+        Button(onClick=port::save, enabled=enabled && state.text.isNotBlank() && state.dirty,
+            modifier=Modifier.fillMaxWidth().testTag("alpha-g2-save")) { Text("Guardar conversación") }
+        OutlinedButton(onClick=port::discard, enabled=enabled && state.dirty,
+            modifier=Modifier.fillMaxWidth().testTag("alpha-g2-discard")) { Text("Descartar cambios sin guardar") }
+        OutlinedButton(onClick=port::newTemporary, enabled=enabled && !state.dirty,
+            modifier=Modifier.fillMaxWidth().testTag("alpha-g2-new")) { Text("Nueva consulta temporal") }
+        Text("Conversaciones guardadas", style=MaterialTheme.typography.titleMedium)
+        OutlinedButton(onClick=port::refresh, enabled=enabled,
+            modifier=Modifier.fillMaxWidth().testTag("alpha-g2-refresh")) { Text("Consultar chats guardados") }
+        state.saved.forEach { entry ->
+            TextButton(onClick={port.open(entry.id.value)}, enabled=enabled && !state.dirty,
+                modifier=Modifier.fillMaxWidth().testTag("alpha-g2-open-"+entry.id.value)) {
+                Text(entry.title+" · "+entry.lastActivityEpochMillis.let { java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it)) })
+            }
+        }
+        state.timeline?.messages?.forEach { message ->
+            Text(message.text, modifier = Modifier.testTag("alpha-g2-message-"+message.id.value))
+        }
     }
 }
 

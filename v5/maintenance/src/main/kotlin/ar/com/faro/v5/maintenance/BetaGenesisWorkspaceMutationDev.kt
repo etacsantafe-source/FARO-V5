@@ -1,5 +1,6 @@
 package ar.com.faro.v5.maintenance
 
+import ar.com.faro.v5.kernel.contracts.ConversationId
 import ar.com.faro.v5.kernel.contracts.ProductChatCommitFence
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
 import ar.com.faro.v5.kernel.contracts.StoreCloseUnverified
@@ -26,7 +27,7 @@ internal class BetaGenesisWorkspaceMaterialScope(
     fun invalidate() { check(Thread.currentThread() === thread); live = false }
 
     internal fun execute(intent: BetaWorkspaceIntent, recoveryOnly: Boolean, current: () -> Unit,
-        commitFence: ProductChatCommitFence, beforeClose: () -> Unit): BetaWorkspaceMutationResult {
+        commitFence: ProductChatCommitFence, blockAlphaFinanceReview: Boolean, beforeClose: () -> Unit): BetaWorkspaceMutationResult {
         requireLive(); check(!used); used = true
         current()
         val handle = try {
@@ -43,7 +44,7 @@ internal class BetaGenesisWorkspaceMaterialScope(
         var primary: Throwable? = null
         try {
             requireLive(); current()
-            val result = if (recoveryOnly) handle.reconcile(intent) else handle.execute(intent, commitFence)
+            val result = if (recoveryOnly) handle.reconcile(intent) else handle.execute(intent, commitFence, blockAlphaFinanceReview)
             requireLive(); current()
             beforeClose()
             return result
@@ -153,7 +154,7 @@ class BetaGenesisWorkspaceMutationDev private constructor(
                     }
                     fault(Edge.AFTER_COMMIT)
                 }
-                result = material.execute(intent, recoveryOnly, ::current, commit) { fault(Edge.BEFORE_CLOSE) }
+                result = material.execute(intent, recoveryOnly, ::current, commit, platform.isAlphaFinance && isAlphaChatId(intent.target)) { fault(Edge.BEFORE_CLOSE) }
                 current()
             }
             current()
@@ -189,17 +190,58 @@ class BetaGenesisAlphaFinanceWorkspace private constructor(private val owner: Be
     fun foregroundLost() = owner.foregroundLostDev()
     fun confirmCreate(intent: BetaWorkspaceIntent.Create) {
         check(intent.target == ALPHA_FINANCE_WORKSPACE && intent.context.revision == 0L &&
-            intent.context.selected == null && intent.key.value == "alpha-finance-workspace-create-v1")
+            intent.context.selected == null && !intent.distinct && intent.key.value == "alpha-finance-workspace-create-v1")
         owner.confirmLocalMutationDev(intent)
     }
     fun create(intent: BetaWorkspaceIntent.Create): BetaWorkspaceMutationResult {
         check(intent.target == ALPHA_FINANCE_WORKSPACE && intent.context.revision == 0L &&
-            intent.context.selected == null && intent.key.value == "alpha-finance-workspace-create-v1")
+            intent.context.selected == null && !intent.distinct && intent.key.value == "alpha-finance-workspace-create-v1")
+        return owner.execute(intent)
+    }
+    fun confirmSelect(intent: BetaWorkspaceIntent.Select) {
+        check(intent.target == ALPHA_FINANCE_WORKSPACE)
+        owner.confirmLocalMutationDev(intent)
+    }
+    fun select(intent: BetaWorkspaceIntent.Select): BetaWorkspaceMutationResult {
+        check(intent.target == ALPHA_FINANCE_WORKSPACE)
         return owner.execute(intent)
     }
     override fun close() = owner.close()
     companion object {
         fun open(platform: BetaGenesisAlphaFinancePlatform, gate: SingleProcessMaterialWriteGate) =
             BetaGenesisAlphaFinanceWorkspace(BetaGenesisWorkspaceMutationDev.openAlphaFinanceDelegate(platform, gate))
+    }
+}
+
+/** Alpha-only namespace. Never grant generic DEV mutations, Send, or Finance Review authority. */
+fun isAlphaChatId(id: ConversationId): Boolean {
+    val value = id.value
+    if (!value.startsWith("alpha-chat-")) return false
+    val suffix = value.removePrefix("alpha-chat-")
+    return runCatching { UUID.fromString(suffix).toString() == suffix }.getOrDefault(false)
+}
+class BetaGenesisAlphaChatWorkspace private constructor(
+    private val owner: BetaGenesisWorkspaceMutationDev
+) : AutoCloseable {
+    private fun allowed(intent: BetaWorkspaceIntent): Boolean =
+        isAlphaChatId(intent.target) && when(intent) {
+            is BetaWorkspaceIntent.Create -> intent.distinct
+            is BetaWorkspaceIntent.Select, is BetaWorkspaceIntent.Save -> true
+            else -> false
+        }
+    fun foregroundEntered() = owner.foregroundEnteredDev()
+    fun foregroundLost() = owner.foregroundLostDev()
+    fun confirm(intent: BetaWorkspaceIntent, recoveryOnly: Boolean = false) {
+        check(allowed(intent))
+        owner.confirmLocalMutationDev(intent, recoveryOnly)
+    }
+    fun execute(intent: BetaWorkspaceIntent, recoveryOnly: Boolean = false): BetaWorkspaceMutationResult {
+        if (!allowed(intent)) return BetaWorkspaceMutationResult.Denied
+        return owner.execute(intent, recoveryOnly)
+    }
+    override fun close() = owner.close()
+    companion object {
+        fun open(platform: BetaGenesisAlphaFinancePlatform, gate: SingleProcessMaterialWriteGate) =
+            BetaGenesisAlphaChatWorkspace(BetaGenesisWorkspaceMutationDev.openAlphaFinanceDelegate(platform, gate))
     }
 }

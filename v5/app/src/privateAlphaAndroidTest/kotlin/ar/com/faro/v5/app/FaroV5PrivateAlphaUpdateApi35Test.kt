@@ -47,7 +47,7 @@ class FaroV5PrivateAlphaUpdateApi35Test {
         if(scroll && !n.isDisplayed()) n.performScrollTo()
         foreground(); n.assertIsDisplayed().performTouchInput { click(center) }; rule.waitForIdle()
     }
-    private fun isG1Host():Boolean = AndroidInstalledUpdateIdentityPort(ctx).current().versionCode==78L
+    private fun isG1Host():Boolean = AndroidInstalledUpdateIdentityPort(ctx).current().versionCode>=78L
     private fun openDrawer() {
         click(if(isG1Host()) hasContentDescription("Abrir menú") else hasTestTag("d14-nav-MORE"))
         expect(hasTestTag("ux01-drawer"))

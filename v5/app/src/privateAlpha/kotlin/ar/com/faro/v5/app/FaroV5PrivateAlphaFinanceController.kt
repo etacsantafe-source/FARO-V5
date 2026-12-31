@@ -48,9 +48,11 @@ internal data class AlphaFinanceUiState(val snapshot: FinanceSnapshot? = null, v
     val product: RealityBetaFinanceProductReadSnapshot? = null,val fxEnabled:Boolean=false)
 
 internal class FaroV5PrivateAlphaFinanceController(private val activity: Activity,
-    private val foreground: () -> Boolean) : AutoCloseable {
+    private val foreground: () -> Boolean,
+    sharedExecutor: java.util.concurrent.ExecutorService? = null) : AutoCloseable {
     private val app = activity.applicationContext
-    private val executor = Executors.newSingleThreadExecutor()
+    private val ownsExecutor = sharedExecutor == null
+    private val executor = sharedExecutor ?: Executors.newSingleThreadExecutor()
     private val epoch = AtomicLong()
     private val revoker = AtomicReference<(() -> Unit)?>(null)
     private val gate get() = FaroV5PrivateAlphaFinanceRoot.materialGate
@@ -83,7 +85,7 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
         listener(state)
     }
     override fun close() {
-        revoke(); closed = true; visible = { false }; listener = {}; executor.shutdown()
+        revoke(); closed = true; visible = { false }; listener = {}; if (ownsExecutor) executor.shutdown()
     }
     private fun alive(token: Long) { check(epoch.get() == token) { "Foreground Finance authorization lost" } }
     private fun <R> withAuthority(token: Long, close: () -> Unit, loss: () -> Unit,
@@ -155,9 +157,25 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
             }
             cut = read(platform, token)
         }
-        check(cut.workspace.workspace.activeConversationId == ALPHA_FINANCE_WORKSPACE &&
-            cut.workspace.workspace.conversations.map { it.id } == listOf(ALPHA_FINANCE_WORKSPACE))
-        return platform to cut
+        return platform to selectReserved(platform, token, cut)
+    }
+
+    /** The original Finance Review context is never a normal Chat. A local Finance gesture
+     * may select it, even for recovery; no restoration of a stale Workspace revision. */
+    private fun selectReserved(platform: BetaGenesisAlphaFinancePlatform, token: Long, initial: Cut): Cut {
+        check(initial.workspace.workspace.conversations.any { it.id == ALPHA_FINANCE_WORKSPACE && !it.archived })
+        if (initial.workspace.workspace.activeConversationId == ALPHA_FINANCE_WORKSPACE) return initial
+        val intent = BetaWorkspaceIntent.Select(BetaWorkspaceContext(initial.workspace.revision,
+            initial.workspace.workspace.activeConversationId), ALPHA_FINANCE_WORKSPACE,
+            IdempotencyKey("alpha-finance-select-" + UUID.randomUUID()))
+        val owner = BetaGenesisAlphaFinanceWorkspace.open(platform, gate)
+        withAuthority(token, owner::close, owner::foregroundLost, owner::foregroundEntered) {
+            owner.confirmSelect(intent)
+            check(owner.select(intent) is BetaWorkspaceMutationResult.Committed)
+        }
+        return read(platform, token).also {
+            check(it.workspace.workspace.activeConversationId == ALPHA_FINANCE_WORKSPACE)
+        }
     }
 
     private sealed interface Command {
@@ -473,7 +491,7 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
     fun prepare(draft: AlphaFinanceDraft) = work { token ->
         check(readPending() == null) { "Resolver el Review pendiente primero" }
         val platform = platform()
-        val cut = read(platform,token)
+        val cut = selectReserved(platform,token,read(platform,token))
         val cmd = command(draft,cut); val request = UUID.randomUUID().toString()
         val result = act(platform,token,cmd,request,cut.snapshot.revision,cut.workspace.revision,
             BetaFinanceGesture.OPEN_REVIEW,null)
@@ -484,7 +502,7 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
         state(cut,p,"Revisá y confirmá el registro.")
     }
     fun confirm() = work { token ->
-        val platform = platform(); var cut = read(platform,token); var p = checkNotNull(readPending())
+        val platform = platform(); var cut = selectReserved(platform,token,read(platform,token)); var p = checkNotNull(readPending())
         check(p.root == platform.identitySha256)
         if(p.state == ConversationPlanReviewState.PENDING) {
             val approved = act(platform,token,p.command,p.requestId,p.ledgerRevision,cut.workspace.revision,
@@ -511,7 +529,7 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
         }
     }
     fun recover() = work { token ->
-        val platform = platform(); var cut = read(platform,token); var p = checkNotNull(readPending())
+        val platform = platform(); var cut = selectReserved(platform,token,read(platform,token)); var p = checkNotNull(readPending())
         check(p.root == platform.identitySha256)
         val observed = act(platform,token,p.command,p.requestId,p.ledgerRevision,cut.workspace.revision,
             BetaFinanceGesture.RECOVER,p.context)
@@ -524,7 +542,7 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
         state(cut,p,"No se verificó un recibo. No se repetirá el Apply.")
     }
     fun discard() = work { token ->
-        val platform=platform(); val cut=read(platform,token); val p=checkNotNull(readPending())
+        val platform=platform(); val cut=selectReserved(platform,token,read(platform,token)); val p=checkNotNull(readPending())
         check(p.root == platform.identitySha256 && p.state in setOf(ConversationPlanReviewState.PENDING,ConversationPlanReviewState.APPROVED))
         val result=act(platform,token,p.command,p.requestId,p.ledgerRevision,cut.workspace.revision,
             BetaFinanceGesture.DISCARD,p.context)
