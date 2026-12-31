@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "199cfb90a90bd21dac8b6c376157721bc263ee68",
+    "sha": "cbc3d46c71bb779ee25bbe42e434acbe1d9a2b7f",
     "unit_id": "S4_PRIVATE_ALPHA_G2_CHAT_WORKSPACE_DICTATION_UPDATE",
     "result": "RED_FIX",
-    "scope": "NATIVE_SAVE_DIAGNOSTIC_EXACT4",
+    "scope": "NATIVE_4_PASS_2_RED_STOP_DIAGNOSIS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ALPHA_G2_NATIVE_SAVE_DIAGNOSTIC_RED_FIX_EXACT4_20261231.md",
-        "blob_sha": "302601f12cdf1f322fd8be5bc186b710997e977c",
+        "path": "docs/v5/FARO_ALPHA_G2_RECOVERY_NATIVE_RED_B7_20261231.md",
+        "blob_sha": "37bb553ea06ab50aeaa980c9a644fcaafe8e9621",
         "marker": "## B7"
       }
     ]
@@ -80,6 +80,6 @@
     "FINANCE_RESERVED_CONTEXT_PROTECTED_NO_FINANCE_OPERATION_CHANGE",
     "SIGN_ACTUAL_78_TO_79_ONLY_AFTER_B7"
   ],
-  "next": "G2 guard recovery WAIT CI 52901999471 + mandatory source guard 52901999405; publication only after B7 PASS.",
+  "next": "G2 native RED_FIX STOP: diagnose draft admission and actual permission denial; no publication or blind repeat.",
   "pre_audit_guard_run_id": 52900857121
 }
