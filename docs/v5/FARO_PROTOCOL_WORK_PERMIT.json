@@ -1,15 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
-    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5PrivateAlphaGlobalChat.kt",
-    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaGlobalChatApi35Test.kt",
-    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceUpdateApi35Test.kt",
-    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaUpdateApi35Test.kt",
-    ".github/workflows/faro-v5-private-alpha-g1-global-chat-update-directed.yml",
-    ".github/workflows/faro-v5-private-alpha-a2-release.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRIVATE_ALPHA_G1_GLOBAL_CHAT_VISUAL_UPDATE",
   "reviewed_head": "fc47a726aa0abd3b9bc0e294151d6add2332d33b",
   "pre_audit_head": "fc47a726aa0abd3b9bc0e294151d6add2332d33b",
@@ -64,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -88,5 +80,5 @@
     "FINANCE_29_CERTIFIED_NO_CODE_OR_DATA_CONTRACT_CHANGE",
     "SYNTHETIC_77_TO_78_SIGNED_UPDATE_PUBLIC_APK_ONLY_AFTER_B7_GUARD"
   ],
-  "next": "G1 exact7 READY, Alfa 78 visual signed update of published 77, after guard implement; publication only B7 original PASS."
+  "next": "G1 B6 exact7 source publicado. Esperar CI dirigida 52873072030 y guardia fuente 52873071802; B7 originals y guardia obligatorios antes de publicar exclusivamente Alfa78."
 }

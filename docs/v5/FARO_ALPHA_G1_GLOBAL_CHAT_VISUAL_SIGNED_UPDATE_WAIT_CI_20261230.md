@@ -1,0 +1,13 @@
+# FARO G1 — B6 exact7 WAIT CI, Alpha78
+Unidad S4_PRIVATE_ALPHA_G1_GLOBAL_CHAT_VISUAL_UPDATE, autorización humana Sentinel_4dbe7fdcc18081918e06c2c1665e8437 (publicar si verde) y M2 ya aprobado. Preauditoría fc47a726aa0abd3b9bc0e294151d6add2332d33b, guardia 52872099120 SUCCESS. READY 08257c53366f9344f4fca851d6305e9131158202, guardia 52872417717 SUCCESS. Preflight local real PASS, git ancestry y permiso del READY exact7, sin modificar checkout. Código ed513b7c9f5a07d621a4a485cef23ac87ad9ba30, tree 3132200fc51559811008806803010a28cf767a7d, CI 52873072030 job163683052174, guardia fuente 52873071802 pendientes. 
+Rutas exactas y blobs:
+- v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt f1a8014e2a5a37dad8fb725c53e86d30c22abf5e
+- v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5PrivateAlphaGlobalChat.kt 34bbc5f8e9150da1516450960f43d38edc786573
+- v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaGlobalChatApi35Test.kt 5507505f3dfecfd97fdce66efd9aa4cb62145657
+- v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceUpdateApi35Test.kt cbc4e1f76bdcdf814b9d73ef702c0909ff58458a
+- v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaUpdateApi35Test.kt de10b4f81cdce50aa76e4a3a36eff91bac37c800
+- .github/workflows/faro-v5-private-alpha-g1-global-chat-update-directed.yml dc96a72b6a1224ee8205d7a94d34f94cb0d7565b
+- .github/workflows/faro-v5-private-alpha-a2-release.yml 498b0655d074d1710b448ef9879586e7a28abb87
+Local: sintaxis de 5 Kotlin sin ERROR/missing en parser tree-sitter, YAML y bash/embedded Python syntax de los dos workflows PASS; inspección diferencial exacta y source/permit/guard PASS. Compilación Kotlin/Android no realizada localmente por SDK ausente; se exige CI real. No alterar guardias ni afirmar PASS antes de originales. 
+G1 Alfa-only visual: 4 destinos inferiores se reemplazan por compositor único transitorio, mic/enviar disabled y acceso Chat drawer explícito. Expandir/restaurar stack previo, IME prioridad, cerrar/reabrir. No Workspace, owner, voz, IA, ni código Finance cambiado. Test actual 77 source hash fijo, candidato78 firmado, una instancia emulador y cinco originales. Reutilizar fixture canónico y A2 stage/real consentimiento/reinicio; G1 smoke dark/light, comprobar digest78 después del smoke, crash vacíos; conservar histórico F6/29. Publisher caso G1 separado y mismos controles. 
+El push disparó varios workflows históricos automáticos, no solicitados. A1/F6/A2 directs skipped por unidad propia. No confundir sus estados con CI dirigida G1 ni repetirlos por rutina. B7 pendiente. No publicar APK sin prueba exacta y guardia; writer liberado en este checkpoint.
