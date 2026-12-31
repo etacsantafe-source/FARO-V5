@@ -1,17 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRIVATE_ALPHA_G3A_GROQ_FINANCE_SIGNED_UPDATE",
-  "reviewed_head": "1b0cc583757dc36c8fdf3fa6696a9eb4537de090",
-  "pre_audit_head": "1b0cc583757dc36c8fdf3fa6696a9eb4537de090",
+  "status": "READY",
+  "paths": [
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaG3ACleanSaveApi35Test.kt",
+    ".github/workflows/faro-v5-private-alpha-g3a-clean-save-diagnostic.yml"
+  ],
+  "unit_id": "S4_PRIVATE_ALPHA_G3A_CLEAN_SAVE_DIAGNOSTIC",
+  "reviewed_head": "9b9ebf926bae322d5327e698a81e50e2f3cff0e5",
+  "pre_audit_head": "9b9ebf926bae322d5327e698a81e50e2f3cff0e5",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G3A_SAVED_CHAT_READBACK_LATENCY_RED_FIX_EXACT3_20261231.md",
-          "blob_sha": "d07fa50d93d366fc2288cf2ad8800d7fc713086b",
+          "path": "docs/v5/FARO_ALPHA80_G3A_CLEAN_FIRST_SAVE_DIAGNOSTIC_EXACT2_20261231.md",
+          "blob_sha": "ec27c6703ff3b507032821d47ce4eb58a0d04286",
           "marker": "## B1"
         }
       ]
@@ -20,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G3A_SAVED_CHAT_READBACK_LATENCY_RED_FIX_EXACT3_20261231.md",
-          "blob_sha": "d07fa50d93d366fc2288cf2ad8800d7fc713086b",
+          "path": "docs/v5/FARO_ALPHA80_G3A_CLEAN_FIRST_SAVE_DIAGNOSTIC_EXACT2_20261231.md",
+          "blob_sha": "ec27c6703ff3b507032821d47ce4eb58a0d04286",
           "marker": "## B2"
         }
       ]
@@ -30,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G3A_SAVED_CHAT_READBACK_LATENCY_RED_FIX_EXACT3_20261231.md",
-          "blob_sha": "d07fa50d93d366fc2288cf2ad8800d7fc713086b",
+          "path": "docs/v5/FARO_ALPHA80_G3A_CLEAN_FIRST_SAVE_DIAGNOSTIC_EXACT2_20261231.md",
+          "blob_sha": "ec27c6703ff3b507032821d47ce4eb58a0d04286",
           "marker": "## B3"
         }
       ]
@@ -40,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G3A_SAVED_CHAT_READBACK_LATENCY_RED_FIX_EXACT3_20261231.md",
-          "blob_sha": "d07fa50d93d366fc2288cf2ad8800d7fc713086b",
+          "path": "docs/v5/FARO_ALPHA80_G3A_CLEAN_FIRST_SAVE_DIAGNOSTIC_EXACT2_20261231.md",
+          "blob_sha": "ec27c6703ff3b507032821d47ce4eb58a0d04286",
           "marker": "## B4"
         }
       ]
@@ -50,14 +53,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G3A_SAVED_CHAT_READBACK_LATENCY_RED_FIX_EXACT3_20261231.md",
-          "blob_sha": "d07fa50d93d366fc2288cf2ad8800d7fc713086b",
+          "path": "docs/v5/FARO_ALPHA80_G3A_CLEAN_FIRST_SAVE_DIAGNOSTIC_EXACT2_20261231.md",
+          "blob_sha": "ec27c6703ff3b507032821d47ce4eb58a0d04286",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "d2fe1927c6a4f4cc607827a09c807775a583c34f",
@@ -72,16 +75,13 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Sentinel_f21c609407f48191b1eb2fc1f96e387b replying Sentinel_4ce915e3cc2c8191b5c672115c38ae98: Autorizo G3A exact20 y publicación si verde",
+  "authorization": "USER_EXPLICIT Sentinel_615988e565bc8191a2d3f68f647c7353 replying Sentinel_f13ce121da00819180de6faf5a2d6174: Autorizo diagnóstico exact2",
   "unit_scoped_restrictions": [
-    "PRIVATE_ALPHA_ONLY",
-    "GROQ_FREE_EXPLICIT_SESSION_ONLY",
-    "NO_PAID_APIS_NO_REAL_DATA_IN_TESTS",
-    "SINGLE_ROOT_WORKSPACE_AND_MATERIAL_GATE",
-    "CANONICAL_FINANCE_REVIEW_APPLY_RECEIPT",
-    "NO_NEW_MODULES_NO_G3B",
-    "SIGN_ACTUAL_79_TO_80_ONLY_AFTER_B7"
+    "DIAGNOSTIC_ONLY",
+    "EXACT_PUBLIC_ALPHA80_APK",
+    "SYNTHETIC_NO_LIVE_PROVIDER_NO_USER_DATA",
+    "NO_APP_FINANCE_CHANGE_NO_RELEASE_NO_G3B"
   ],
-  "next": "Alpha80 first clean completed reply save diagnostic exact2; D0 guard then READY",
-  "pre_audit_guard_run_id": 53012593734
+  "next": "Alpha80 clean first save diagnostic exact2 READY; guard and preflight",
+  "pre_audit_guard_run_id": 53026548330
 }
