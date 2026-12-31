@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "ffa1290d1ce55c97654e2b7980ca96101d260f9c",
-    "unit_id": "S4_PRIVATE_ALPHA_F6_SIGNED_FINANCE_UPDATE",
-    "result": "PASS",
-    "scope": "NATIVE_SIGNED_ALPHA_68_76_TO_77_7_OF_7",
+    "sha": "ed513b7c9f5a07d621a4a485cef23ac87ad9ba30",
+    "unit_id": "S4_PRIVATE_ALPHA_G1_GLOBAL_CHAT_VISUAL_UPDATE",
+    "result": "RED_FIX",
+    "scope": "ANDROID_IME_BACK_SYNC_TEST_AND_EXACT2_CI",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ALPHA_F6_SIGNED_FINANCE_UPDATE_B7_PASS_20261230.md",
-        "blob_sha": "0290f781301dd7b868e80139ba96cc6589c84b93",
+        "path": "docs/v5/FARO_ALPHA_G1_IME_SYNC_RED_FIX_EXACT2_20261231.md",
+        "blob_sha": "1a460bf025d44a0d2a2ef67bb20fe83ed94e3951",
         "marker": "## B7"
       }
     ]
@@ -80,5 +80,5 @@
     "FINANCE_29_CERTIFIED_NO_CODE_OR_DATA_CONTRACT_CHANGE",
     "SYNTHETIC_77_TO_78_SIGNED_UPDATE_PUBLIC_APK_ONLY_AFTER_B7_GUARD"
   ],
-  "next": "G1 B6 exact7 source publicado. Esperar CI dirigida 52873072030 y guardia fuente 52873071802; B7 originals y guardia obligatorios antes de publicar exclusivamente Alfa78."
+  "next": "G1 RED_FIX exact2: espera guard documental, READY separado y preflight."
 }
