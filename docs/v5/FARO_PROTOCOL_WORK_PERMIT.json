@@ -1,11 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaChatController.kt",
-    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaG3AApi35Test.kt",
-    ".github/workflows/faro-v5-private-alpha-g3a-groq-finance-update-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRIVATE_ALPHA_G3A_GROQ_FINANCE_SIGNED_UPDATE",
   "reviewed_head": "1b0cc583757dc36c8fdf3fa6696a9eb4537de090",
   "pre_audit_head": "1b0cc583757dc36c8fdf3fa6696a9eb4537de090",
@@ -60,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -86,6 +82,6 @@
     "NO_NEW_MODULES_NO_G3B",
     "SIGN_ACTUAL_79_TO_80_ONLY_AFTER_B7"
   ],
-  "next": "G3A saved chat latency exact3 READY; guard and local exact preflight",
+  "next": "G3A saved chat latency WAIT CI 53013093545 guard 53013093524; verify originals before release",
   "pre_audit_guard_run_id": 53012593734
 }
