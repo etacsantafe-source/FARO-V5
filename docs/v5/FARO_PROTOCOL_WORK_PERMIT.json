@@ -82,17 +82,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "557505d2688015d4483cf4dd8705846526a4c7f6",
+    "sha": "5133632f93f6a67abe18b5573799e916de86f005",
     "unit_id": "S4_PRIVATE_ALPHA_G2_CHAT_WORKSPACE_DICTATION_UPDATE",
-    "result": "RED_FIX",
-    "scope": "NATIVE_4_PASS_2_RED_LIVE_ENTRY_STATE_DIAGNOSIS",
+    "result": "PASS",
+    "scope": "NATIVE_6_OF_6",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ALPHA_G2_NAVENTRY_LIVE_STATE_RED_FIX_EXACT1_20261231.md",
-        "blob_sha": "b21c62b5f1db3255ad7a1485161af98f0058ca12",
+        "path": "docs/v5/FARO_ALPHA_G2_CHAT_WORKSPACE_DICTATION_SIGNED_UPDATE_B7_PASS_20261231.md",
+        "blob_sha": "404501081b9dd9bfdbfe0359e84cc591b96c511d",
         "marker": "## B7"
       }
     ]
@@ -105,6 +105,6 @@
     "FINANCE_RESERVED_CONTEXT_PROTECTED_NO_FINANCE_OPERATION_CHANGE",
     "SIGN_ACTUAL_78_TO_79_ONLY_AFTER_B7"
   ],
-  "next": "G2 live state RED_FIX WAIT CI 52918776561 and guard 52918776557; publish only after native B7 PASS.",
+  "next": "G2 B7 PASS actual Alpha79; guard before exact release request, then verify public APK.",
   "pre_audit_guard_run_id": 52918106042
 }
