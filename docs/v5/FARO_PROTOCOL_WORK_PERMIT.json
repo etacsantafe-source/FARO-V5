@@ -10,8 +10,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G2_GUARD_AND_NATIVE_DIAGNOSTIC_RECOVERY_EXACT4_20261231.md",
-          "blob_sha": "eaa7d4217e1f10174ed1de901f9f68231f916821",
+          "path": "docs/v5/FARO_ALPHA_G2_EPHEMERAL_DRAFT_PERMISSION_ORACLE_EXACT4_20261231.md",
+          "blob_sha": "9ecbfb3d541f117dbb91d94465d7a8e193c42c41",
           "marker": "## B1"
         }
       ]
@@ -20,8 +20,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G2_GUARD_AND_NATIVE_DIAGNOSTIC_RECOVERY_EXACT4_20261231.md",
-          "blob_sha": "eaa7d4217e1f10174ed1de901f9f68231f916821",
+          "path": "docs/v5/FARO_ALPHA_G2_EPHEMERAL_DRAFT_PERMISSION_ORACLE_EXACT4_20261231.md",
+          "blob_sha": "9ecbfb3d541f117dbb91d94465d7a8e193c42c41",
           "marker": "## B2"
         }
       ]
@@ -30,8 +30,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G2_GUARD_AND_NATIVE_DIAGNOSTIC_RECOVERY_EXACT4_20261231.md",
-          "blob_sha": "eaa7d4217e1f10174ed1de901f9f68231f916821",
+          "path": "docs/v5/FARO_ALPHA_G2_EPHEMERAL_DRAFT_PERMISSION_ORACLE_EXACT4_20261231.md",
+          "blob_sha": "9ecbfb3d541f117dbb91d94465d7a8e193c42c41",
           "marker": "## B3"
         }
       ]
@@ -40,8 +40,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G2_GUARD_AND_NATIVE_DIAGNOSTIC_RECOVERY_EXACT4_20261231.md",
-          "blob_sha": "eaa7d4217e1f10174ed1de901f9f68231f916821",
+          "path": "docs/v5/FARO_ALPHA_G2_EPHEMERAL_DRAFT_PERMISSION_ORACLE_EXACT4_20261231.md",
+          "blob_sha": "9ecbfb3d541f117dbb91d94465d7a8e193c42c41",
           "marker": "## B4"
         }
       ]
@@ -50,14 +50,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G2_GUARD_AND_NATIVE_DIAGNOSTIC_RECOVERY_EXACT4_20261231.md",
-          "blob_sha": "eaa7d4217e1f10174ed1de901f9f68231f916821",
+          "path": "docs/v5/FARO_ALPHA_G2_EPHEMERAL_DRAFT_PERMISSION_ORACLE_EXACT4_20261231.md",
+          "blob_sha": "9ecbfb3d541f117dbb91d94465d7a8e193c42c41",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "PENDING",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "cbc3d46c71bb779ee25bbe42e434acbe1d9a2b7f",
@@ -80,6 +80,6 @@
     "FINANCE_RESERVED_CONTEXT_PROTECTED_NO_FINANCE_OPERATION_CHANGE",
     "SIGN_ACTUAL_78_TO_79_ONLY_AFTER_B7"
   ],
-  "next": "G2 native RED_FIX STOP: diagnose draft admission and actual permission denial; no publication or blind repeat.",
+  "next": "G2 ephemeral draft/permission oracle exact4 D0; guard and separate READY before functional source.",
   "pre_audit_guard_run_id": 52900857121
 }
