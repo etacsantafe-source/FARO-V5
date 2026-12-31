@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "d2fe1927c6a4f4cc607827a09c807775a583c34f",
-    "unit_id": "S4_PRIVATE_ALPHA_G3A_GROQ_FINANCE_SIGNED_UPDATE",
+    "sha": "7834b5c5ed903e63fbf0b55e2a5d405f0ce07c5b",
+    "unit_id": "S4_PRIVATE_ALPHA_G3A_CLEAN_SAVE_DIAGNOSTIC",
     "result": "PASS",
-    "scope": "NATIVE_6_OF_6",
+    "scope": "NATIVE_DIAGNOSTIC_CLEAN_SAVE_PASS_SCOPED",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ALPHA_G3A_GROQ_FINANCE_SIGNED_UPDATE_B7_PASS_20261231.md",
-        "blob_sha": "dd9bd009e3cb007857cd1315703681787623fa2f",
+        "path": "docs/v5/FARO_ALPHA80_G3A_CLEAN_FIRST_SAVE_DIAGNOSTIC_B7_PASS_SCOPED_20261231.md",
+        "blob_sha": "b6a26f48531368f2778d6082d3daad35787112cb",
         "marker": "## B7"
       }
     ]
@@ -79,6 +79,6 @@
     "SYNTHETIC_NO_LIVE_PROVIDER_NO_USER_DATA",
     "NO_APP_FINANCE_CHANGE_NO_RELEASE_NO_G3B"
   ],
-  "next": "Alpha80 clean first save diagnostic WAIT CI 53027079867 guard 53027079868",
+  "next": "Physical G15 first save failure unresolved; exact trace needed; separate performance diagnosis/repair authorization.",
   "pre_audit_guard_run_id": 53026548330
 }
