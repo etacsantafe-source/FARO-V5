@@ -80,5 +80,5 @@
     "FINANCE_29_CERTIFIED_NO_CODE_OR_DATA_CONTRACT_CHANGE",
     "SYNTHETIC_77_TO_78_SIGNED_UPDATE_PUBLIC_APK_ONLY_AFTER_B7_GUARD"
   ],
-  "next": "G1 B7 PASS; tras guardia documental publicar exclusivamente APK 78 y manifest. G2 posterior NO READY."
+  "next": "G2 read-only exact candidate. No READY until new exact authorization; G1 release complete."
 }
