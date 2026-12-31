@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "5133632f93f6a67abe18b5573799e916de86f005",
-    "unit_id": "S4_PRIVATE_ALPHA_G2_CHAT_WORKSPACE_DICTATION_UPDATE",
-    "result": "PASS",
-    "scope": "NATIVE_6_OF_6",
+    "sha": "41fb73895d50510fa7a9bfb347908311b1438d6b",
+    "unit_id": "S4_PRIVATE_ALPHA_G3A_GROQ_FINANCE_SIGNED_UPDATE",
+    "result": "RED_FIX",
+    "scope": "COMPILATION_FAILURE_NO_NATIVE_RUN",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ALPHA_G2_CHAT_WORKSPACE_DICTATION_SIGNED_UPDATE_B7_PASS_20261231.md",
-        "blob_sha": "404501081b9dd9bfdbfe0359e84cc591b96c511d",
+        "path": "docs/v5/FARO_ALPHA_G3A_SETTINGS_ALPHA_SHADOW_RED_FIX_EXACT2_20261231.md",
+        "blob_sha": "7d9cd7194c339f5338c51bf76f7b857d2bc04f01",
         "marker": "## B7"
       }
     ]
@@ -82,6 +82,6 @@
     "NO_NEW_MODULES_NO_G3B",
     "SIGN_ACTUAL_79_TO_80_ONLY_AFTER_B7"
   ],
-  "next": "G3A WAIT_CI 52958933275 + guard52958932858; B7 originals before release",
+  "next": "G3A compile RED_FIX exact2 D0; guard before READY",
   "pre_audit_guard_run_id": 52939480239
 }
