@@ -156,6 +156,7 @@ jobs:
             timeout 15s adb shell dumpsys activity activities > "$E/activity-$PHASE-state.txt" 2>&1 || true
             timeout 15s adb shell dumpsys window > "$E/window-$PHASE-state.txt" 2>&1 || true
             timeout 30s adb logcat -d > "$E/diagnostic-$PHASE-logcat.txt" 2>&1 || true
+            timeout 15s adb logcat -d -s FARO_G2_CHAT:I FARO_G2:I > "$E/diagnostic-$PHASE-g2-phases.txt" 2>&1 || true
           }
           trap diagnostics ERR
           init_session() {

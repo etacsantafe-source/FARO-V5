@@ -50,7 +50,20 @@ internal class FaroV5PrivateAlphaChatController(
         val bounded = text.take(12_000)
         mutable.value = mutable.value.copy(text=bounded, dirty=bounded != (persisted?.text ?: ""))
     }
-    override fun edit(text: String) { main(); if (canEdit()) setText(text) }
+    override fun edit(text: String) {
+        main()
+        // IME composition is an ephemeral UI edit, not a material authority grant.
+        // Window focus can briefly transfer to the keyboard while this Activity remains RESUMED.
+        // Keep the strict foreground check for save/open/refresh/voice and every material mutation.
+        if (closed || activity.isFinishing || activity.isDestroyed ||
+            !activity.lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) ||
+            mutable.value.busy || mutable.value.recording) {
+            trace("DRAFT_EDIT_NOT_ADMITTED")
+            return
+        }
+        setText(text)
+        trace("DRAFT_EDIT_ACCEPTED")
+    }
 
     fun revoke() {
         main()

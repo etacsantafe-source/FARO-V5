@@ -343,8 +343,18 @@ class FaroV5PrivateAlphaFinanceUpdateApi35Test {
     }
     private fun g2Text(value:String) {
         rule.waitUntil(90_000){runCatching{rule.onAllNodes(hasTestTag("alpha-g1-draft")).fetchSemanticsNodes().size==1}.getOrDefault(false)}
-        rule.onNodeWithTag("alpha-g1-draft").performTextInput(value)
+        rule.waitUntil(60_000) {
+            var focus=false
+            rule.activityRule.scenario.onActivity { focus=it.hasWindowFocus() }
+            focus
+        }
+        val node=rule.onNodeWithTag("alpha-g1-draft")
+        node.assertIsEnabled().performClick()
         rule.waitForIdle()
+        node.assertIsFocused().performTextInput(value)
+        rule.waitForIdle()
+        assertEquals(value,node.fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
     }
     private fun g2Wait(part:String) {
         try {

@@ -46,6 +46,47 @@ class FaroV5PrivateAlphaG2Api35Test {
         if(!node.isDisplayed())node.performScrollTo()
         node.assertIsEnabled().performClick();rule.waitForIdle()
     }
+    private fun awaitAppFocus() {
+        rule.waitUntil(60_000) {
+            var focus=false
+            rule.activityRule.scenario.onActivity { focus=it.hasWindowFocus() }
+            focus
+        }
+    }
+    private fun clickPermissionButton(id:String) {
+        val ui=instr.uiAutomation
+        val info=ui.serviceInfo
+        info.flags=info.flags or android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS
+        ui.serviceInfo=info
+        val deadline=android.os.SystemClock.uptimeMillis()+60_000L
+        var seen="none"
+        while(android.os.SystemClock.uptimeMillis()<deadline) {
+            val root=ui.rootInActiveWindow
+            val pkg=root?.packageName?.toString()
+            if(root!=null && (pkg=="com.android.permissioncontroller" || pkg=="com.google.android.permissioncontroller")) {
+                seen=pkg ?: "unknown"
+                val nodes=listOf("com.android.permissioncontroller","com.google.android.permissioncontroller")
+                    .flatMap { prefix -> root.findAccessibilityNodeInfosByViewId("$prefix:id/$id") }
+                val node=nodes.firstOrNull { it.isVisibleToUser && it.isEnabled && it.isClickable }
+                if(node!=null) {
+                    assertTrue("Actual permission button $id",node.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK))
+                    android.util.Log.i("FARO_G2","PERMISSION_BUTTON_CLICKED_"+id)
+                    return
+                }
+            }
+            android.os.SystemClock.sleep(250L)
+        }
+        fail("Permission controller button $id not observed; controller=$seen")
+    }
+    private fun typeDraft(value:String) {
+        awaitAppFocus()
+        val node=rule.onNodeWithTag("alpha-g1-draft")
+        node.assertIsEnabled().performClick()
+        rule.waitForIdle()
+        node.assertIsFocused().performTextInput(value)
+        rule.waitForIdle()
+        assertEquals(value,draft())
+    }
     private fun tag(value:String)=hasTestTag(value)
     private fun waitStatus(value:String) {
         try { rule.waitUntil(300_000) { runCatching {
@@ -130,29 +171,24 @@ class FaroV5PrivateAlphaG2Api35Test {
         // Acoustic recognition is not assumed available; no synthetic callback is wired into the app.
         if(available) {
             click(tag("alpha-g1-mic"))
-            rule.waitUntil(30_000) {
-                shell("uiautomator dump /data/local/tmp/g2-permission.xml >/dev/null 2>&1; cat /data/local/tmp/g2-permission.xml")
-                    .contains("permission_deny_button")
-            }
-            val xml=shell("cat /data/local/tmp/g2-permission.xml")
-            val match=Regex("resource-id=\"[^\"]*permission_deny_button\"[^>]*bounds=\"\\[(\\d+),(\\d+)\\]\\[(\\d+),(\\d+)\\]\"").find(xml)
-            if(match!=null) {
-                val (x1,y1,x2,y2)=match.groupValues.drop(1).map(String::toInt)
-                shell("input tap "+(x1+x2)/2+" "+(y1+y2)/2)
-            } else shell("input keyevent KEYCODE_BACK")
-            rule.waitUntil(60_000) {
-                var focus=false;rule.activityRule.scenario.onActivity{focus=it.hasWindowFocus()}
-                focus
-            }
+            clickPermissionButton("permission_deny_button")
+            awaitAppFocus()
             assertEquals(PackageManager.PERMISSION_DENIED,ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO))
+            waitStatus("Permiso denegado")
+            click(tag("alpha-g1-mic"))
+            clickPermissionButton("permission_allow_foreground_only_button")
+            awaitAppFocus()
+            waitStatus("Permiso concedido")
+        } else {
+            // No recognizer: verify that granting permission alone does not create a conversation.
+            instr.uiAutomation.grantRuntimePermission(ctx.packageName,Manifest.permission.RECORD_AUDIO)
         }
-        instr.uiAutomation.grantRuntimePermission(ctx.packageName,Manifest.permission.RECORD_AUDIO)
         assertEquals(PackageManager.PERMISSION_GRANTED,ctx.checkSelfPermission(Manifest.permission.RECORD_AUDIO))
         assertFalse(FaroV5PrivateAlphaFinanceRoot.isEnrollmentPresent(ctx))
-        rule.onNodeWithTag("alpha-g1-draft").performTextInput("Temporal sin guardar")
+        typeDraft("Temporal sin guardar")
         click(tag("alpha-g2-discard"))
         assertEquals("",draft());assertFalse(FaroV5PrivateAlphaFinanceRoot.isEnrollmentPresent(ctx))
-        rule.onNodeWithTag("alpha-g1-draft").performTextInput("No cobré $800.")
+        typeDraft("No cobré $800.")
         click(tag("alpha-g2-save"));waitStatus("guardada localmente")
         val snapshot=workspace()
         val saved=snapshot.workspace.conversations.single { isAlphaChatId(it.id) }
