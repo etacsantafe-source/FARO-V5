@@ -1,22 +1,38 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRIVATE_ALPHA_G2_CHAT_WORKSPACE_DICTATION_UPDATE",
-  "reviewed_head": "77179d607985710c6a7b996335bf4695d571584c",
-  "pre_audit_head": "77179d607985710c6a7b996335bf4695d571584c",
+  "status": "READY",
+  "paths": [
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaActivity.kt",
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaChatController.kt",
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceController.kt",
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceChatBridge.kt",
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaReasoningPort.kt",
+    "v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5TrustedModelGatewayFactory.kt",
+    "v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5TrustedAssistantControlOwner.kt",
+    "v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5AiSettingsActivity.kt",
+    "v5/app/src/privateAlpha/AndroidManifest.xml",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5PrivateAlphaGlobalChat.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5AjustesSurface.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisWorkspaceMutationDev.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReadGrantOwner.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaG3AApi35Test.kt",
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceUpdateApi35Test.kt",
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaUpdateApi35Test.kt",
+    ".github/workflows/faro-v5-private-alpha-g3a-groq-finance-update-directed.yml",
+    ".github/workflows/faro-v5-private-alpha-a2-release.yml"
+  ],
+  "unit_id": "S4_PRIVATE_ALPHA_G3A_GROQ_FINANCE_SIGNED_UPDATE",
+  "reviewed_head": "cbecc96cd7d9da4f4061b54afac4d60eb068a6ac",
+  "pre_audit_head": "cbecc96cd7d9da4f4061b54afac4d60eb068a6ac",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G2_NAVENTRY_LIVE_STATE_RED_FIX_EXACT1_20261231.md",
-          "blob_sha": "b21c62b5f1db3255ad7a1485161af98f0058ca12",
-          "marker": "## B1"
-        },
-        {
-          "path": "docs/v5/FARO_ALPHA_G2_NAVENTRY_LIVE_STATE_ROUTING_EXACT2_ADDENDUM_20261231.md",
-          "blob_sha": "34bbb8967e0090322a3e0fdff4ae1b549521c86e",
+          "path": "docs/v5/FARO_ALPHA_G3A_GROQ_FINANCE_SIGNED_UPDATE_EXACT20_NO_READY_20261231.md",
+          "blob_sha": "e06598307481ea9212effc0206a8f5092e1bc62f",
           "marker": "## B1"
         }
       ]
@@ -25,13 +41,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G2_NAVENTRY_LIVE_STATE_RED_FIX_EXACT1_20261231.md",
-          "blob_sha": "b21c62b5f1db3255ad7a1485161af98f0058ca12",
-          "marker": "## B2"
-        },
-        {
-          "path": "docs/v5/FARO_ALPHA_G2_NAVENTRY_LIVE_STATE_ROUTING_EXACT2_ADDENDUM_20261231.md",
-          "blob_sha": "34bbb8967e0090322a3e0fdff4ae1b549521c86e",
+          "path": "docs/v5/FARO_ALPHA_G3A_GROQ_FINANCE_SIGNED_UPDATE_EXACT20_NO_READY_20261231.md",
+          "blob_sha": "e06598307481ea9212effc0206a8f5092e1bc62f",
           "marker": "## B2"
         }
       ]
@@ -40,13 +51,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G2_NAVENTRY_LIVE_STATE_RED_FIX_EXACT1_20261231.md",
-          "blob_sha": "b21c62b5f1db3255ad7a1485161af98f0058ca12",
-          "marker": "## B3"
-        },
-        {
-          "path": "docs/v5/FARO_ALPHA_G2_NAVENTRY_LIVE_STATE_ROUTING_EXACT2_ADDENDUM_20261231.md",
-          "blob_sha": "34bbb8967e0090322a3e0fdff4ae1b549521c86e",
+          "path": "docs/v5/FARO_ALPHA_G3A_GROQ_FINANCE_SIGNED_UPDATE_EXACT20_NO_READY_20261231.md",
+          "blob_sha": "e06598307481ea9212effc0206a8f5092e1bc62f",
           "marker": "## B3"
         }
       ]
@@ -55,13 +61,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G2_NAVENTRY_LIVE_STATE_RED_FIX_EXACT1_20261231.md",
-          "blob_sha": "b21c62b5f1db3255ad7a1485161af98f0058ca12",
-          "marker": "## B4"
-        },
-        {
-          "path": "docs/v5/FARO_ALPHA_G2_NAVENTRY_LIVE_STATE_ROUTING_EXACT2_ADDENDUM_20261231.md",
-          "blob_sha": "34bbb8967e0090322a3e0fdff4ae1b549521c86e",
+          "path": "docs/v5/FARO_ALPHA_G3A_GROQ_FINANCE_SIGNED_UPDATE_EXACT20_NO_READY_20261231.md",
+          "blob_sha": "e06598307481ea9212effc0206a8f5092e1bc62f",
           "marker": "## B4"
         }
       ]
@@ -70,19 +71,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G2_NAVENTRY_LIVE_STATE_RED_FIX_EXACT1_20261231.md",
-          "blob_sha": "b21c62b5f1db3255ad7a1485161af98f0058ca12",
-          "marker": "## B5"
-        },
-        {
-          "path": "docs/v5/FARO_ALPHA_G2_NAVENTRY_LIVE_STATE_ROUTING_EXACT2_ADDENDUM_20261231.md",
-          "blob_sha": "34bbb8967e0090322a3e0fdff4ae1b549521c86e",
+          "path": "docs/v5/FARO_ALPHA_G3A_GROQ_FINANCE_SIGNED_UPDATE_EXACT20_NO_READY_20261231.md",
+          "blob_sha": "e06598307481ea9212effc0206a8f5092e1bc62f",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "5133632f93f6a67abe18b5573799e916de86f005",
@@ -97,14 +93,16 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Sentinel_4c30835d31908191bb9735c989222da0 replying Sentinel_aa2ee192cbe08191a259fb07293c4ebc: Autorizo G2 exact16 y publicación si verde",
+  "authorization": "USER_EXPLICIT Sentinel_f21c609407f48191b1eb2fc1f96e387b replying Sentinel_4ce915e3cc2c8191b5c672115c38ae98: Autorizo G3A exact20 y publicación si verde",
   "unit_scoped_restrictions": [
     "PRIVATE_ALPHA_ONLY",
-    "NO_IA_NO_SEND_NO_REMOTE_STT",
+    "GROQ_FREE_EXPLICIT_SESSION_ONLY",
+    "NO_PAID_APIS_NO_REAL_DATA_IN_TESTS",
     "SINGLE_ROOT_WORKSPACE_AND_MATERIAL_GATE",
-    "FINANCE_RESERVED_CONTEXT_PROTECTED_NO_FINANCE_OPERATION_CHANGE",
-    "SIGN_ACTUAL_78_TO_79_ONLY_AFTER_B7"
+    "CANONICAL_FINANCE_REVIEW_APPLY_RECEIPT",
+    "NO_NEW_MODULES_NO_G3B",
+    "SIGN_ACTUAL_79_TO_80_ONLY_AFTER_B7"
   ],
-  "next": "G2 B7 PASS actual Alpha79; guard before exact release request, then verify public APK.",
-  "pre_audit_guard_run_id": 52918106042
+  "next": "G3A exact20 READY; guard and real preflight, then implementation.",
+  "pre_audit_guard_run_id": 52939480239
 }
