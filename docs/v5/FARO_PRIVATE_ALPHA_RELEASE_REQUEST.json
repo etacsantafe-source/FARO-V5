@@ -1,16 +1,16 @@
 {
-  "unit_id": "S4_PRIVATE_ALPHA_F6_SIGNED_FINANCE_UPDATE",
-  "source": "ffa1290d1ce55c97654e2b7980ca96101d260f9c",
-  "run_id": 52833240247,
+  "unit_id": "S4_PRIVATE_ALPHA_G1_GLOBAL_CHAT_VISUAL_UPDATE",
+  "source": "1dd530a6528a3168d6e08f518c006e321d4e1f0c",
+  "run_id": 52880720165,
   "run_attempt": 1,
-  "b7_guard_run_id": 52838903220,
-  "b7_checkpoint": "6d90114ec94c32d1d06a9fa766c9fa3096b13c68",
-  "version_code": 77,
-  "apk_sha256": "59db47f08a90e6e34ff1e9dc61c9070203a312f89ad514d936ca3fcb980e51d0",
+  "b7_guard_run_id": 52884477376,
+  "b7_checkpoint": "745f294c4f2690932ffe468836897603e518e521",
+  "version_code": 78,
+  "apk_sha256": "b737dc2d4b067470b488a674b669b1ede3c02d79667b9b7c2084fd592584cf22",
   "cert_sha256": "341994c516d63020da91c168f1d46fabcd5f5af4d32e1275e854c6e6aa0e6282",
-  "size_bytes": 62130328,
+  "size_bytes": 62163096,
   "approval": "PUBLIC_APK_ONLY",
   "package": "ar.com.faro.alpha.productbeta",
   "channel": "faro-alpha",
-  "authorization": "USER_EXPLICIT Sentinel_2d194e5d01fc8191ae7f2afafa156f88: Autorizo F6 exact3 y publicación si verde"
+  "authorization": "USER_EXPLICIT Sentinel_4dbe7fdcc18081918e06c2c1665e8437 replying Sentinel_cf07d4ff3e30819191233cf52082fdc8: Autorizo G1 exact7 y publicación si verde"
 }
