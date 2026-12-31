@@ -154,7 +154,7 @@ class FaroV5PrivateAlphaActivity : ComponentActivity() {
         financeController?.revoke()
         super.onPause()
     }
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 703) {
             chatController?.permissionResult(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
