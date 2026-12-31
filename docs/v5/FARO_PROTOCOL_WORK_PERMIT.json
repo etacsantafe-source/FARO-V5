@@ -82,6 +82,6 @@
     "NO_NEW_MODULES_NO_G3B",
     "SIGN_ACTUAL_79_TO_80_ONLY_AFTER_B7"
   ],
-  "next": "G3A B7 PASS actual Alpha80; guard before exact release request then verify public APK",
+  "next": "G3A Alpha80 signed update published and live verified. G3B differential read-only, no READY or new scope; physical Free Groq smoke optional user.",
   "pre_audit_guard_run_id": 53012593734
 }
