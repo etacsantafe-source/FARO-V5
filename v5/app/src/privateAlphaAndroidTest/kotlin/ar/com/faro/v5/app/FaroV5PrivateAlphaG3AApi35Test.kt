@@ -60,9 +60,20 @@ class FaroV5PrivateAlphaG3AApi35Test {
         fun waitFor(predicate:()->Boolean) = rule.waitUntil(300_000){predicate()}
         fun main(action:()->Unit)=rule.activityRule.scenario.onActivity{action()}
         fun send(text:String) {
+            val savedConversation=c.state.value.selected!=null
+            val expectedCalls=count.get()+1
+            val started=android.os.SystemClock.elapsedRealtime()
             main { c.edit(text); c.send() }
-            waitFor { !c.state.value.busy && c.state.value.timeline?.messages?.lastOrNull()?.role==ConversationMessageRole.FARO }
-            assertTrue(c.state.value.status.contains("Respuesta recibida"))
+            // Slow API35 runs spent >300s in authenticated material reads.
+            // Wait for terminal state, not the expected answer (fail promptly on rejection).
+            rule.waitUntil(if(savedConversation) 600_000L else 300_000L) { !c.state.value.busy }
+            val elapsed=android.os.SystemClock.elapsedRealtime()-started
+            android.util.Log.i("FARO_G3","G3_SEND_TERMINAL saved="+savedConversation+" elapsedMs="+elapsed)
+            assertTrue(c.state.value.status,c.state.value.status.contains("Respuesta recibida"))
+            val last=checkNotNull(c.state.value.timeline?.messages?.lastOrNull())
+            assertEquals(ConversationMessageRole.FARO,last.role)
+            assertEquals(ConversationMessageState.COMPLETED,last.state)
+            assertEquals(expectedCalls,count.get())
         }
         try {
             waitFor { c.state.value.sendAvailable }

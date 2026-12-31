@@ -29,10 +29,11 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD)
-          test "${#changed[@]}" -eq 2
+          test "${#changed[@]}" -eq 3
+          printf '%s\n' "${changed[@]}" | grep -Fxq 'v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaChatController.kt'
           printf '%s\n' "${changed[@]}" | grep -Fxq 'v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaG3AApi35Test.kt'
           printf '%s\n' "${changed[@]}" | grep -Fxq '.github/workflows/faro-v5-private-alpha-g3a-groq-finance-update-directed.yml'
-          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 2
+          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 3
           args=()
           for path in "${changed[@]}"; do
             git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null

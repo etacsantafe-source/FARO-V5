@@ -354,9 +354,12 @@ internal class FaroV5PrivateAlphaChatController(
             }
             val outcome=port.reason(accepted,components,localGateway)
             live(token)
-            val transcript=if(platform==null) originalTemp.snapshot() else read(platform,token,accepted.conversationId).selected!!.timeline
-            val readback=platform?.let { read(it,token,accepted.conversationId).selected }
-            val saved=platform?.let { list(read(it,token)) }?:emptyList()
+            // The same freshly authorized cut supplies timeline, draft and list.
+            // Never reopen the root for redundant presentation reads after resolution.
+            val finalCut=platform?.let { read(it,token,accepted.conversationId) }
+            val readback=finalCut?.selected
+            val transcript=if(platform==null) originalTemp.snapshot() else checkNotNull(readback).timeline
+            val saved=finalCut?.let { list(it) }?:emptyList()
             Result(saved,readback,if(outcome==FaroV5AssistantTurnOutcome.COMPLETED) "Respuesta recibida. No se registró ninguna operación."
                 else "Envío sin respuesta confirmada. No se reintentará automáticamente.",
                 transcript=transcript,clearComposer=true,suggestion=if(outcome==FaroV5AssistantTurnOutcome.COMPLETED)suggested else null)
