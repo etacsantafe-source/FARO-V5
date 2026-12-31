@@ -1,10 +1,15 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaChatController.kt",
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaG2Api35Test.kt",
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceUpdateApi35Test.kt",
+    ".github/workflows/faro-v5-private-alpha-g2-chat-dictation-update-directed.yml"
+  ],
   "unit_id": "S4_PRIVATE_ALPHA_G2_CHAT_WORKSPACE_DICTATION_UPDATE",
-  "reviewed_head": "f6e691e13276ecae3c804c95c858b0cb50dd867d",
-  "pre_audit_head": "f6e691e13276ecae3c804c95c858b0cb50dd867d",
+  "reviewed_head": "9b023b982ec856686e529d080714c08bf80c291f",
+  "pre_audit_head": "9b023b982ec856686e529d080714c08bf80c291f",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -56,7 +61,7 @@
         }
       ]
     },
-    "B6": "NOT_STARTED",
+    "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -80,5 +85,6 @@
     "FINANCE_RESERVED_CONTEXT_PROTECTED_NO_FINANCE_OPERATION_CHANGE",
     "SIGN_ACTUAL_78_TO_79_ONLY_AFTER_B7"
   ],
-  "next": "Guardia documental y READY exact4; diagnóstico sin publicar hasta B7."
+  "next": "G2 native save diagnostic RED_FIX exact4 READY: guard, preflight, scoped source changes.",
+  "pre_audit_guard_run_id": 52894958564
 }
