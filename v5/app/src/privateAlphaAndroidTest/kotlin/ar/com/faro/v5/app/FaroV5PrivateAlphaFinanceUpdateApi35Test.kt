@@ -104,9 +104,7 @@ class FaroV5PrivateAlphaFinanceUpdateApi35Test {
         }
     }
     private fun openFinance() {
-        val nav=hasTestTag("d14-nav-FINANZAS")
-        rule.waitUntil(60_000){runCatching{rule.onAllNodes(nav).fetchSemanticsNodes().size==1}.getOrDefault(false)}
-        rule.onNode(nav).performTouchInput{click(center)}; rule.waitForIdle()
+        selectFinance()
         tap("alpha-finance-activate")
         awaitText("alpha-finance-home-status","Saldos locales actualizados")
     }
@@ -119,9 +117,16 @@ class FaroV5PrivateAlphaFinanceUpdateApi35Test {
     private val due:LocalDate get()=LocalDate.parse(fixtureDate.readText().trim())
     private val month:YearMonth get()=YearMonth.from(due)
     private fun selectFinance() {
-        val nav=hasTestTag("d14-nav-FINANZAS")
+        val version = ar.com.faro.v5.platform.android.update.AndroidInstalledUpdateIdentityPort(ctx).current().versionCode
+        val nav=if(version==78L) hasContentDescription("Abrir menú") else hasTestTag("d14-nav-FINANZAS")
         rule.waitUntil(60_000){runCatching{rule.onAllNodes(nav).fetchSemanticsNodes().size==1}.getOrDefault(false)}
         rule.onNode(nav).performTouchInput{click(center)}; rule.waitForIdle()
+        if(version==78L) {
+            rule.waitUntil(60_000){rule.onAllNodes(hasTestTag("ux01-drawer")).fetchSemanticsNodes().size==1}
+            val item=rule.onNode(hasText("Finanzas") and hasClickAction())
+            if(!item.isDisplayed()) item.performScrollTo()
+            item.assertIsDisplayed().performTouchInput{click(center)};rule.waitForIdle()
+        }
     }
     private fun consultPlan() {
         set("alpha-plan-month",month.toString())
@@ -276,8 +281,11 @@ class FaroV5PrivateAlphaFinanceUpdateApi35Test {
         return java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString(""){"%02x".format(it.toInt() and 255)}
     }
 
-    @Test fun a02Populate76BeforeSignedReplacement() {
-        assertVersion(76L)
+    @Test fun a02Populate76BeforeSignedReplacement() = populateBefore(76L, "FARO_F6", "POPULATED_76_CANONICAL_SHA256=")
+    @Test fun g1Populate77BeforeSignedReplacement() = populateBefore(77L, "FARO_G1", "POPULATED_77_CANONICAL_SHA256=")
+
+    private fun populateBefore(version:Long, logTag:String, marker:String) {
+        assertVersion(version)
         assertFalse(FaroV5PrivateAlphaFinanceRoot.isEnrollmentPresent(ctx))
         fixtureDate.writeText(LocalDate.now().plusDays(5).toString())
         openFinance();tapLabel("Ver cuentas");createAccount("Banco prueba F6","1000",1)
@@ -288,17 +296,20 @@ class FaroV5PrivateAlphaFinanceUpdateApi35Test {
         assertFixture()
         val digest=canonicalFingerprint()
         ctx.filesDir.resolve("f6-canonical-before").writeText(digest)
-        android.util.Log.i("FARO_F6","POPULATED_76_CANONICAL_SHA256="+digest)
+        android.util.Log.i(logTag,marker+digest)
     }
 
-    @Test fun a03Verify77PopulatedAfterColdReplacement() {
-        assertVersion(77L)
+    @Test fun a03Verify77PopulatedAfterColdReplacement() = verifyAfter(77L, "FARO_F6", "POPULATED_77_CANONICAL_SHA256=")
+    @Test fun g1Verify78PopulatedAfterColdReplacement() = verifyAfter(78L, "FARO_G1", "POPULATED_78_CANONICAL_SHA256=")
+
+    private fun verifyAfter(version:Long, logTag:String, marker:String) {
+        assertVersion(version)
         assertTrue(FaroV5PrivateAlphaFinanceRoot.isEnrollmentPresent(ctx))
         // Read existing local root, never click activate or recreate when data is present.
         openPlan()
         assertFixture()
         val digest=canonicalFingerprint()
         assertEquals(ctx.filesDir.resolve("f6-canonical-before").readText(),digest)
-        android.util.Log.i("FARO_F6","POPULATED_77_CANONICAL_SHA256="+digest)
+        android.util.Log.i(logTag,marker+digest)
     }
 }

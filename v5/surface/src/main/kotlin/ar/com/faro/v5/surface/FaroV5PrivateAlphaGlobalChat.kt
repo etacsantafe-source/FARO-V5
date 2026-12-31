@@ -1,0 +1,141 @@
+package ar.com.faro.v5.surface
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Send
+import androidx.compose.material3.*
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
+
+// G1 only. Controlled presentation with a bounded in-memory draft; no real conversation,
+// permission, recording, submit callback or model port is reachable here.
+@Composable
+internal fun FaroV5PrivateAlphaGlobalChat(
+    expanded: Boolean,
+    hidden: Boolean,
+    draft: String,
+    onDraftChange: (String) -> Unit,
+    canReturn: Boolean,
+    onExpand: () -> Unit,
+    onReduce: () -> Unit,
+    onHide: () -> Unit,
+    onShow: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 12.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.End) {
+        if (hidden && !expanded) {
+            FilledTonalButton(onClick = onShow,
+                modifier = Modifier.heightIn(min = 48.dp).testTag("alpha-g1-launcher")) {
+                Icon(ProductChatIcon, contentDescription = null)
+                Spacer(Modifier.width(6.dp)); Text("FARO")
+            }
+        } else Surface(
+            modifier = Modifier.fillMaxWidth().testTag("alpha-g1-composer"),
+            shape = MaterialTheme.shapes.extraLarge,
+            color = colors.surfaceContainerHigh,
+            tonalElevation = 3.dp,
+            shadowElevation = 4.dp,
+        ) {
+            val narrow = LocalConfiguration.current.screenWidthDp < 350 ||
+                LocalDensity.current.fontScale >= 1.5f
+            val actions: @Composable RowScope.() -> Unit = {
+                if (!expanded || canReturn) {
+                    IconButton(
+                        onClick = if (expanded) onReduce else onExpand,
+                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                            .testTag(if (expanded) "alpha-g1-reduce" else "alpha-g1-expand"),
+                    ) {
+                        Icon(if (expanded) Icons.Default.KeyboardArrowDown else Icons.Default.KeyboardArrowUp,
+                            contentDescription = if (expanded) "Volver al módulo anterior" else "Abrir chat activo")
+                    }
+                }
+                IconButton(
+                    onClick = {}, enabled = false,
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        .testTag("alpha-g1-mic").semantics { stateDescription = "Dictado no disponible todavía" },
+                ) { Icon(AlphaG1MicIcon, contentDescription = "Micrófono") }
+                IconButton(
+                    onClick = {}, enabled = false,
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                        .testTag("alpha-g1-send").semantics { stateDescription = "Envío no disponible todavía" },
+                ) { Icon(Icons.Default.Send, contentDescription = "Enviar") }
+                if (!expanded) {
+                    IconButton(onClick = onHide,
+                        modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("alpha-g1-close")) {
+                        Icon(Icons.Default.Close, contentDescription = "Cerrar barra FARO")
+                    }
+                }
+            }
+            Column(Modifier.padding(horizontal = 10.dp, vertical = 8.dp)) {
+                Text("Chat y dictado aún no disponibles", color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.testTag("alpha-g1-availability"))
+                val editor: @Composable (Modifier) -> Unit = { mod ->
+                    OutlinedTextField(
+                        value = draft, onValueChange = onDraftChange,
+                        modifier = mod.testTag("alpha-g1-draft"),
+                        placeholder = { Text("Escribile a FARO…", maxLines = 1) },
+                        minLines = 1, maxLines = if (expanded) 4 else 2,
+                        shape = MaterialTheme.shapes.large,
+                    )
+                }
+                if (narrow) {
+                    editor(Modifier.fillMaxWidth())
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically, content = actions)
+                } else {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        editor(Modifier.weight(1f))
+                        actions()
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun FaroV5PrivateAlphaChatUnavailable() {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Tu espacio para conversar con FARO", style = MaterialTheme.typography.headlineSmall)
+        Text("Todavía no hay una conversación conectada. El texto de la barra es temporal y no se envía.",
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.testTag("alpha-g1-chat-unbound"))
+    }
+}
+
+private val AlphaG1MicIcon = ImageVector.Builder("Micrófono", 24.dp, 24.dp, 24f, 24f).apply {
+    path(fill = SolidColor(Color.Black)) {
+        moveTo(12f, 3f); curveTo(10.3f, 3f, 9f, 4.3f, 9f, 6f)
+        lineTo(9f, 12f); curveTo(9f, 13.7f, 10.3f, 15f, 12f, 15f)
+        curveTo(13.7f, 15f, 15f, 13.7f, 15f, 12f)
+        lineTo(15f, 6f); curveTo(15f, 4.3f, 13.7f, 3f, 12f, 3f); close()
+    }
+    path(fill = SolidColor(Color.Black)) {
+        moveTo(5f, 11f); lineTo(7f, 11f); lineTo(7f, 12f)
+        curveTo(7f, 14.8f, 9.2f, 17f, 12f, 17f)
+        curveTo(14.8f, 17f, 17f, 14.8f, 17f, 12f)
+        lineTo(17f, 11f); lineTo(19f, 11f); lineTo(19f, 12f)
+        curveTo(19f, 15.5f, 16.4f, 18.4f, 13f, 18.9f)
+        lineTo(13f, 21f); lineTo(11f, 21f); lineTo(11f, 18.9f)
+        curveTo(7.6f, 18.4f, 5f, 15.5f, 5f, 12f); close()
+    }
+}.build()

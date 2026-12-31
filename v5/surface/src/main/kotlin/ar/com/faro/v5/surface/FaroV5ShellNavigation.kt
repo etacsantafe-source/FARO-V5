@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.platform.testTag
 
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -322,6 +323,10 @@ fun FaroV5ShellScaffold(
             ?: FaroV5ShellDestination.CHAT
     val productVisual = LocalFaroV5ProductVisual.current
     val privateAlphaVisual = LocalFaroV5PrivateAlphaVisual.current
+    // G1 visual only: no Workspace ID, persistence or dispatch.
+    var alphaDraft by remember(privateAlphaVisual) { mutableStateOf("") }
+    var alphaHidden by remember(privateAlphaVisual) { mutableStateOf(false) }
+    var alphaReturnStack by remember(privateAlphaVisual) { mutableStateOf<List<FaroV5ShellDestination>?>(null) }
     // D14 is isolated to the ProductFirst opt-in. Más is a catalog action,
     // not a second destination, owner or navigation stack.
     val productDrawerMode = if (productVisual) FaroV5DrawerMode.MODAL else drawerMode
@@ -570,6 +575,7 @@ fun FaroV5ShellScaffold(
     }
 
     fun navigate(target: FaroV5ShellDestination) {
+        if (privateAlphaVisual) alphaReturnStack = null
         if (target != FaroV5ShellDestination.ACTIVIDAD) productActivityReadPort?.revoke()
         if (target != FaroV5ShellDestination.AVISOS) productAvisosReadPort?.revoke()
         if (target != FaroV5ShellDestination.AGENDA) agendaReadPort?.leave()
@@ -585,7 +591,26 @@ fun FaroV5ShellScaffold(
         }
     }
 
+    fun expandAlphaChat() {
+        if (!privateAlphaVisual || currentDestination == FaroV5ShellDestination.CHAT) return
+        val origin = backStack.toList()
+        navigate(FaroV5ShellDestination.CHAT)
+        alphaReturnStack = origin
+        alphaHidden = false
+    }
+    fun returnFromAlphaChat() {
+        val origin = alphaReturnStack ?: return
+        if (origin.isEmpty()) return
+        navigate(origin.last())
+        backStack.clear(); backStack.addAll(origin)
+        alphaHidden = false
+    }
     val shellContent: @Composable () -> Unit = {
+        val alphaImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+        BackHandler(enabled = privateAlphaVisual && currentDestination == FaroV5ShellDestination.CHAT &&
+            alphaReturnStack != null && !drawerState.isOpen && !alphaImeVisible) {
+            returnFromAlphaChat()
+        }
         Scaffold(
             modifier = modifier.fillMaxSize(),
             snackbarHost = {
@@ -597,7 +622,19 @@ fun FaroV5ShellScaffold(
                 // The keyboard has priority over navigation on compact Chat.
                 // The four destinations return as soon as the keyboard closes.
                 val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-                if (productVisual && !drawerState.isOpen &&
+                if (privateAlphaVisual && !drawerState.isOpen) {
+                    FaroV5PrivateAlphaGlobalChat(
+                        expanded = currentDestination == FaroV5ShellDestination.CHAT,
+                        hidden = alphaHidden,
+                        draft = alphaDraft,
+                        onDraftChange = { alphaDraft = it.take(12_000) },
+                        canReturn = alphaReturnStack != null,
+                        onExpand = ::expandAlphaChat,
+                        onReduce = ::returnFromAlphaChat,
+                        onHide = { alphaHidden = true },
+                        onShow = { alphaHidden = false },
+                    )
+                } else if (!privateAlphaVisual && productVisual && !drawerState.isOpen &&
                     !(currentDestination == FaroV5ShellDestination.CHAT && imeVisible)) {
                     val enabled = !selectionBusy && !searchSelectionAwaitingRead
                     val main = listOf(FaroV5ShellDestination.INICIO,
@@ -709,10 +746,13 @@ fun FaroV5ShellScaffold(
                 backStack = backStack,
                 onBack = {
                     sourceTarget = null; sourceVerified = false; sourceUncertain = false; pendingProductSource = null
-                    val next = faroV5BackShellStack(backStack)
-                    if (next != backStack.toList()) {
-                        backStack.clear()
-                        backStack.addAll(next)
+                    if (privateAlphaVisual && currentDestination == FaroV5ShellDestination.CHAT && alphaReturnStack != null) {
+                        returnFromAlphaChat()
+                    } else {
+                        val next = faroV5BackShellStack(backStack)
+                        if (next != backStack.toList()) {
+                            backStack.clear(); backStack.addAll(next)
+                        }
                     }
                 },
                 modifier =
@@ -753,7 +793,7 @@ fun FaroV5ShellScaffold(
                                     onNavigate = { destination -> navigate(destination) },
                                 )
                             } else if (key == FaroV5ShellDestination.CHAT && privateAlphaVisual) {
-                                FaroV5FirstConversationState(FaroV5WorkspaceReadState.Unbound, false, {})
+                                FaroV5PrivateAlphaChatUnavailable()
                             } else if (key == FaroV5ShellDestination.CHAT && timelineReadPort != null) {
                                 if (sourceUncertainForEntry.value) {
                                     Text("No disponible. Volvé a consultar Guardados.")
@@ -935,6 +975,15 @@ private fun FaroV5ShellDrawerContent(
                     .weight(1f)
                     .verticalScroll(rememberScrollState()),
         ) {
+            if (LocalFaroV5PrivateAlphaVisual.current) {
+                NavigationDrawerItem(
+                    label = { Text("Chat") },
+                    icon = { Icon(ProductChatIcon, contentDescription = null) },
+                    selected = currentRoot == FaroV5ShellDestination.CHAT,
+                    onClick = { onNavigate(FaroV5ShellDestination.CHAT) },
+                    modifier = Modifier.padding(horizontal = FaroV5Spacing.small).testTag("alpha-g1-drawer-chat"),
+                )
+            }
             faroV5CatalogRoots(productVisual).forEach { target ->
                 NavigationDrawerItem(
                     label = { Text(target.label) },

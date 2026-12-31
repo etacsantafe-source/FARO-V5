@@ -47,9 +47,18 @@ class FaroV5PrivateAlphaUpdateApi35Test {
         if(scroll && !n.isDisplayed()) n.performScrollTo()
         foreground(); n.assertIsDisplayed().performTouchInput { click(center) }; rule.waitForIdle()
     }
-    private fun chat() { click(hasTestTag("d14-nav-CHAT")); expect(title("FARO")) }
+    private fun isG1Host():Boolean = AndroidInstalledUpdateIdentityPort(ctx).current().versionCode==78L
+    private fun openDrawer() {
+        click(if(isG1Host()) hasContentDescription("Abrir menú") else hasTestTag("d14-nav-MORE"))
+        expect(hasTestTag("ux01-drawer"))
+    }
+    private fun chat() {
+        if(isG1Host()) { openDrawer();click(hasTestTag("alpha-g1-drawer-chat"), true) }
+        else click(hasTestTag("d14-nav-CHAT"))
+        expect(title("FARO"))
+    }
     private fun ajustes() {
-        click(hasTestTag("d14-nav-MORE")); expect(hasTestTag("ux01-drawer"))
+        openDrawer()
         click(hasText("Ajustes") and hasClickAction(), true); expect(title("Ajustes"))
     }
     private fun assertDarkSaved() {
