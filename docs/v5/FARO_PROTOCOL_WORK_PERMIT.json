@@ -1,10 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5AiSettingsActivity.kt",
-    ".github/workflows/faro-v5-private-alpha-g3a-groq-finance-update-directed.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRIVATE_ALPHA_G3A_GROQ_FINANCE_SIGNED_UPDATE",
   "reviewed_head": "3998dbf62b6f7db5fc1803c6c390a5dd0da4feb6",
   "pre_audit_head": "3998dbf62b6f7db5fc1803c6c390a5dd0da4feb6",
@@ -59,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -85,6 +82,6 @@
     "NO_NEW_MODULES_NO_G3B",
     "SIGN_ACTUAL_79_TO_80_ONLY_AFTER_B7"
   ],
-  "next": "G3A compile exact2 READY; guard and local exact preflight",
+  "next": "G3A corrected WAIT CI 52974893101 guard 52974893265; verify originals before release",
   "pre_audit_guard_run_id": 52974353993
 }

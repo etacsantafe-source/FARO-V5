@@ -1,0 +1,5 @@
+# FARO G3A compile RED_FIX exact2 — B6 WAIT CI
+## B6
+Original RED_FIX B7 record docs/v5/FARO_ALPHA_G3A_SETTINGS_ALPHA_SHADOW_RED_FIX_EXACT2_20261231.md. D0 3998dbf62b6f7db5fc1803c6c390a5dd0da4feb6 guard 52974353993 SUCCESS; READY 4925ab619f9a56f41895ced3b857e302ab48494b guard 52974625410 SUCCESS, exact2 local FARO_PROTOCOL_PREFLIGHT_PASS. Source 5d00d9fa19c7bf60cb05931fb9f9a7a0a456926a, tree 344235abcb214b2306a213bc62bf505a461227c3, exact2 diff verified; both fetched contents equal candidates. Rename alpha Boolean property and all 8 references; CI exact count 2, tests and signer unchanged. YAML and embedded Bash parsed; no local Kotlin SDK. Directed CI 52974893101 and source guard 52974893265 pending.
+## B7
+PENDING. Do not claim compile, native, provider or publication success; require exact G3A originals and signed 79→80, source/B7 guards. Prior failed run 52958933275 retained. User authorization exact20 and publication only if green Sentinel_f21c609407f48191b1eb2fc1f96e387b; current continuation Sentinel_fa5aabbacf448191a7c3793908f3c053. No new functional paths, no G3B, Alfa79 remains available.
