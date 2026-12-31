@@ -1,17 +1,34 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRIVATE_ALPHA_G1_GLOBAL_CHAT_VISUAL_UPDATE",
-  "reviewed_head": "38c1140815cd88b99a2adb44118fc964150892f9",
-  "pre_audit_head": "38c1140815cd88b99a2adb44118fc964150892f9",
+  "status": "READY",
+  "paths": [
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaActivity.kt",
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceController.kt",
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaChatController.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5SurfaceHost.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5PrivateAlphaGlobalChat.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisWorkspaceMutationDev.kt",
+    "v5/maintenance/src/main/kotlin/ar/com/faro/v5/maintenance/BetaGenesisReadGrantOwner.kt",
+    "v5/workspace/src/main/kotlin/ar/com/faro/v5/workspace/ConversationWorkspaceStore.kt",
+    "v5/platform/android/src/main/java/ar/com/faro/v5/platform/android/voice/AndroidVoiceRecognitionIntentAdapter.java",
+    "v5/app/src/privateAlpha/AndroidManifest.xml",
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaG2Api35Test.kt",
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceUpdateApi35Test.kt",
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaUpdateApi35Test.kt",
+    ".github/workflows/faro-v5-private-alpha-g2-chat-dictation-update-directed.yml",
+    ".github/workflows/faro-v5-private-alpha-a2-release.yml"
+  ],
+  "unit_id": "S4_PRIVATE_ALPHA_G2_CHAT_WORKSPACE_DICTATION_UPDATE",
+  "reviewed_head": "6b7ddf71a2b39113ab7e876b81d5fce0ed5ccdb5",
+  "pre_audit_head": "6b7ddf71a2b39113ab7e876b81d5fce0ed5ccdb5",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G1_IME_SYNC_RED_FIX_EXACT2_20261231.md",
-          "blob_sha": "1a460bf025d44a0d2a2ef67bb20fe83ed94e3951",
+          "path": "docs/v5/FARO_ALPHA_G2_CHAT_WORKSPACE_DICTATION_SIGNED_UPDATE_EXACT16_NO_READY_20261231.md",
+          "blob_sha": "4027c984daa0f7952b7965789dad4ea041925926",
           "marker": "## B1"
         }
       ]
@@ -20,8 +37,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G1_IME_SYNC_RED_FIX_EXACT2_20261231.md",
-          "blob_sha": "1a460bf025d44a0d2a2ef67bb20fe83ed94e3951",
+          "path": "docs/v5/FARO_ALPHA_G2_CHAT_WORKSPACE_DICTATION_SIGNED_UPDATE_EXACT16_NO_READY_20261231.md",
+          "blob_sha": "4027c984daa0f7952b7965789dad4ea041925926",
           "marker": "## B2"
         }
       ]
@@ -30,8 +47,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G1_IME_SYNC_RED_FIX_EXACT2_20261231.md",
-          "blob_sha": "1a460bf025d44a0d2a2ef67bb20fe83ed94e3951",
+          "path": "docs/v5/FARO_ALPHA_G2_CHAT_WORKSPACE_DICTATION_SIGNED_UPDATE_EXACT16_NO_READY_20261231.md",
+          "blob_sha": "4027c984daa0f7952b7965789dad4ea041925926",
           "marker": "## B3"
         }
       ]
@@ -40,8 +57,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G1_IME_SYNC_RED_FIX_EXACT2_20261231.md",
-          "blob_sha": "1a460bf025d44a0d2a2ef67bb20fe83ed94e3951",
+          "path": "docs/v5/FARO_ALPHA_G2_CHAT_WORKSPACE_DICTATION_SIGNED_UPDATE_EXACT16_NO_READY_20261231.md",
+          "blob_sha": "4027c984daa0f7952b7965789dad4ea041925926",
           "marker": "## B4"
         }
       ]
@@ -50,14 +67,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G1_IME_SYNC_RED_FIX_EXACT2_20261231.md",
-          "blob_sha": "1a460bf025d44a0d2a2ef67bb20fe83ed94e3951",
+          "path": "docs/v5/FARO_ALPHA_G2_CHAT_WORKSPACE_DICTATION_SIGNED_UPDATE_EXACT16_NO_READY_20261231.md",
+          "blob_sha": "4027c984daa0f7952b7965789dad4ea041925926",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "1dd530a6528a3168d6e08f518c006e321d4e1f0c",
@@ -72,13 +89,14 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Sentinel_4dbe7fdcc18081918e06c2c1665e8437 replying Sentinel_cf07d4ff3e30819191233cf52082fdc8: Autorizo G1 exact7 y publicación si verde",
-  "pre_audit_guard_run_id": 52880167746,
+  "authorization": "USER_EXPLICIT Sentinel_4c30835d31908191bb9735c989222da0 replying Sentinel_aa2ee192cbe08191a259fb07293c4ebc: Autorizo G2 exact16 y publicación si verde",
+  "pre_audit_guard_run_id": 52887548640,
   "unit_scoped_restrictions": [
-    "PRIVATE_ALPHA_ONLY_GLOBAL_CHAT_VISUAL",
-    "NO_REAL_CHAT_OR_MIC_OR_AI_NO_OWNER_BINDING",
-    "FINANCE_29_CERTIFIED_NO_CODE_OR_DATA_CONTRACT_CHANGE",
-    "SYNTHETIC_77_TO_78_SIGNED_UPDATE_PUBLIC_APK_ONLY_AFTER_B7_GUARD"
+    "PRIVATE_ALPHA_ONLY",
+    "NO_IA_NO_SEND_NO_REMOTE_STT",
+    "SINGLE_ROOT_WORKSPACE_AND_MATERIAL_GATE",
+    "FINANCE_RESERVED_CONTEXT_PROTECTED_NO_FINANCE_OPERATION_CHANGE",
+    "SIGN_ACTUAL_78_TO_79_ONLY_AFTER_B7"
   ],
-  "next": "Guardia documental y aprobación exact16 antes de READY. No código ni CI dirigida."
+  "next": "G2 READY exact16; guard, preflight, implementation, directed CI; public release after B7"
 }
