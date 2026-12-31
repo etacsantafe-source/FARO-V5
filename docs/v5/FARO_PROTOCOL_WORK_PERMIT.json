@@ -1,10 +1,13 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    ".github/workflows/faro-v5-private-alpha-g2-chat-dictation-update-directed.yml"
+  ],
   "unit_id": "S4_PRIVATE_ALPHA_G2_CHAT_WORKSPACE_DICTATION_UPDATE",
-  "reviewed_head": "52e171b498594dfc46e77574efd2f86dd9654903",
-  "pre_audit_head": "52e171b498594dfc46e77574efd2f86dd9654903",
+  "reviewed_head": "77179d607985710c6a7b996335bf4695d571584c",
+  "pre_audit_head": "77179d607985710c6a7b996335bf4695d571584c",
   "stages": {
     "B1": {
       "status": "VERIFIED",
@@ -81,7 +84,7 @@
         }
       ]
     },
-    "B6": "PENDING",
+    "B6": "READY_TO_IMPLEMENT",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -105,6 +108,6 @@
     "FINANCE_RESERVED_CONTEXT_PROTECTED_NO_FINANCE_OPERATION_CHANGE",
     "SIGN_ACTUAL_78_TO_79_ONLY_AFTER_B7"
   ],
-  "next": "G2 live NavEntry exact2 D0, including existing directed workflow routing; guard then READY.",
-  "pre_audit_guard_run_id": 52917357487
+  "next": "G2 live NavEntry exact2 READY, guard plus preflight before code.",
+  "pre_audit_guard_run_id": 52918106042
 }
