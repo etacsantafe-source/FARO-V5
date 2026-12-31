@@ -109,9 +109,18 @@ class FaroV5PrivateAlphaG3AApi35Test {
             val expense=register("""{"type":"finance.propose","op":"expense","account":"Banco prueba F6","amount":"10","date":"${LocalDate.now()}","concept":"Gasto G3","category":"Hogar"}""","Registrá gasto G3",1)
             val bank=expense.accounts.single{it.displayName.value=="Banco prueba F6"}.accountId
             assertEquals(129000L,expense.ledgerMinor(bank))
-            val transfer=register("""{"type":"finance.propose","op":"transfer","from":"Banco prueba F6","to":"Billetera G3","amount":"20","date":"${LocalDate.now()}","concept":"Transferencia G3"}""","Registrá transferencia G3",1)
+            val transfer=register("""{"type":"finance.propose","op":"transfer","from":"Banco prueba F6","to":"Billetera G3","amount":"20","date":"${LocalDate.now()}","concept":"Transferencia G3"}""","Registrá transferencia G3",2)
+            val wallet=transfer.accounts.single{it.displayName.value=="Billetera G3"}.accountId
+            assertEquals(expense.accounts,transfer.accounts)
+            assertEquals(expense.entries.size+2,transfer.entries.size)
+            assertTrue(transfer.entries.containsAll(expense.entries))
+            val newLegs=transfer.entries.filterNot{it in expense.entries}
+            assertEquals(setOf(FinanceEntryKind.EXPENSE,FinanceEntryKind.INCOME),newLegs.map{it.kind}.toSet())
+            assertEquals(bank,newLegs.single{it.kind==FinanceEntryKind.EXPENSE}.accountId)
+            assertEquals(wallet,newLegs.single{it.kind==FinanceEntryKind.INCOME}.accountId)
+            assertTrue(newLegs.all{it.amountMinor==2000L})
             assertEquals(127000L,transfer.ledgerMinor(bank))
-            assertEquals(2000L,transfer.ledgerMinor(transfer.accounts.single{it.displayName.value=="Billetera G3"}.accountId))
+            assertEquals(2000L,transfer.ledgerMinor(wallet))
             raw.set("""{"type":"finance.propose","op":"expense","account":"Banco prueba F6","amount":"10","date":"${LocalDate.now()}","concept":"Descartar G3","category":"Hogar"}""")
             main{c.newTemporary()};send("Prepará gasto para descartar")
             main{c.prepareProposal()};waitFor{!c.state.value.busy && c.state.value.review!=null}
