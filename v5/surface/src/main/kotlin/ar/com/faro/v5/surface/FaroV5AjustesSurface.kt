@@ -71,6 +71,7 @@ interface FaroV5AlphaUpdatePort {
 }
 interface FaroV5AjustesPort {
     val alphaUpdate: FaroV5AlphaUpdatePort? get() = null
+    fun openAlphaAiSettings() {}
     val state: StateFlow<FaroV5AjustesThemeState>
     val appliedTheme: FaroV5AjustesTheme
     fun requestTheme(mode: FaroV5AjustesTheme, expectedRevision: Long)
@@ -91,7 +92,7 @@ private fun AjustesPresentation(preview: FaroV5AjustesPreview?) {
         else LocalFaroV5ProductThemeOverride.current ?: isSystemInDarkTheme()
     FaroV5PresentationTheme(productVisual = true, darkTheme = selectedDark) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-            AjustesContent(preview, mode, state, if (LocalFaroV5PrivateAlphaVisual.current) port?.alphaUpdate else null) { next ->
+            AjustesContent(preview, mode, state, if (LocalFaroV5PrivateAlphaVisual.current) port?.alphaUpdate else null, { port?.openAlphaAiSettings() }) { next ->
                 if (preview != null) previewMode = next
                 else if (state is FaroV5AjustesThemeState.Ready) port?.requestTheme(next, state.revision)
             }
@@ -101,7 +102,7 @@ private fun AjustesPresentation(preview: FaroV5AjustesPreview?) {
 
 @Composable
 private fun AjustesContent(preview: FaroV5AjustesPreview?, mode: FaroV5AjustesTheme,
-    state: FaroV5AjustesThemeState, update: FaroV5AlphaUpdatePort?, setMode: (FaroV5AjustesTheme) -> Unit) {
+    state: FaroV5AjustesThemeState, update: FaroV5AlphaUpdatePort?, openAi: () -> Unit, setMode: (FaroV5AjustesTheme) -> Unit) {
     val context = LocalContext.current
     val alpha = LocalFaroV5PrivateAlphaVisual.current
     val updateState = update?.state?.collectAsState()?.value
@@ -172,7 +173,7 @@ private fun AjustesContent(preview: FaroV5AjustesPreview?, mode: FaroV5AjustesTh
         FaroV5ProductCard(Modifier.testTag("ajustes-privacy")) {
             AjustesRow(Icons.Default.Lock, if (alpha) "Datos locales" else "Datos de prueba",
                 if (alpha) "Alfa visual · sin operaciones habilitadas" else "Entorno DEV aislado", "ajustes-data")
-            FaroV5ProductStatusLabel(if(alpha && !noInternet) "Internet solo para actualizaciones" else if(noInternet) "LOCAL · Internet no autorizado" else "Conectividad disponible · no consultada",
+            FaroV5ProductStatusLabel(if(alpha && !noInternet) "Internet: actualizaciones e IA con consentimiento" else if(noInternet) "LOCAL · Internet no autorizado" else "Conectividad disponible · no consultada",
                 if(noInternet) FaroV5ProductIndicatorTone.NEUTRAL else FaroV5ProductIndicatorTone.UNAVAILABLE)
             HorizontalDivider()
             AjustesRow(Icons.Default.Lock, "Fuentes y permisos", "Autorización por cada módulo", "ajustes-permissions")
@@ -183,8 +184,9 @@ private fun AjustesContent(preview: FaroV5AjustesPreview?, mode: FaroV5AjustesTh
         }
         FaroV5ProductSectionTitle("Inteligencia y automatización")
         FaroV5ProductCard(Modifier.testTag("ajustes-intelligence")) {
-            AjustesRow(Icons.Default.Star, "IA remota", if (alpha) "No disponible en este alfa" else "No disponible en esta versión DEV", "ajustes-ai")
-            FaroV5ProductStatusLabel("OFF · sin activación",FaroV5ProductIndicatorTone.UNAVAILABLE)
+            AjustesRow(Icons.Default.Star, "IA remota", if (alpha) "Groq · requiere clave y plan Free" else "No disponible en esta versión DEV", "ajustes-ai")
+            if (alpha) FaroV5ProductDetailLink("Configurar IA", openAi, Modifier.testTag("ajustes-ai-configure"))
+            else FaroV5ProductStatusLabel("OFF · sin activación",FaroV5ProductIndicatorTone.UNAVAILABLE)
             HorizontalDivider()
             AjustesRow(Icons.Default.DateRange, "Automatización", "Sin ejecución en segundo plano", "ajustes-automation")
             FaroV5ProductStatusLabel("OFF · sin activación",FaroV5ProductIndicatorTone.UNAVAILABLE)

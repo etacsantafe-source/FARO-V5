@@ -1,5 +1,8 @@
 package ar.com.faro.v5.maintenance
 
+import ar.com.faro.v5.kernel.contracts.ConversationTimelineWriteRequest
+import ar.com.faro.v5.kernel.contracts.ConversationTimelineWriteResult
+import ar.com.faro.v5.kernel.contracts.ConversationTimelineIntent
 import ar.com.faro.v5.kernel.contracts.ConversationId
 import ar.com.faro.v5.kernel.contracts.ProductChatCommitFence
 import ar.com.faro.v5.kernel.contracts.SingleProcessMaterialWriteGate
@@ -25,6 +28,25 @@ internal class BetaGenesisWorkspaceMaterialScope(
     private var used = false
     fun requireLive() { check(live && Thread.currentThread() === thread); fence() }
     fun invalidate() { check(Thread.currentThread() === thread); live = false }
+
+    internal fun alphaTimeline(request: ConversationTimelineWriteRequest, current: () -> Unit,
+        fence: ProductChatCommitFence): ConversationTimelineWriteResult {
+        requireLive(); check(!used); used = true; current()
+        val handle = ConversationWorkspaceStore.openBetaMutationExistingDev(workspaceFile.toString(),
+            CanonicalPreparedPlanEnvelopeVerifier, gate, ::requireLive, false)
+        var primary: Throwable? = null
+        try {
+            requireLive(); current()
+            return handle.alphaTimeline(request, fence).also { requireLive(); current() }
+        } catch (failure: Throwable) { primary = failure; throw failure }
+        finally {
+            try { handle.close() } catch (failure: Throwable) {
+                val uncertain = StoreCloseUnverified(failure, handle)
+                try { quarantine(uncertain) } catch (x: Throwable) { if (x !== uncertain) uncertain.addSuppressed(x) }
+                if (primary == null) throw uncertain else primary.addSuppressed(uncertain)
+            }
+        }
+    }
 
     internal fun execute(intent: BetaWorkspaceIntent, recoveryOnly: Boolean, current: () -> Unit,
         commitFence: ProductChatCommitFence, blockAlphaFinanceReview: Boolean, beforeClose: () -> Unit): BetaWorkspaceMutationResult {
@@ -172,6 +194,27 @@ class BetaGenesisWorkspaceMutationDev private constructor(
         }
     }
 
+    /** One exact foreground timeline transition. No AcceptUser or cross-namespace write. */
+    internal fun alphaTimeline(request: ConversationTimelineWriteRequest, live: () -> Boolean): ConversationTimelineWriteResult {
+        if (!platform.isAlphaFinance || !isAlphaChatId(request.conversationId) ||
+            request.intent is ConversationTimelineIntent.AcceptUser) return ConversationTimelineWriteResult.Unavailable
+        val startSession = synchronized(mutex) {
+            check(!closed && foreground); session
+        }
+        fun current() = synchronized(mutex) { check(!closed && foreground && session == startSession && live()) }
+        return try {
+            current()
+            var result: ConversationTimelineWriteResult = ConversationTimelineWriteResult.Unavailable
+            BetaGenesisMaterialAdmission.borrowWorkspaceMutationAndroidDev(platform, gate) { material ->
+                check(material.evidence == phase); current()
+                result = material.alphaTimeline(request, ::current, ProductChatCommitFence { action ->
+                    synchronized(mutex) { current(); material.requireLive(); current(); action() }
+                })
+            }
+            current(); result
+        } catch (_: Exception) { ConversationTimelineWriteResult.Unavailable }
+    }
+
     companion object {
         fun openAndroidDev(platform: BetaGenesisAndroidPlatform, gate: SingleProcessMaterialWriteGate): BetaGenesisWorkspaceMutationDev {
             check(!platform.isAlphaFinance)
@@ -226,7 +269,7 @@ class BetaGenesisAlphaChatWorkspace private constructor(
     private fun allowed(intent: BetaWorkspaceIntent): Boolean =
         isAlphaChatId(intent.target) && when(intent) {
             is BetaWorkspaceIntent.Create -> intent.distinct
-            is BetaWorkspaceIntent.Select, is BetaWorkspaceIntent.Save -> true
+            is BetaWorkspaceIntent.Select, is BetaWorkspaceIntent.Save, is BetaWorkspaceIntent.Send -> true
             else -> false
         }
     fun foregroundEntered() = owner.foregroundEnteredDev()
@@ -239,6 +282,7 @@ class BetaGenesisAlphaChatWorkspace private constructor(
         if (!allowed(intent)) return BetaWorkspaceMutationResult.Denied
         return owner.execute(intent, recoveryOnly)
     }
+    fun timeline(request: ConversationTimelineWriteRequest, live: () -> Boolean) = owner.alphaTimeline(request,live)
     override fun close() = owner.close()
     companion object {
         fun open(platform: BetaGenesisAlphaFinancePlatform, gate: SingleProcessMaterialWriteGate) =

@@ -25,6 +25,8 @@ internal class FaroV5PrivateAlphaChatController(
     private val activity: ComponentActivity,
     private val foreground: () -> Boolean,
     private val executor: ExecutorService,
+    private val finance: FaroV5PrivateAlphaFinanceController,
+    private val testComponents: (() -> FaroV5TrustedAssistantComponents?)?=null,
 ) : FaroV5AlphaChatPort, AutoCloseable {
     private val app = activity.applicationContext
     private val gate get() = FaroV5PrivateAlphaFinanceRoot.materialGate
@@ -35,6 +37,10 @@ internal class FaroV5PrivateAlphaChatController(
     private val epoch = AtomicLong()
     private val revokeOwner = AtomicReference<(() -> Unit)?>(null)
     private val pending = AtomicReference<BetaWorkspaceIntent?>(null)
+    private val bridge=FaroV5PrivateAlphaFinanceChatBridge(finance)
+    private var temp=FaroV5PrivateAlphaReasoningPort.Temporary()
+    private var proposal: FaroV5PrivateAlphaFinanceChatBridge.Proposal?=null
+    private var reviewTurn:String?=null
     private var persisted: ConversationDraftSnapshot? = null // Main thread only
     private var newTarget: ConversationId? = null
     private var recording: AndroidVoiceRecognitionIntentAdapter.OnDeviceSession? = null
@@ -46,6 +52,19 @@ internal class FaroV5PrivateAlphaChatController(
     private fun key(prefix: String) = IdempotencyKey(prefix + UUID.randomUUID())
     private fun live(token: Long) = check(epoch.get() == token) { "Alpha Chat revoked" }
     private fun canEdit() = !closed && foreground() && !mutable.value.busy && !mutable.value.recording
+    internal fun refreshAvailable() {
+        main()
+        executor.execute {
+            val allowed=runCatching {
+                if(testComponents!=null) testComponents.invoke()!=null else {
+                    val owner=FaroV5TrustedAssistantControlOwner.get(app)
+                    val snapshot=kotlinx.coroutines.runBlocking { owner.read() }
+                    owner.alphaFreeConfirmedAt(snapshot)!=null
+                }
+            }.getOrDefault(false)
+            activity.runOnUiThread { if(!closed && foreground()) mutable.value=mutable.value.copy(sendAvailable=allowed) }
+        }
+    }
     private fun setText(text: String) {
         val bounded = text.take(12_000)
         mutable.value = mutable.value.copy(text=bounded, dirty=bounded != (persisted?.text ?: ""))
@@ -70,7 +89,8 @@ internal class FaroV5PrivateAlphaChatController(
         epoch.incrementAndGet()
         revokeOwner.get()?.invoke()
         cancelVoice()
-        mutable.value = mutable.value.copy(busy=false, saved=emptyList(), timeline=null)
+        mutable.value = mutable.value.copy(busy=false, saved=emptyList(), timeline=null, proposal=null, review=null, sendAvailable=false)
+        proposal=null
     }
     override fun close() { main(); revoke(); closed = true }
     private fun <R> authority(token: Long, loss: () -> Unit, enter: () -> Unit, close: () -> Unit, block: () -> R): R {
@@ -170,7 +190,9 @@ internal class FaroV5PrivateAlphaChatController(
         return read(platform,token,id)
     }
     private data class Result(val list: List<ConversationWorkspaceEntry>,val readback: BetaWorkspaceSelectedReadback?=null,
-        val status: String)
+        val status: String, val transcript:ConversationTimelineSnapshot?=null,val clearComposer:Boolean=false,
+        val suggestion:FaroV5PrivateAlphaFinanceChatBridge.Proposal?=null,val financeState:AlphaFinanceUiState?=null,
+        val reviewOrigin:String?=null)
     private fun work(block: (Long) -> Result, replaceDraft: Boolean = false) {
         main(); if (!canEdit()) { trace("WORK_NOT_ADMITTED");return }
         val token=epoch.get()
@@ -192,9 +214,19 @@ internal class FaroV5PrivateAlphaChatController(
                         else "No disponible. Si hay un Review pendiente, resolvelo en Finanzas.")
                     } else {
                         if(replaceDraft && r.readback!=null) {
-                            persisted=r.readback.draft;newTarget=null
+                            persisted=r.readback.draft;newTarget=null;temp=FaroV5PrivateAlphaReasoningPort.Temporary()
                             mutable.value=mutable.value.copy(text=r.readback.draft.text,
                                 selected=r.readback.draft.conversationId.value,timeline=r.readback.timeline,dirty=false)
+                        }
+                        if(r.clearComposer) {
+                            proposal=r.suggestion
+                            mutable.value=mutable.value.copy(text="",dirty=false,timeline=r.transcript,proposal=r.suggestion?.summary)
+                        }
+                        r.financeState?.let { financeState ->
+                            finance.publishChatState(financeState)
+                            proposal=null;reviewTurn=if(financeState.preview!=null) r.reviewOrigin else null
+                            mutable.value=mutable.value.copy(proposal=null,review=financeState.preview?.text,
+                                reviewState=financeState.preview?.state?.name)
                         }
                         mutable.value=mutable.value.copy(saved=r.list,busy=false,status=r.status)
                     }
@@ -204,6 +236,9 @@ internal class FaroV5PrivateAlphaChatController(
         }
     }
     override fun refresh() {
+        main()
+        if(persisted==null && temp.snapshot().messages.isNotEmpty())
+            mutable.value=mutable.value.copy(timeline=temp.snapshot())
         work({ token ->
             if (!FaroV5PrivateAlphaFinanceRoot.isEnrollmentPresent(app))
                 Result(emptyList(),status="No hay conversaciones guardadas.")
@@ -217,19 +252,145 @@ internal class FaroV5PrivateAlphaChatController(
         })
     }
     override fun open(id: String) {
-        main();if(!canEdit()||mutable.value.dirty||pending.get()!=null) return
+        main();if(!canEdit()||mutable.value.dirty||pending.get()!=null || proposal!=null || mutable.value.review!=null ||
+            (persisted==null && temp.snapshot().messages.isNotEmpty())) return
         val target=ConversationId(id); if(!isAlphaChatId(target)) return
         work({ token ->
             val platform=platform();val initial=read(platform,token)
-            val cut=selected(platform,token,initial,target)
+            var cut=selected(platform,token,initial,target)
+            // Worker is serial: opening an interrupted original is an explicit
+            // recovery gesture, never a repeat request to Groq.
+            for(reply in checkNotNull(cut.selected).timeline.messages.filter { it.state==ConversationMessageState.PROCESSING }) {
+                val tl=checkNotNull(cut.selected).timeline
+                val request=ConversationTimelineWriteRequest(target,tl.authorityToken,tl.revision,
+                    IdempotencyKey("alpha-interrupted-"+reply.id.value),
+                    ConversationTimelineIntent.ResolveFaro(reply.id,reply.turnId,ConversationMessageState.FAILED,""))
+                check(timelineWrite(platform,token,request) is ConversationTimelineWriteResult.Saved)
+                cut=read(platform,token,target)
+            }
             Result(list(cut),checkNotNull(cut.selected),"Conversación abierta. Borrador local.")
         },true)
     }
+    private fun sendCanonical(platform:BetaGenesisAlphaFinancePlatform,token:Long,initial:Cut,text:String,
+        messageId:ConversationMessageId,turnId:ConversationTurnId,at:Long):Cut {
+        var cut=initial
+        val draft=checkNotNull(cut.selected).draft
+        if(draft.text!=text) {
+            mutate(platform,token,cut,BetaWorkspaceIntent.Save(context(cut),
+                ConversationDraftSaveRequest(draft.conversationId,draft.authorityToken,draft.revision,text,key("alpha-send-save-"))))
+            cut=read(platform,token,draft.conversationId)
+        }
+        val committed=checkNotNull(cut.selected).draft
+        mutate(platform,token,cut,BetaWorkspaceIntent.Send(context(cut),ConversationDraftSendRequest(
+            ConversationDraftSendCandidate(committed.conversationId,committed.authorityToken,committed.revision,text),
+            messageId,turnId,at,IdempotencyKey("alpha-send-"+turnId.value))))
+        return read(platform,token,committed.conversationId)
+    }
+    private fun timelineWrite(platform:BetaGenesisAlphaFinancePlatform,token:Long,request:ConversationTimelineWriteRequest):ConversationTimelineWriteResult {
+        live(token);check(!hasPendingFile())
+        val owner=BetaGenesisAlphaChatWorkspace.open(platform,gate)
+        return authority(token,owner::foregroundLost,owner::foregroundEntered,owner::close) {
+            owner.timeline(request) { epoch.get()==token }
+        }
+    }
+    override fun send() {
+        main();if(!canEdit() || pending.get()!=null || mutable.value.text.isBlank() ||
+            !mutable.value.sendAvailable || mutable.value.review!=null || proposal!=null) return
+        val input=mutable.value.text
+        val base=persisted
+        val originalTemp=temp
+        if(base==null && originalTemp.snapshot().messages.any { it.state==ConversationMessageState.PROCESSING }) {
+            mutable.value=mutable.value.copy(status="Consulta interrumpida. Iniciá una nueva consulta explícitamente; no se repite el envío.")
+            return
+        }
+        work({ token ->
+            val control=FaroV5TrustedAssistantControlOwner.get(app)
+            val components=(testComponents?.invoke() ?: if(testComponents==null)
+                FaroV5TrustedModelGatewayFactory({ kotlinx.coroutines.runBlocking { control.read() } },
+                    control.secretReader(),control::alphaFreeConfirmedAt).create() else null)
+                ?: error("Free authorization unavailable")
+            val accepted:ConversationMessage
+            val port:FaroV5PrivateAlphaReasoningPort
+            var platform:BetaGenesisAlphaFinancePlatform?=null
+            if(base==null) {
+                accepted=originalTemp.accept(input)
+                port=FaroV5PrivateAlphaReasoningPort({ id -> originalTemp.snapshot().takeIf { it.conversationId==id } },
+                    originalTemp::write,{ epoch.get()==token })
+            } else {
+                val (p,initial)=ensureRoot(token); platform=p
+                val cut=selected(p,token,initial,base.conversationId)
+                check(cut.selected?.draft==base)
+                val turn=ConversationTurnId("alpha-turn-"+UUID.randomUUID())
+                val user=ConversationMessageId("alpha-user-"+UUID.randomUUID())
+                val after=sendCanonical(p,token,cut,input,user,turn,System.currentTimeMillis())
+                accepted=checkNotNull(after.selected).timeline.messages.single { it.id==user }
+                port=FaroV5PrivateAlphaReasoningPort(
+                    { id -> read(p,token,id).selected?.timeline },
+                    { request -> timelineWrite(p,token,request) },{ epoch.get()==token })
+            }
+            var suggested:FaroV5PrivateAlphaFinanceChatBridge.Proposal?=null
+            val localGateway=ModelGateway { request,cancel ->
+                val result=components.gateway.reason(request,cancel)
+                if(result !is ReasoningResult.Success || cancel.isCancelled()) result
+                else {
+                    live(token)
+                    check(result.output.formatId=="text/plain" && result.output.size<=32_000)
+                    val bytes=result.output.copyBytes()
+                    val original=try {
+                        Charsets.UTF_8.newDecoder().onMalformedInput(java.nio.charset.CodingErrorAction.REPORT)
+                            .onUnmappableCharacter(java.nio.charset.CodingErrorAction.REPORT)
+                            .decode(java.nio.ByteBuffer.wrap(bytes)).toString()
+                    } finally { bytes.fill(0) }
+                    val interpreted=bridge.evaluate(original,accepted.turnId.value)
+                    val answer=when(interpreted) {
+                        is FaroV5PrivateAlphaFinanceChatBridge.Answer.Text -> interpreted.text
+                        is FaroV5PrivateAlphaFinanceChatBridge.Answer.Suggested -> {
+                            suggested=interpreted.proposal;interpreted.proposal.summary
+                        }
+                    }
+                    live(token)
+                    result.copy(output=CanonicalPayload.fromEncoded("text/plain",answer.toByteArray(Charsets.UTF_8)))
+                }
+            }
+            val outcome=port.reason(accepted,components,localGateway)
+            live(token)
+            val transcript=if(platform==null) originalTemp.snapshot() else read(platform,token,accepted.conversationId).selected!!.timeline
+            val readback=platform?.let { read(it,token,accepted.conversationId).selected }
+            val saved=platform?.let { list(read(it,token)) }?:emptyList()
+            Result(saved,readback,if(outcome==FaroV5AssistantTurnOutcome.COMPLETED) "Respuesta recibida. No se registró ninguna operación."
+                else "Envío sin respuesta confirmada. No se reintentará automáticamente.",
+                transcript=transcript,clearComposer=true,suggestion=if(outcome==FaroV5AssistantTurnOutcome.COMPLETED)suggested else null)
+        },base!=null)
+    }
+    override fun prepareProposal() {
+        main();val p=proposal?:return
+        if(!canEdit() || mutable.value.review!=null) return
+        work({token ->
+            live(token);val result=finance.prepareForChat(p.draft,p.revision,p.turn);live(token)
+            Result(mutable.value.saved,status=result.status,financeState=result,reviewOrigin=p.turn)
+        })
+    }
+    override fun financeGesture(gesture:String) {
+        main();if(!canEdit() || mutable.value.review==null || reviewTurn==null) return
+        val origin=checkNotNull(reviewTurn)
+        work({token ->
+            live(token)
+            val result=when(gesture) {
+                "confirm" -> finance.confirmForChat(origin)
+                "recover" -> finance.recoverForChat(origin)
+                "discard" -> finance.discardForChat(origin)
+                else -> error("unsupported")
+            }
+            live(token);Result(mutable.value.saved,status=result.status,financeState=result,reviewOrigin=origin)
+        })
+    }
+    override fun dismissProposal() { main(); if(canEdit()) {proposal=null;mutable.value=mutable.value.copy(proposal=null)} }
     override fun save() {
-        main();trace("SAVE_GESTURE");if(!canEdit()||pending.get()!=null) { trace("SAVE_NOT_ADMITTED");return }
+        main();trace("SAVE_GESTURE");if(!canEdit()||pending.get()!=null || mutable.value.review!=null || proposal!=null) { trace("SAVE_NOT_ADMITTED");return }
         val text=mutable.value.text;val base=persisted
-        if(text.isBlank()||!mutable.value.dirty) { trace("SAVE_NO_EDIT");return }
-        val target=base?.conversationId ?: newTarget ?: ConversationId("alpha-chat-"+UUID.randomUUID()).also{newTarget=it}
+        val transcript=if(base==null) temp.snapshot().takeIf{it.messages.isNotEmpty()} else null
+        if((text.isBlank()||!mutable.value.dirty) && transcript==null) { trace("SAVE_NO_EDIT");return }
+        val target=base?.conversationId ?: newTarget ?: (transcript?.conversationId ?: ConversationId("alpha-chat-"+UUID.randomUUID())).also{newTarget=it}
         work({token->
             val (platform,initial)=ensureRoot(token)
             var cut=initial
@@ -240,6 +401,31 @@ internal class FaroV5PrivateAlphaChatController(
                     key("alpha-chat-create-"),distinct=true))
                 cut=read(platform,token,target)
             } else cut=selected(platform,token,cut,target)
+            if(transcript!=null) {
+                for(user in transcript.messages.filter { it.role==ConversationMessageRole.USER }) {
+                    val reply=transcript.messages.singleOrNull { it.turnId==user.turnId && it.role==ConversationMessageRole.FARO }
+                    check(reply!=null && reply.state!=ConversationMessageState.PROCESSING)
+                    if(cut.selected!!.timeline.messages.none{it.id==user.id})
+                        cut=sendCanonical(platform,token,cut,user.text,user.id,user.turnId,user.createdAtEpochMillis)
+                    val stored=cut.selected!!.timeline.messages.singleOrNull{it.id==reply.id}
+                    if(stored==null) {
+                        val tl=cut.selected!!.timeline
+                        val start=ConversationTimelineWriteRequest(target,tl.authorityToken,tl.revision,
+                            IdempotencyKey("alpha-save-start-"+user.turnId.value),ConversationTimelineIntent.StartFaro(
+                                reply.copy(state=ConversationMessageState.PROCESSING,text="")))
+                        check(timelineWrite(platform,token,start) is ConversationTimelineWriteResult.Saved)
+                        cut=read(platform,token,target)
+                    }
+                    val tl=cut.selected!!.timeline
+                    if(tl.messages.single{it.id==reply.id}.state==ConversationMessageState.PROCESSING) {
+                        val resolve=ConversationTimelineWriteRequest(target,tl.authorityToken,tl.revision,
+                            IdempotencyKey("alpha-save-resolve-"+user.turnId.value),ConversationTimelineIntent.ResolveFaro(reply.id,user.turnId,reply.state,reply.text))
+                        check(timelineWrite(platform,token,resolve) is ConversationTimelineWriteResult.Saved)
+                        cut=read(platform,token,target)
+                    }
+                    check(cut.selected!!.timeline.messages.single{it.id==reply.id}==reply)
+                }
+            }
             val before=checkNotNull(cut.selected).draft
             if(base!=null) check(before==base)
             if(before.text!=text) {
@@ -259,7 +445,8 @@ internal class FaroV5PrivateAlphaChatController(
     }
     override fun newTemporary() {
         main();if(!canEdit()||mutable.value.dirty||pending.get()!=null) return
-        persisted=null;newTarget=null
+        if(mutable.value.review!=null || proposal!=null) return
+        persisted=null;newTarget=null;temp=FaroV5PrivateAlphaReasoningPort.Temporary()
         mutable.value=mutable.value.copy(text="",selected=null,timeline=null,dirty=false,status="Consulta temporal · no se guarda sola.")
     }
     override fun toggleVoice() {

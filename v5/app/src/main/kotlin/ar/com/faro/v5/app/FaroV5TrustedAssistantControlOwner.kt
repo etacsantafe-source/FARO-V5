@@ -31,6 +31,20 @@ class FaroV5TrustedAssistantControlOwner internal constructor(
         data object Unavailable : Change
     }
 
+    // Process-local Free attestation. No secret bytes or provider billing claim.
+    private data class FreeSession(val snapshot: AiControlSnapshot, val atMillis: Long, val expiresNanos: Long)
+    private val freeSession = java.util.concurrent.atomic.AtomicReference<FreeSession?>(null)
+    suspend fun confirmAlphaFreeSession(expectedRevision: Long): Boolean {
+        val current = store.read()
+        if (current.revision != expectedRevision || !current.remoteReasoningEnabled ||
+            current.activeProfile != FaroV5TrustedModelGatewayFactory.DEFAULT_PROFILE ||
+            current.credentialRefFor(FaroV5TrustedModelGatewayFactory.BINDING_ID) == null) return false
+        freeSession.set(FreeSession(current, System.currentTimeMillis(), System.nanoTime() + java.util.concurrent.TimeUnit.HOURS.toNanos(8)))
+        return true
+    }
+    fun alphaFreeConfirmedAt(snapshot: AiControlSnapshot): Long? =
+        freeSession.get()?.takeIf { it.snapshot == snapshot && System.nanoTime() < it.expiresNanos }?.atMillis
+    fun revokeAlphaFreeSession() { freeSession.set(null) }
     suspend fun read(): AiControlSnapshot = store.read()
 
     fun secretReader(): SecretReader = secrets
@@ -50,6 +64,7 @@ class FaroV5TrustedAssistantControlOwner internal constructor(
                     b == 45 || b == 46 || b == 95)
             }) return Change.InvalidCredential
 
+        revokeAlphaFreeSession()
         val id = SecretId("ai.groq." + UUID.randomUUID().toString().replace("-", ""))
         val stored = try {
             secrets.put(id, SecretValue.copyOf(credential))
@@ -100,6 +115,7 @@ class FaroV5TrustedAssistantControlOwner internal constructor(
 
     /** Consent revocation is persisted before attempting secret deletion. */
     suspend fun disable(expectedRevision: Long): Change {
+        revokeAlphaFreeSession()
         return try {
             val before = store.read()
             if (before.revision != expectedRevision) return Change.Stale

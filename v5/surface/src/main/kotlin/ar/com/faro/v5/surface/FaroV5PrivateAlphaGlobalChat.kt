@@ -37,7 +37,11 @@ data class FaroV5AlphaChatState(
     val voiceAvailable: Boolean = false,
     val recording: Boolean = false,
     val dirty: Boolean = false,
-    val status: String = "Chat local · IA aún no disponible",
+    val status: String = "Chat · configurá IA Free en Ajustes",
+    val sendAvailable:Boolean=false,
+    val proposal:String?=null,
+    val review:String?=null,
+    val reviewState:String?=null,
 )
 interface FaroV5AlphaChatPort {
     val state: StateFlow<FaroV5AlphaChatState>
@@ -49,6 +53,10 @@ interface FaroV5AlphaChatPort {
     fun discard()
     fun toggleVoice()
     fun cancelVoice()
+    fun send()
+    fun prepareProposal()
+    fun dismissProposal()
+    fun financeGesture(gesture:String)
 }
 internal val LocalFaroV5AlphaChatPort = staticCompositionLocalOf<FaroV5AlphaChatPort?> { null }
 
@@ -66,6 +74,7 @@ internal fun FaroV5PrivateAlphaGlobalChat(
     onShow: () -> Unit,
     chatState: FaroV5AlphaChatState? = null,
     onVoice: () -> Unit = {},
+    onSend: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -102,9 +111,10 @@ internal fun FaroV5PrivateAlphaGlobalChat(
                         .testTag("alpha-g1-mic").semantics { stateDescription = when { chatState?.recording == true -> "Cancelar dictado"; chatState?.voiceAvailable == true -> "Dictado local"; else -> "Dictado local no disponible" } },
                 ) { Icon(if (chatState?.recording == true) Icons.Default.Close else AlphaG1MicIcon, contentDescription = if (chatState?.recording == true) "Cancelar dictado" else "Micrófono") }
                 IconButton(
-                    onClick = {}, enabled = false,
+                    onClick = onSend, enabled = chatState?.let { it.sendAvailable && !it.busy && !it.recording &&
+                        it.text.isNotBlank() && it.review==null && it.proposal==null } == true,
                     modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                        .testTag("alpha-g1-send").semantics { stateDescription = "Envío no disponible todavía" },
+                        .testTag("alpha-g1-send").semantics { stateDescription = if(chatState?.sendAvailable==true) "Enviar a Groq" else "Configurá Groq Free en Ajustes" },
                 ) { Icon(Icons.Default.Send, contentDescription = "Enviar") }
                 if (!expanded) {
                     IconButton(onClick = onHide,
@@ -160,15 +170,28 @@ internal fun FaroV5PrivateAlphaChatContent(state: FaroV5AlphaChatState, port: Fa
         Text(if (state.selected == null) "Consulta temporal · no se guarda sola"
             else "Conversación guardada · borrador local", style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.testTag("alpha-g2-mode"))
-        Text("La IA y el envío todavía no están habilitados. Podés editar y guardar tu borrador.")
+        Text(if(state.sendAvailable) "Groq Free autorizado por vos. Enviar comparte el texto con Groq; Finanzas se consulta localmente."
+            else "Configurá Groq Free en Ajustes. Podés editar y guardar sin enviar.")
         Text(state.status, modifier=Modifier.testTag("alpha-g2-status"), color=MaterialTheme.colorScheme.onSurfaceVariant)
         val enabled = !state.busy && !state.recording
-        Button(onClick=port::save, enabled=enabled && state.text.isNotBlank() && state.dirty,
+        Button(onClick=port::save, enabled=enabled && state.review==null && state.proposal==null && ((state.text.isNotBlank() && state.dirty) ||
+            (state.selected==null && state.timeline?.messages?.isNotEmpty()==true)),
             modifier=Modifier.fillMaxWidth().testTag("alpha-g2-save")) { Text("Guardar conversación") }
         OutlinedButton(onClick=port::discard, enabled=enabled && state.dirty,
             modifier=Modifier.fillMaxWidth().testTag("alpha-g2-discard")) { Text("Descartar cambios sin guardar") }
         OutlinedButton(onClick=port::newTemporary, enabled=enabled && !state.dirty,
             modifier=Modifier.fillMaxWidth().testTag("alpha-g2-new")) { Text("Nueva consulta temporal") }
+        state.proposal?.let { summary ->
+            Text(summary,modifier=Modifier.testTag("alpha-g3-proposal"))
+            Button(onClick=port::prepareProposal,enabled=enabled,modifier=Modifier.testTag("alpha-g3-prepare")) { Text("Preparar revisión") }
+            OutlinedButton(onClick=port::dismissProposal,enabled=enabled) { Text("Descartar propuesta") }
+        }
+        state.review?.let { preview ->
+            Text(preview,modifier=Modifier.testTag("alpha-g3-review"))
+            Button(onClick={port.financeGesture("confirm")},enabled=enabled && state.reviewState=="PENDING",modifier=Modifier.testTag("alpha-g3-confirm")) { Text("Confirmar registro") }
+            OutlinedButton(onClick={port.financeGesture("recover")},enabled=enabled,modifier=Modifier.testTag("alpha-g3-recover")) { Text("Recuperar original") }
+            OutlinedButton(onClick={port.financeGesture("discard")},enabled=enabled && state.reviewState in setOf("PENDING","APPROVED"),modifier=Modifier.testTag("alpha-g3-discard-review")) { Text("Descartar revisión") }
+        }
         Text("Conversaciones guardadas", style=MaterialTheme.typography.titleMedium)
         OutlinedButton(onClick=port::refresh, enabled=enabled,
             modifier=Modifier.fillMaxWidth().testTag("alpha-g2-refresh")) { Text("Consultar chats guardados") }

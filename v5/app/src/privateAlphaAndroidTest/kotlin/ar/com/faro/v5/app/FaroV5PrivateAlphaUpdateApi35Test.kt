@@ -78,7 +78,7 @@ class FaroV5PrivateAlphaUpdateApi35Test {
 
     @Test fun u01AlphaLabelsAndUpdateControls() {
         expect(title("FARO")); ajustes()
-        expect(hasText("Datos locales")); expect(hasText("Internet solo para actualizaciones"))
+        expect(hasText("Datos locales")); expect(hasText(if(AndroidInstalledUpdateIdentityPort(ctx).current().versionCode>=80L) "Internet: actualizaciones e IA con consentimiento" else "Internet solo para actualizaciones"))
         click(hasTestTag("ajustes-update-detail"), true)
         expect(hasTestTag("alpha-update-status"))
         expect(hasTestTag("alpha-update-check"))

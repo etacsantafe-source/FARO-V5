@@ -286,6 +286,7 @@ class FaroV5PrivateAlphaFinanceUpdateApi35Test {
     @Test fun a02Populate76BeforeSignedReplacement() = populateBefore(76L, "FARO_F6", "POPULATED_76_CANONICAL_SHA256=")
     @Test fun g1Populate77BeforeSignedReplacement() = populateBefore(77L, "FARO_G1", "POPULATED_77_CANONICAL_SHA256=")
     @Test fun g2Populate78BeforeSignedReplacement() = populateBefore(78L, "FARO_G2", "POPULATED_78_CANONICAL_SHA256=")
+    @Test fun g3Populate79BeforeSignedReplacement() = populateBefore(79L, "FARO_G3", "POPULATED_79_CANONICAL_SHA256=")
 
     private fun populateBefore(version:Long, logTag:String, marker:String) {
         assertVersion(version)
@@ -305,6 +306,7 @@ class FaroV5PrivateAlphaFinanceUpdateApi35Test {
     @Test fun a03Verify77PopulatedAfterColdReplacement() = verifyAfter(77L, "FARO_F6", "POPULATED_77_CANONICAL_SHA256=")
     @Test fun g1Verify78PopulatedAfterColdReplacement() = verifyAfter(78L, "FARO_G1", "POPULATED_78_CANONICAL_SHA256=")
     @Test fun g2Verify79PopulatedBeforeChat() = verifyAfter(79L, "FARO_G2", "POPULATED_79_CANONICAL_SHA256=")
+    @Test fun g3Verify80PopulatedBeforeChat() = verifyAfter(80L, "FARO_G3", "POPULATED_80_CANONICAL_SHA256=")
 
     private fun verifyAfter(version:Long, logTag:String, marker:String) {
         assertVersion(version)

@@ -591,7 +591,13 @@ class ConversationWorkspaceStore private constructor(
 
     internal fun saveTimeline(
         request: ConversationTimelineWriteRequest,
-    ): ConversationTimelineWriteResult = transaction {
+        fence: ProductChatCommitFence? = null,
+        alphaSelected: Boolean = false,
+    ): ConversationTimelineWriteResult = transaction(fence) {
+        if (alphaSelected && (readCurrent().workspace.activeConversationId != request.conversationId ||
+            readCurrent().workspace.conversations.any { it.id.value == "alpha-finance-manual-v1" && it.hasPendingReview } ||
+            request.intent is ConversationTimelineIntent.AcceptUser))
+            return@transaction ConversationTimelineWriteResult.Unavailable
         validateIdentity(request.conversationId)
         validateIdempotencyKey(request.idempotencyKey)
         require(request.expectedRevision >= 0)
@@ -2644,6 +2650,7 @@ class ConversationWorkspaceStore private constructor(
         interface BetaMutationHandle : AutoCloseable {
             fun execute(intent: BetaWorkspaceIntent, fence: ProductChatCommitFence, blockAlphaFinanceReview: Boolean = false): BetaWorkspaceMutationResult
             fun reconcile(intent: BetaWorkspaceIntent): BetaWorkspaceMutationResult
+            fun alphaTimeline(request: ConversationTimelineWriteRequest, fence: ProductChatCommitFence): ConversationTimelineWriteResult
         }
 
         fun openBetaMutationExistingDev(fileName: String, verifier: PreparedPlanEnvelopeVerificationPort,
@@ -2657,6 +2664,12 @@ class ConversationWorkspaceStore private constructor(
                     check(!recoveryOnly)
                     requireBound()
                     return store.betaExecute(intent, fence, blockAlphaFinanceReview).also { requireBound() }
+                }
+                override fun alphaTimeline(request: ConversationTimelineWriteRequest, fence: ProductChatCommitFence): ConversationTimelineWriteResult {
+                    check(!recoveryOnly)
+                    requireBound()
+                    require(request.conversationId.value.startsWith("alpha-chat-"))
+                    return store.saveTimeline(request, fence, alphaSelected=true).also { requireBound() }
                 }
                 override fun reconcile(intent: BetaWorkspaceIntent): BetaWorkspaceMutationResult {
                     check(recoveryOnly)

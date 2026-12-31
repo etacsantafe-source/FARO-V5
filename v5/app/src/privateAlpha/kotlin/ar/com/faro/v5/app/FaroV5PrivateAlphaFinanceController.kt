@@ -488,27 +488,30 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
         product=readProduct(platform,token,month,cut.snapshot.revision)
         state(cut,pending,if(pending == null) "Calendario local actualizado." else "Hay un Review pendiente. Recuperá el original.")
     }
-    fun prepare(draft: AlphaFinanceDraft) = work { token ->
+    fun prepare(draft: AlphaFinanceDraft) = work { token -> prepareCanonical(draft,token,null,null) }
+    private fun prepareCanonical(draft: AlphaFinanceDraft, token: Long, expectedRevision: Long?, originatingTurn: String?): AlphaFinanceUiState {
         check(readPending() == null) { "Resolver el Review pendiente primero" }
         val platform = platform()
         val cut = selectReserved(platform,token,read(platform,token))
-        val cmd = command(draft,cut); val request = UUID.randomUUID().toString()
+        check(expectedRevision==null || cut.snapshot.revision==expectedRevision) { "Finance revision changed" }
+        val cmd = command(draft,cut); val request = originatingTurn ?: UUID.randomUUID().toString()
         val result = act(platform,token,cmd,request,cut.snapshot.revision,cut.workspace.revision,
             BetaFinanceGesture.OPEN_REVIEW,null)
-        if(result !is BetaFinanceResult.Observed) return@work state(cut,null,"No se pudo crear el Review. No se guardó.")
+        if(result !is BetaFinanceResult.Observed) return state(cut,null,"No se pudo crear el Review. No se guardó.")
         check(result.display.state == ConversationPlanReviewState.PENDING)
         val p = Pending(platform.identitySha256,request,cut.snapshot.revision,cmd,result.display.context,result.display.state)
         savePending(p)
-        state(cut,p,"Revisá y confirmá el registro.")
+        return state(cut,p,"Revisá y confirmá el registro.")
     }
-    fun confirm() = work { token ->
+    fun confirm() = work { token -> confirmCanonical(token) }
+    private fun confirmCanonical(token: Long): AlphaFinanceUiState {
         val platform = platform(); var cut = selectReserved(platform,token,read(platform,token)); var p = checkNotNull(readPending())
         check(p.root == platform.identitySha256)
         if(p.state == ConversationPlanReviewState.PENDING) {
             val approved = act(platform,token,p.command,p.requestId,p.ledgerRevision,cut.workspace.revision,
                 BetaFinanceGesture.APPROVE,p.context)
             if(approved !is BetaFinanceResult.Observed || approved.display.state != ConversationPlanReviewState.APPROVED)
-                return@work state(cut,p,"Review no aprobado. Recuperá el original.")
+                return state(cut,p,"Review no aprobado. Recuperá el original.")
             p = p.copy(context=approved.display.context,state=approved.display.state)
             savePending(p); cut = read(platform,token)
         }
@@ -516,7 +519,7 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
         // Original exact pending envelope is durable BEFORE Apply; never manufacture a replacement request.
         val result = act(platform,token,p.command,p.requestId,p.ledgerRevision,cut.workspace.revision,
             BetaFinanceGesture.APPLY,p.context)
-        if(result is BetaFinanceResult.Observed && result.display.state == ConversationPlanReviewState.COMMITTED && result.display.receipt != null) {
+        return if(result is BetaFinanceResult.Observed && result.display.state == ConversationPlanReviewState.COMMITTED && result.display.receipt != null) {
             cut = read(platform,token); clearPending()
             (p.command as? Command.Budget)?.value?.key?.let{plannedMonth=it.period;budgetKey=it}
             refreshProduct(platform,token,cut)
@@ -528,7 +531,8 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
             state(latest,p,"Resultado pendiente. Recuperá el original antes de otro registro.")
         }
     }
-    fun recover() = work { token ->
+    fun recover() = work { token -> recoverCanonical(token) }
+    private fun recoverCanonical(token: Long): AlphaFinanceUiState {
         val platform = platform(); var cut = selectReserved(platform,token,read(platform,token)); var p = checkNotNull(readPending())
         check(p.root == platform.identitySha256)
         val observed = act(platform,token,p.command,p.requestId,p.ledgerRevision,cut.workspace.revision,
@@ -537,17 +541,46 @@ internal class FaroV5PrivateAlphaFinanceController(private val activity: Activit
             cut=read(platform,token); clearPending()
             (p.command as? Command.Budget)?.value?.key?.let{plannedMonth=it.period;budgetKey=it}
             refreshProduct(platform,token,cut)
-            return@work state(cut,null,"Recibo recuperado. Sin duplicar.")
+            return state(cut,null,"Recibo recuperado. Sin duplicar.")
         }
-        state(cut,p,"No se verificó un recibo. No se repetirá el Apply.")
+        return state(cut,p,"No se verificó un recibo. No se repetirá el Apply.")
     }
-    fun discard() = work { token ->
+    fun discard() = work { token -> discardCanonical(token) }
+    private fun discardCanonical(token: Long): AlphaFinanceUiState {
         val platform=platform(); val cut=selectReserved(platform,token,read(platform,token)); val p=checkNotNull(readPending())
         check(p.root == platform.identitySha256 && p.state in setOf(ConversationPlanReviewState.PENDING,ConversationPlanReviewState.APPROVED))
         val result=act(platform,token,p.command,p.requestId,p.ledgerRevision,cut.workspace.revision,
             BetaFinanceGesture.DISCARD,p.context)
-        if(result is BetaFinanceResult.Observed && result.display.state == ConversationPlanReviewState.DISCARDED) {
+        return if(result is BetaFinanceResult.Observed && result.display.state == ConversationPlanReviewState.DISCARDED) {
             clearPending(); state(read(platform,token),null,"Review descartado.")
         } else state(cut,p,"No se verificó el descarte. Recuperá el original.")
     }
+    internal fun inspectForChat(month: YearMonth, category: String? = null): AlphaFinanceUiState {
+        val token=epoch.get(); check(!closed); alive(token)
+        val distance=java.time.temporal.ChronoUnit.MONTHS.between(YearMonth.now(),month)
+        require(distance in 0L..12L)
+        val (platform,cut)=if(FaroV5PrivateAlphaFinanceRoot.isEnrollmentPresent(app)) {
+            val p=platform(); p to read(p,token)
+        } else activate(token)
+        val pending=readPending()
+        check(pending==null || pending.root==platform.identitySha256)
+        plannedMonth=month
+        budgetKey=category?.let { FinanceBudgetKey(month,FinanceEntryCategory.of(it),FinanceCurrencyCode.of("ARS")) }
+        product=readProduct(platform,token,month,cut.snapshot.revision)
+        return state(cut,pending,if(pending==null) "Lectura local." else "Hay un Review pendiente.")
+    }
+    internal fun prepareForChat(draft:AlphaFinanceDraft,expectedRevision:Long,turn:String):AlphaFinanceUiState {
+        check(!closed && turn.startsWith("alpha-turn-"))
+        return prepareCanonical(draft,epoch.get(),expectedRevision,turn)
+    }
+    internal fun publishChatState(result:AlphaFinanceUiState) {
+        check(Looper.myLooper()==Looper.getMainLooper())
+        if(closed) return
+        state=result
+        if(visible()) listener(state)
+    }
+    internal fun confirmForChat(turn:String):AlphaFinanceUiState { check(readPending()?.requestId==turn); return confirmCanonical(epoch.get()) }
+    internal fun recoverForChat(turn:String):AlphaFinanceUiState { check(readPending()?.requestId==turn); return recoverCanonical(epoch.get()) }
+    internal fun discardForChat(turn:String):AlphaFinanceUiState { check(readPending()?.requestId==turn); return discardCanonical(epoch.get()) }
+
 }

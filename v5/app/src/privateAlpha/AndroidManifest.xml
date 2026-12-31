@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
-    <!-- Private alpha A2: update-only network and OS install callback. -->
+    <!-- Private alpha: signed updates and explicitly consented Free-only AI. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -24,7 +24,7 @@
 
         <!-- No shipping, legacy, or W11 launcher may start in the Product First UID. -->
         <activity android:name="ar.com.faro.v5.app.FaroV5BootstrapActivity" tools:node="remove" />
-        <activity android:name="ar.com.faro.v5.app.FaroV5AiSettingsActivity" tools:node="remove" />
+        <activity android:name="ar.com.faro.v5.app.FaroV5AiSettingsActivity" android:exported="false" />
         <activity android:name="ar.com.faro.v5.app.FaroV5FiveStoreSafConsentActivity" tools:node="remove" />
         <activity android:name="ar.com.faro.v5.app.FaroV5P5PhysicalActivity" tools:node="remove" />
         <activity android:name="ar.com.faro.v5.app.FaroV5F1QuarantineCertificationActivity" tools:node="remove" />

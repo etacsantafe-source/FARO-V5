@@ -520,6 +520,10 @@ class BetaGenesisAlphaChatRead private constructor(private val owner: BetaGenesi
     }
     fun selected(target: ConversationId, revision: Long): BetaGenesisReadResult<BetaWorkspaceSelectedReadback> =
         if (isAlphaChatId(target)) owner.selectedReadback(target,revision) else BetaGenesisReadResult.Denied
+    /** Same authenticated selected cut, no widening to Finance or unselected history. */
+    fun timeline(target: ConversationId, revision: Long): ar.com.faro.v5.kernel.contracts.ConversationTimelineSnapshot? =
+        (selected(target, revision) as? BetaGenesisReadResult.Available<BetaWorkspaceSelectedReadback>)?.value?.timeline
+
     override fun close() = owner.close()
     companion object {
         fun open(platform: BetaGenesisAlphaFinancePlatform, gate: SingleProcessMaterialWriteGate) =

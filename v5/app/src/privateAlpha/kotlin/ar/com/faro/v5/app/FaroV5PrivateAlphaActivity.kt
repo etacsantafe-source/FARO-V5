@@ -77,8 +77,11 @@ class FaroV5PrivateAlphaActivity : ComponentActivity() {
             recreate()
         } else if (!installed) {
             installed = true
-            val chat = FaroV5PrivateAlphaChatController(this, ::foreground, alphaWorker)
+            val finance = FaroV5PrivateAlphaFinanceController(this, ::foreground, alphaWorker)
+            financeController = finance
+            val chat = FaroV5PrivateAlphaChatController(this, ::foreground, alphaWorker, finance)
             chatController = chat
+            chat.refreshAvailable()
             FaroV5SurfaceHost.install(
                 activity = this, s4NavigationMode = true,
                 assistantRequestMode = FaroV5AssistantRequestMode.EXPLICIT_CONSULT,
@@ -86,9 +89,6 @@ class FaroV5PrivateAlphaActivity : ComponentActivity() {
                 showRadarWithoutSources = true, ajustesPort = ajustesPort(checkNotNull(controller)),
                 alphaChatPort = chat,
                 syntheticFinanceViewFactory = { destination ->
-                    financeController?.close()
-                    val finance = FaroV5PrivateAlphaFinanceController(this, ::foreground, alphaWorker)
-                    financeController = finance
                     FaroV5ProductFinanceReadView(this, reviewSession = null, reviewCommitMonitor = Any(),
                         visibleDestination = { authorized && !destroyed && destination() },
                         verifyForegroundOnGesture = { false }, hostLive = { false }, alphaFinance = finance)
@@ -121,6 +121,9 @@ class FaroV5PrivateAlphaActivity : ComponentActivity() {
         }
         return object : FaroV5AjustesPort by preference {
             override val alphaUpdate = port
+            override fun openAlphaAiSettings() {
+                if (foreground()) startActivity(Intent(this@FaroV5PrivateAlphaActivity, FaroV5AiSettingsActivity::class.java))
+            }
         }
     }
     private fun announceUpdate(updates: FaroV5PrivateAlphaUpdateController) {
@@ -136,7 +139,7 @@ class FaroV5PrivateAlphaActivity : ComponentActivity() {
     }
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) checkUpdatesIfForeground() else {
+        if (hasFocus) { checkUpdatesIfForeground(); chatController?.refreshAvailable() } else {
             financeController?.revoke()
             chatController?.revoke()
         }
@@ -144,7 +147,7 @@ class FaroV5PrivateAlphaActivity : ComponentActivity() {
     override fun onTopResumedActivityChanged(isTopResumedActivity: Boolean) {
         super.onTopResumedActivityChanged(isTopResumedActivity)
         topResumed = isTopResumedActivity
-        if (topResumed) checkUpdatesIfForeground() else {
+        if (topResumed) { checkUpdatesIfForeground(); chatController?.refreshAvailable() } else {
             financeController?.revoke()
             chatController?.revoke()
         }

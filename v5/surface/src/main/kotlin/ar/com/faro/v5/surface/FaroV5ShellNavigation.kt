@@ -637,6 +637,7 @@ fun FaroV5ShellScaffold(
                         onHide = { alphaChat?.cancelVoice(); alphaHidden = true },
                         onShow = { alphaHidden = false },
                         chatState = alphaState, onVoice = { alphaChat?.toggleVoice() },
+                        onSend = { expandAlphaChat(); alphaChat?.send() },
                     )
                 } else if (!privateAlphaVisual && productVisual && !drawerState.isOpen &&
                     !(currentDestination == FaroV5ShellDestination.CHAT && imeVisible)) {

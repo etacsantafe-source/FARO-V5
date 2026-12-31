@@ -31,6 +31,9 @@ class FaroV5AiSettingsActivity : ComponentActivity() {
     private lateinit var disable: Button
     private lateinit var probe: Button
     private var revision: Long = -1L
+    private val alpha get() = packageName == "ar.com.faro.alpha.productbeta"
+    private lateinit var free: CheckBox
+    private lateinit var confirmFree: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -67,6 +70,29 @@ class FaroV5AiSettingsActivity : ComponentActivity() {
             isChecked = false
         }
         column.addView(consent)
+        free = CheckBox(this).apply {
+            text = "Confirmé en Groq que mi organización está en Free, sin método de pago. No habilitar servicios pagos."
+            visibility = if (alpha) View.VISIBLE else View.GONE
+        }
+        column.addView(free)
+        confirmFree = Button(this).apply {
+            text = "Autorizar plan Free para esta sesión"
+            visibility = if (alpha) View.VISIBLE else View.GONE
+            isEnabled = false
+        }
+        column.addView(confirmFree)
+        confirmFree.setOnClickListener {
+            if (!alpha || !free.isChecked || revision < 0L) return@setOnClickListener
+            val expected = revision
+            busy(true)
+            worker.execute {
+                val allowed = runCatching { runBlocking { owner.confirmAlphaFreeSession(expected) } }.getOrDefault(false)
+                runOnUiThread { if (!isDestroyed) {
+                    status.text = if (allowed) "Free confirmado por vos para esta sesión. Volvé a FARO." else "No autorizado. Guardá primero la clave y el consentimiento."
+                    busy(false)
+                } }
+            }
+        }
         save = Button(this).apply {
             text = "Guardar clave y habilitar IA remota"
             isEnabled = false
@@ -96,7 +122,7 @@ class FaroV5AiSettingsActivity : ComponentActivity() {
         setContentView(scroll)
 
         save.setOnClickListener {
-            if (!consent.isChecked) {
+            if (!consent.isChecked || (alpha && !free.isChecked)) {
                 status.text = "Necesitás aceptar expresamente el envío remoto."
                 return@setOnClickListener
             }
@@ -110,7 +136,12 @@ class FaroV5AiSettingsActivity : ComponentActivity() {
             busy(true)
             worker.execute {
                 val result = try {
-                    runBlocking { owner.enableWithCredential(bytes, expected) }
+                    runBlocking {
+                        val changed = owner.enableWithCredential(bytes, expected)
+                        if (alpha && changed is FaroV5TrustedAssistantControlOwner.Change.Saved)
+                            owner.confirmAlphaFreeSession(changed.snapshot.revision)
+                        changed
+                    }
                 } catch (_: Exception) { FaroV5TrustedAssistantControlOwner.Change.Unavailable }
                 finally { bytes.fill(0) }
                 runOnUiThread {
@@ -188,6 +219,7 @@ class FaroV5AiSettingsActivity : ComponentActivity() {
         save.isEnabled = !active && revision >= 0L
         disable.isEnabled = !active && revision >= 0L
         probe.isEnabled = !active && revision >= 0L && probe.visibility == View.VISIBLE
+        confirmFree.isEnabled = !active && revision >= 0L && alpha
     }
 
     private fun showResult(result: FaroV5TrustedAssistantControlOwner.Change) {
@@ -196,7 +228,7 @@ class FaroV5AiSettingsActivity : ComponentActivity() {
                 revision = result.snapshot.revision
                 consent.isChecked = false
                 status.text = if (result.snapshot.remoteReasoningEnabled)
-                    "Clave y consentimiento guardados. Reiniciá FARO para cargar la IA."
+                    if (alpha) "Clave guardada. Verificá Free antes de usar IA; volvé a FARO." else "Clave y consentimiento guardados. Reiniciá FARO para cargar la IA."
                 else "IA remota desactivada. Los mensajes no se enviarán."
             }
             FaroV5TrustedAssistantControlOwner.Change.Stale -> {
@@ -221,7 +253,10 @@ class FaroV5AiSettingsActivity : ComponentActivity() {
                 } else {
                     revision = snapshot.revision
                     status.text = if (snapshot.remoteReasoningEnabled)
-                        "IA remota autorizada. Podés revocar el consentimiento."
+                        if(alpha) {
+                            if(owner.alphaFreeConfirmedAt(snapshot)!=null) "Free confirmado por vos. Podés revocar."
+                            else "Clave guardada. Confirmá nuevamente el plan Free para habilitar esta sesión."
+                        } else "IA remota autorizada. Podés revocar el consentimiento."
                     else "IA remota desactivada por defecto."
                 }
                 busy(false)
