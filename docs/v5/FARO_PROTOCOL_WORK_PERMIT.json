@@ -10,8 +10,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G2_EPHEMERAL_DRAFT_PERMISSION_ORACLE_EXACT4_20261231.md",
-          "blob_sha": "9ecbfb3d541f117dbb91d94465d7a8e193c42c41",
+          "path": "docs/v5/FARO_ALPHA_G2_NAVENTRY_LIVE_STATE_RED_FIX_EXACT1_20261231.md",
+          "blob_sha": "b21c62b5f1db3255ad7a1485161af98f0058ca12",
           "marker": "## B1"
         }
       ]
@@ -20,8 +20,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G2_EPHEMERAL_DRAFT_PERMISSION_ORACLE_EXACT4_20261231.md",
-          "blob_sha": "9ecbfb3d541f117dbb91d94465d7a8e193c42c41",
+          "path": "docs/v5/FARO_ALPHA_G2_NAVENTRY_LIVE_STATE_RED_FIX_EXACT1_20261231.md",
+          "blob_sha": "b21c62b5f1db3255ad7a1485161af98f0058ca12",
           "marker": "## B2"
         }
       ]
@@ -30,8 +30,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G2_EPHEMERAL_DRAFT_PERMISSION_ORACLE_EXACT4_20261231.md",
-          "blob_sha": "9ecbfb3d541f117dbb91d94465d7a8e193c42c41",
+          "path": "docs/v5/FARO_ALPHA_G2_NAVENTRY_LIVE_STATE_RED_FIX_EXACT1_20261231.md",
+          "blob_sha": "b21c62b5f1db3255ad7a1485161af98f0058ca12",
           "marker": "## B3"
         }
       ]
@@ -40,8 +40,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G2_EPHEMERAL_DRAFT_PERMISSION_ORACLE_EXACT4_20261231.md",
-          "blob_sha": "9ecbfb3d541f117dbb91d94465d7a8e193c42c41",
+          "path": "docs/v5/FARO_ALPHA_G2_NAVENTRY_LIVE_STATE_RED_FIX_EXACT1_20261231.md",
+          "blob_sha": "b21c62b5f1db3255ad7a1485161af98f0058ca12",
           "marker": "## B4"
         }
       ]
@@ -50,24 +50,24 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G2_EPHEMERAL_DRAFT_PERMISSION_ORACLE_EXACT4_20261231.md",
-          "blob_sha": "9ecbfb3d541f117dbb91d94465d7a8e193c42c41",
+          "path": "docs/v5/FARO_ALPHA_G2_NAVENTRY_LIVE_STATE_RED_FIX_EXACT1_20261231.md",
+          "blob_sha": "b21c62b5f1db3255ad7a1485161af98f0058ca12",
           "marker": "## B5"
         }
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "RED_FIX"
   },
   "last_code_review": {
-    "sha": "cbc3d46c71bb779ee25bbe42e434acbe1d9a2b7f",
+    "sha": "557505d2688015d4483cf4dd8705846526a4c7f6",
     "unit_id": "S4_PRIVATE_ALPHA_G2_CHAT_WORKSPACE_DICTATION_UPDATE",
     "result": "RED_FIX",
-    "scope": "NATIVE_4_PASS_2_RED_STOP_DIAGNOSIS",
+    "scope": "NATIVE_4_PASS_2_RED_LIVE_ENTRY_STATE_DIAGNOSIS",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ALPHA_G2_RECOVERY_NATIVE_RED_B7_20261231.md",
-        "blob_sha": "37bb553ea06ab50aeaa980c9a644fcaafe8e9621",
+        "path": "docs/v5/FARO_ALPHA_G2_NAVENTRY_LIVE_STATE_RED_FIX_EXACT1_20261231.md",
+        "blob_sha": "b21c62b5f1db3255ad7a1485161af98f0058ca12",
         "marker": "## B7"
       }
     ]
@@ -80,6 +80,6 @@
     "FINANCE_RESERVED_CONTEXT_PROTECTED_NO_FINANCE_OPERATION_CHANGE",
     "SIGN_ACTUAL_78_TO_79_ONLY_AFTER_B7"
   ],
-  "next": "G2 draft/permission RED_FIX WAIT CI 52911415114, source guard 52911415068; no publication before B7 PASS.",
+  "next": "G2 native B7 RED_FIX: retained NavEntry state diagnostic exact1, guard then READY before code.",
   "pre_audit_guard_run_id": 52910501239
 }
