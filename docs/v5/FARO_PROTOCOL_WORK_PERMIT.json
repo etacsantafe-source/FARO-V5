@@ -1,17 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaActivity.kt",
+    ".github/workflows/faro-v5-private-alpha-g2-chat-dictation-update-directed.yml"
+  ],
   "unit_id": "S4_PRIVATE_ALPHA_G2_CHAT_WORKSPACE_DICTATION_UPDATE",
-  "reviewed_head": "6b7ddf71a2b39113ab7e876b81d5fce0ed5ccdb5",
-  "pre_audit_head": "6b7ddf71a2b39113ab7e876b81d5fce0ed5ccdb5",
+  "reviewed_head": "f655905b48169eebddd17f070756ee32b71be8bc",
+  "pre_audit_head": "f655905b48169eebddd17f070756ee32b71be8bc",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G2_CHAT_WORKSPACE_DICTATION_SIGNED_UPDATE_EXACT16_NO_READY_20261231.md",
-          "blob_sha": "4027c984daa0f7952b7965789dad4ea041925926",
+          "path": "docs/v5/FARO_ALPHA_G2_PERMISSION_CALLBACK_RED_FIX_EXACT2_20261231.md",
+          "blob_sha": "b0e69aa6b9b326c48cc7e2328475abcea3971eb0",
           "marker": "## B1"
         }
       ]
@@ -20,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G2_CHAT_WORKSPACE_DICTATION_SIGNED_UPDATE_EXACT16_NO_READY_20261231.md",
-          "blob_sha": "4027c984daa0f7952b7965789dad4ea041925926",
+          "path": "docs/v5/FARO_ALPHA_G2_PERMISSION_CALLBACK_RED_FIX_EXACT2_20261231.md",
+          "blob_sha": "b0e69aa6b9b326c48cc7e2328475abcea3971eb0",
           "marker": "## B2"
         }
       ]
@@ -30,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G2_CHAT_WORKSPACE_DICTATION_SIGNED_UPDATE_EXACT16_NO_READY_20261231.md",
-          "blob_sha": "4027c984daa0f7952b7965789dad4ea041925926",
+          "path": "docs/v5/FARO_ALPHA_G2_PERMISSION_CALLBACK_RED_FIX_EXACT2_20261231.md",
+          "blob_sha": "b0e69aa6b9b326c48cc7e2328475abcea3971eb0",
           "marker": "## B3"
         }
       ]
@@ -40,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G2_CHAT_WORKSPACE_DICTATION_SIGNED_UPDATE_EXACT16_NO_READY_20261231.md",
-          "blob_sha": "4027c984daa0f7952b7965789dad4ea041925926",
+          "path": "docs/v5/FARO_ALPHA_G2_PERMISSION_CALLBACK_RED_FIX_EXACT2_20261231.md",
+          "blob_sha": "b0e69aa6b9b326c48cc7e2328475abcea3971eb0",
           "marker": "## B4"
         }
       ]
@@ -50,14 +53,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G2_CHAT_WORKSPACE_DICTATION_SIGNED_UPDATE_EXACT16_NO_READY_20261231.md",
-          "blob_sha": "4027c984daa0f7952b7965789dad4ea041925926",
+          "path": "docs/v5/FARO_ALPHA_G2_PERMISSION_CALLBACK_RED_FIX_EXACT2_20261231.md",
+          "blob_sha": "b0e69aa6b9b326c48cc7e2328475abcea3971eb0",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "a9de75d8ed35dc2bfa1beb1d764d308dcdb6e44b",
@@ -73,7 +76,7 @@
     ]
   },
   "authorization": "USER_EXPLICIT Sentinel_4c30835d31908191bb9735c989222da0 replying Sentinel_aa2ee192cbe08191a259fb07293c4ebc: Autorizo G2 exact16 y publicación si verde",
-  "pre_audit_guard_run_id": 52887548640,
+  "pre_audit_guard_run_id": 52890652259,
   "unit_scoped_restrictions": [
     "PRIVATE_ALPHA_ONLY",
     "NO_IA_NO_SEND_NO_REMOTE_STT",
@@ -81,5 +84,5 @@
     "FINANCE_RESERVED_CONTEXT_PROTECTED_NO_FINANCE_OPERATION_CHANGE",
     "SIGN_ACTUAL_78_TO_79_ONLY_AFTER_B7"
   ],
-  "next": "G2 RED_FIX exact2: guard documental, READY separado, preflight y CI."
+  "next": "G2 RED_FIX exact2 READY: guard, preflight, callback signature and CI, no expanded scope"
 }
