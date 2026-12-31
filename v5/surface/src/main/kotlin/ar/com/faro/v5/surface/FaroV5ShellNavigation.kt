@@ -797,8 +797,12 @@ fun FaroV5ShellScaffold(
                                     onNavigate = { destination -> navigate(destination) },
                                 )
                             } else if (key == FaroV5ShellDestination.CHAT && privateAlphaVisual) {
-                                if (alphaChat != null && alphaState != null) FaroV5PrivateAlphaChatContent(alphaState, alphaChat)
-                                else FaroV5PrivateAlphaChatUnavailable()
+                                if (alphaChat != null) {
+                                    // NavEntry can retain its initial content lambda. Observe
+                                    // the live controller inside the entry, not a captured value.
+                                    val entryAlphaState by alphaChat.state.collectAsState()
+                                    FaroV5PrivateAlphaChatContent(entryAlphaState, alphaChat)
+                                } else FaroV5PrivateAlphaChatUnavailable()
                             } else if (key == FaroV5ShellDestination.CHAT && timelineReadPort != null) {
                                 if (sourceUncertainForEntry.value) {
                                     Text("No disponible. Volvé a consultar Guardados.")
