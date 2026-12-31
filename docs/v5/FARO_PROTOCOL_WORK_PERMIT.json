@@ -1,17 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/app/src/main/kotlin/ar/com/faro/v5/app/FaroV5AiSettingsActivity.kt",
+    ".github/workflows/faro-v5-private-alpha-g3a-groq-finance-update-directed.yml"
+  ],
   "unit_id": "S4_PRIVATE_ALPHA_G3A_GROQ_FINANCE_SIGNED_UPDATE",
-  "reviewed_head": "cbecc96cd7d9da4f4061b54afac4d60eb068a6ac",
-  "pre_audit_head": "cbecc96cd7d9da4f4061b54afac4d60eb068a6ac",
+  "reviewed_head": "3998dbf62b6f7db5fc1803c6c390a5dd0da4feb6",
+  "pre_audit_head": "3998dbf62b6f7db5fc1803c6c390a5dd0da4feb6",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G3A_GROQ_FINANCE_SIGNED_UPDATE_EXACT20_NO_READY_20261231.md",
-          "blob_sha": "e06598307481ea9212effc0206a8f5092e1bc62f",
+          "path": "docs/v5/FARO_ALPHA_G3A_SETTINGS_ALPHA_SHADOW_RED_FIX_EXACT2_20261231.md",
+          "blob_sha": "7d9cd7194c339f5338c51bf76f7b857d2bc04f01",
           "marker": "## B1"
         }
       ]
@@ -20,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G3A_GROQ_FINANCE_SIGNED_UPDATE_EXACT20_NO_READY_20261231.md",
-          "blob_sha": "e06598307481ea9212effc0206a8f5092e1bc62f",
+          "path": "docs/v5/FARO_ALPHA_G3A_SETTINGS_ALPHA_SHADOW_RED_FIX_EXACT2_20261231.md",
+          "blob_sha": "7d9cd7194c339f5338c51bf76f7b857d2bc04f01",
           "marker": "## B2"
         }
       ]
@@ -30,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G3A_GROQ_FINANCE_SIGNED_UPDATE_EXACT20_NO_READY_20261231.md",
-          "blob_sha": "e06598307481ea9212effc0206a8f5092e1bc62f",
+          "path": "docs/v5/FARO_ALPHA_G3A_SETTINGS_ALPHA_SHADOW_RED_FIX_EXACT2_20261231.md",
+          "blob_sha": "7d9cd7194c339f5338c51bf76f7b857d2bc04f01",
           "marker": "## B3"
         }
       ]
@@ -40,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G3A_GROQ_FINANCE_SIGNED_UPDATE_EXACT20_NO_READY_20261231.md",
-          "blob_sha": "e06598307481ea9212effc0206a8f5092e1bc62f",
+          "path": "docs/v5/FARO_ALPHA_G3A_SETTINGS_ALPHA_SHADOW_RED_FIX_EXACT2_20261231.md",
+          "blob_sha": "7d9cd7194c339f5338c51bf76f7b857d2bc04f01",
           "marker": "## B4"
         }
       ]
@@ -50,14 +53,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G3A_GROQ_FINANCE_SIGNED_UPDATE_EXACT20_NO_READY_20261231.md",
-          "blob_sha": "e06598307481ea9212effc0206a8f5092e1bc62f",
+          "path": "docs/v5/FARO_ALPHA_G3A_SETTINGS_ALPHA_SHADOW_RED_FIX_EXACT2_20261231.md",
+          "blob_sha": "7d9cd7194c339f5338c51bf76f7b857d2bc04f01",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "41fb73895d50510fa7a9bfb347908311b1438d6b",
@@ -82,6 +85,6 @@
     "NO_NEW_MODULES_NO_G3B",
     "SIGN_ACTUAL_79_TO_80_ONLY_AFTER_B7"
   ],
-  "next": "G3A compile RED_FIX exact2 D0; guard before READY",
-  "pre_audit_guard_run_id": 52939480239
+  "next": "G3A compile exact2 READY; guard and local exact preflight",
+  "pre_audit_guard_run_id": 52974353993
 }
