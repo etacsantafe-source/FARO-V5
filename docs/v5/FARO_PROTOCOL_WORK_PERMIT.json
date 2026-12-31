@@ -60,14 +60,14 @@
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
-    "sha": "5d00d9fa19c7bf60cb05931fb9f9a7a0a456926a",
+    "sha": "40f5042e34ee4718735345defcdfe18534178c2f",
     "unit_id": "S4_PRIVATE_ALPHA_G3A_GROQ_FINANCE_SIGNED_UPDATE",
     "result": "RED_FIX",
-    "scope": "NATIVE_5_OF_6_TRANSFER_ORACLE_EXPECTS_ONE_INSTEAD_OF_TWO",
+    "scope": "NATIVE_5_OF_6_SAVED_CHAT_TIMEOUT",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ALPHA_G3A_TRANSFER_TWO_LEGS_ORACLE_RED_FIX_EXACT2_20261231.md",
-        "blob_sha": "00446e8f8ccd5688608757d62d251eb513860081",
+        "path": "docs/v5/FARO_ALPHA_G3A_SAVED_CHAT_READBACK_LATENCY_RED_FIX_EXACT3_20261231.md",
+        "blob_sha": "d07fa50d93d366fc2288cf2ad8800d7fc713086b",
         "marker": "## B7"
       }
     ]
@@ -82,6 +82,6 @@
     "NO_NEW_MODULES_NO_G3B",
     "SIGN_ACTUAL_79_TO_80_ONLY_AFTER_B7"
   ],
-  "next": "G3A transfer oracle WAIT CI 52996780378 guard 52996782189; verify originals before release",
+  "next": "Saved chat latency RED_FIX exact3 D0; guard then READY",
   "pre_audit_guard_run_id": 52996176629
 }

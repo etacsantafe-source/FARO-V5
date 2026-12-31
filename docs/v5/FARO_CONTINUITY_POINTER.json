@@ -22919,7 +22919,7 @@
       }
     },
     "g3a": {
-      "status": "B6_WAIT_CI_TRANSFER_ORACLE_RED_FIX",
+      "status": "B7_RED_FIX_SAVED_CHAT_LATENCY_NO_READY",
       "doc": "docs/v5/FARO_ALPHA_G3A_GROQ_FINANCE_SIGNED_UPDATE_EXACT20_NO_READY_20261231.md",
       "blob": "e06598307481ea9212effc0206a8f5092e1bc62f",
       "base": "c99a4d4b2569187c73807e9f6e5658cd8eb507d5",
@@ -23005,6 +23005,22 @@
         "source_guard": 52996782189,
         "wait_doc": "docs/v5/FARO_ALPHA_G3A_TRANSFER_TWO_LEGS_ORACLE_RED_FIX_WAIT_CI_20261231.md",
         "wait_blob": "a8cd1e3c8571ed8fb19ad93ed02874e9e4f86509"
+      },
+      "saved_chat_latency_red_fix": {
+        "doc": "docs/v5/FARO_ALPHA_G3A_SAVED_CHAT_READBACK_LATENCY_RED_FIX_EXACT3_20261231.md",
+        "source": "40f5042e34ee4718735345defcdfe18534178c2f",
+        "ci": 52996780378,
+        "job": 164092748270,
+        "artifact": 18345772203,
+        "zip_sha256": "3bbc02287db94071388fbb9285fa26dcf9871d94293990997dddef9f65894f80",
+        "pass": 5,
+        "red": 1,
+        "paths": [
+          "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaChatController.kt",
+          "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaG3AApi35Test.kt",
+          ".github/workflows/faro-v5-private-alpha-g3a-groq-finance-update-directed.yml"
+        ],
+        "blob": "d07fa50d93d366fc2288cf2ad8800d7fc713086b"
       }
     }
   }
