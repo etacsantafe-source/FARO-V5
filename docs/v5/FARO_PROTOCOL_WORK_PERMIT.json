@@ -1,17 +1,25 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRIVATE_ALPHA_F6_SIGNED_FINANCE_UPDATE",
-  "reviewed_head": "b137b24b4090ed47dfda27b780d07f136b220a92",
-  "pre_audit_head": "b137b24b4090ed47dfda27b780d07f136b220a92",
+  "status": "READY",
+  "paths": [
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5ShellNavigation.kt",
+    "v5/surface/src/main/kotlin/ar/com/faro/v5/surface/FaroV5PrivateAlphaGlobalChat.kt",
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaGlobalChatApi35Test.kt",
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaFinanceUpdateApi35Test.kt",
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaUpdateApi35Test.kt",
+    ".github/workflows/faro-v5-private-alpha-g1-global-chat-update-directed.yml",
+    ".github/workflows/faro-v5-private-alpha-a2-release.yml"
+  ],
+  "unit_id": "S4_PRIVATE_ALPHA_G1_GLOBAL_CHAT_VISUAL_UPDATE",
+  "reviewed_head": "fc47a726aa0abd3b9bc0e294151d6add2332d33b",
+  "pre_audit_head": "fc47a726aa0abd3b9bc0e294151d6add2332d33b",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F6_SIGNED_FINANCE_UPDATE_EXACT3_NO_READY_20261230.md",
-          "blob_sha": "8eb36caabeb357a24fe7e6653806225c63716c8a",
+          "path": "docs/v5/FARO_ALPHA_G1_GLOBAL_CHAT_VISUAL_SIGNED_UPDATE_EXACT7_NO_READY_20261230.md",
+          "blob_sha": "ffcab0259f57d3e1e0019c1e57b49cbec5f80c6a",
           "marker": "## B1"
         }
       ]
@@ -20,8 +28,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F6_SIGNED_FINANCE_UPDATE_EXACT3_NO_READY_20261230.md",
-          "blob_sha": "8eb36caabeb357a24fe7e6653806225c63716c8a",
+          "path": "docs/v5/FARO_ALPHA_G1_GLOBAL_CHAT_VISUAL_SIGNED_UPDATE_EXACT7_NO_READY_20261230.md",
+          "blob_sha": "ffcab0259f57d3e1e0019c1e57b49cbec5f80c6a",
           "marker": "## B2"
         }
       ]
@@ -30,8 +38,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F6_SIGNED_FINANCE_UPDATE_EXACT3_NO_READY_20261230.md",
-          "blob_sha": "8eb36caabeb357a24fe7e6653806225c63716c8a",
+          "path": "docs/v5/FARO_ALPHA_G1_GLOBAL_CHAT_VISUAL_SIGNED_UPDATE_EXACT7_NO_READY_20261230.md",
+          "blob_sha": "ffcab0259f57d3e1e0019c1e57b49cbec5f80c6a",
           "marker": "## B3"
         }
       ]
@@ -40,8 +48,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F6_SIGNED_FINANCE_UPDATE_EXACT3_NO_READY_20261230.md",
-          "blob_sha": "8eb36caabeb357a24fe7e6653806225c63716c8a",
+          "path": "docs/v5/FARO_ALPHA_G1_GLOBAL_CHAT_VISUAL_SIGNED_UPDATE_EXACT7_NO_READY_20261230.md",
+          "blob_sha": "ffcab0259f57d3e1e0019c1e57b49cbec5f80c6a",
           "marker": "## B4"
         }
       ]
@@ -50,14 +58,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_F6_SIGNED_FINANCE_UPDATE_EXACT3_NO_READY_20261230.md",
-          "blob_sha": "8eb36caabeb357a24fe7e6653806225c63716c8a",
+          "path": "docs/v5/FARO_ALPHA_G1_GLOBAL_CHAT_VISUAL_SIGNED_UPDATE_EXACT7_NO_READY_20261230.md",
+          "blob_sha": "ffcab0259f57d3e1e0019c1e57b49cbec5f80c6a",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "ffa1290d1ce55c97654e2b7980ca96101d260f9c",
@@ -72,13 +80,13 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Sentinel_2d194e5d01fc8191ae7f2afafa156f88 replying Sentinel_115b842844188191a1212811d4f59859: Autorizo F6 exact3 y publicación si verde",
-  "pre_audit_guard_run_id": 52832071756,
+  "authorization": "USER_EXPLICIT Sentinel_4dbe7fdcc18081918e06c2c1665e8437 replying Sentinel_cf07d4ff3e30819191233cf52082fdc8: Autorizo G1 exact7 y publicación si verde",
+  "pre_audit_guard_run_id": 52872099120,
   "unit_scoped_restrictions": [
-    "ALPHA_ONLY_FINANCE_29_CERTIFIED",
-    "TEST_ONLY_SYNTHETIC_DATA_NO_MIGRATION_NO_REAL_DATA_NO_REDESIGN",
-    "PUBLIC_APK_ONLY_AFTER_F6_B7_AND_GUARD",
-    "NO_OTHER_MODULE_NO_PRODUCTION"
+    "PRIVATE_ALPHA_ONLY_GLOBAL_CHAT_VISUAL",
+    "NO_REAL_CHAT_OR_MIC_OR_AI_NO_OWNER_BINDING",
+    "FINANCE_29_CERTIFIED_NO_CODE_OR_DATA_CONTRACT_CHANGE",
+    "SYNTHETIC_77_TO_78_SIGNED_UPDATE_PUBLIC_APK_ONLY_AFTER_B7_GUARD"
   ],
-  "next": "G1 exact7 candidato NO READY: barra visual Alfa y actualización firmada 78 tras 5 originales dirigidos. Espera autorización exacta y guardia, sin tocar Finanzas ni conectar IA/Workspace todavía."
+  "next": "G1 exact7 READY, Alfa 78 visual signed update of published 77, after guard implement; publication only B7 original PASS."
 }
