@@ -1,17 +1,22 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
-  "unit_id": "S4_PRIVATE_ALPHA_G3A_CLEAN_SAVE_DIAGNOSTIC",
-  "reviewed_head": "9b9ebf926bae322d5327e698a81e50e2f3cff0e5",
-  "pre_audit_head": "9b9ebf926bae322d5327e698a81e50e2f3cff0e5",
+  "status": "READY",
+  "paths": [
+    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaChatController.kt",
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaChatSaveUiApi35Test.kt",
+    ".github/workflows/faro-v5-private-alpha-g3a-save-latency-update.yml",
+    ".github/workflows/faro-v5-private-alpha-a2-release.yml"
+  ],
+  "unit_id": "S4_PRIVATE_ALPHA_G3A_CHAT_SAVE_LATENCY_SUPPORT_UPDATE",
+  "reviewed_head": "eab861c6fdb9ba1311c8da09bf8f46670eeb2747",
+  "pre_audit_head": "eab861c6fdb9ba1311c8da09bf8f46670eeb2747",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA80_G3A_CLEAN_FIRST_SAVE_DIAGNOSTIC_EXACT2_20261231.md",
-          "blob_sha": "ec27c6703ff3b507032821d47ce4eb58a0d04286",
+          "path": "docs/v5/FARO_ALPHA81_G3A_CHAT_SAVE_LATENCY_SUPPORT_EXACT4_NO_READY_20261231.md",
+          "blob_sha": "0dda1cf6fa9034eb7f7f3a054b44eb3415b3d18d",
           "marker": "## B1"
         }
       ]
@@ -20,8 +25,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA80_G3A_CLEAN_FIRST_SAVE_DIAGNOSTIC_EXACT2_20261231.md",
-          "blob_sha": "ec27c6703ff3b507032821d47ce4eb58a0d04286",
+          "path": "docs/v5/FARO_ALPHA81_G3A_CHAT_SAVE_LATENCY_SUPPORT_EXACT4_NO_READY_20261231.md",
+          "blob_sha": "0dda1cf6fa9034eb7f7f3a054b44eb3415b3d18d",
           "marker": "## B2"
         }
       ]
@@ -30,8 +35,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA80_G3A_CLEAN_FIRST_SAVE_DIAGNOSTIC_EXACT2_20261231.md",
-          "blob_sha": "ec27c6703ff3b507032821d47ce4eb58a0d04286",
+          "path": "docs/v5/FARO_ALPHA81_G3A_CHAT_SAVE_LATENCY_SUPPORT_EXACT4_NO_READY_20261231.md",
+          "blob_sha": "0dda1cf6fa9034eb7f7f3a054b44eb3415b3d18d",
           "marker": "## B3"
         }
       ]
@@ -40,8 +45,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA80_G3A_CLEAN_FIRST_SAVE_DIAGNOSTIC_EXACT2_20261231.md",
-          "blob_sha": "ec27c6703ff3b507032821d47ce4eb58a0d04286",
+          "path": "docs/v5/FARO_ALPHA81_G3A_CHAT_SAVE_LATENCY_SUPPORT_EXACT4_NO_READY_20261231.md",
+          "blob_sha": "0dda1cf6fa9034eb7f7f3a054b44eb3415b3d18d",
           "marker": "## B4"
         }
       ]
@@ -50,14 +55,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA80_G3A_CLEAN_FIRST_SAVE_DIAGNOSTIC_EXACT2_20261231.md",
-          "blob_sha": "ec27c6703ff3b507032821d47ce4eb58a0d04286",
+          "path": "docs/v5/FARO_ALPHA81_G3A_CHAT_SAVE_LATENCY_SUPPORT_EXACT4_NO_READY_20261231.md",
+          "blob_sha": "0dda1cf6fa9034eb7f7f3a054b44eb3415b3d18d",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "PASS"
+    "B6": "PENDING",
+    "B7": "PENDING"
   },
   "last_code_review": {
     "sha": "7834b5c5ed903e63fbf0b55e2a5d405f0ce07c5b",
@@ -72,13 +77,13 @@
       }
     ]
   },
-  "authorization": "USER_EXPLICIT Sentinel_615988e565bc8191a2d3f68f647c7353 replying Sentinel_f13ce121da00819180de6faf5a2d6174: Autorizo diagnóstico exact2",
+  "authorization": "USER_EXPLICIT Sentinel_baffd24cd7d881919bc15437f9ce2022 replying Sentinel_df89a0f8083c81919514ffd8c6a4b3a7: Autorizo Alfa81 exact4 y publicación si verde",
   "unit_scoped_restrictions": [
-    "DIAGNOSTIC_ONLY",
-    "EXACT_PUBLIC_ALPHA80_APK",
-    "SYNTHETIC_NO_LIVE_PROVIDER_NO_USER_DATA",
-    "NO_APP_FINANCE_CHANGE_NO_RELEASE_NO_G3B"
+    "CHAT_SAVE_LATENCY_SUPPORT_ONLY",
+    "NO_FINANCE_ROOT_OR_AUTHORITY_CODE_CHANGE",
+    "SYNTHETIC_NO_LIVE_PROVIDER_NO_PHONE_DATA",
+    "PUBLIC_APK_ONLY_IF_GREEN"
   ],
-  "next": "Physical G15 first save failure unresolved; exact trace needed; separate performance diagnosis/repair authorization.",
-  "pre_audit_guard_run_id": 53026548330
+  "next": "Alpha81 exact4 implementation, one directed API35 candidate CI",
+  "pre_audit_guard_run_id": 53058063165
 }
