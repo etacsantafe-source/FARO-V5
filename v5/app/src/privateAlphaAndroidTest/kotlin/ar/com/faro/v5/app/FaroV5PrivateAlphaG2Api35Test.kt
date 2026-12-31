@@ -35,14 +35,27 @@ class FaroV5PrivateAlphaG2Api35Test {
         runCatching{rule.onAllNodes(m).fetchSemanticsNodes().size==1}.getOrDefault(false)
     }
     private fun click(m:SemanticsMatcher) {
-        expect(m);val node=rule.onNode(m)
+        expect(m)
+        rule.activityRule.scenario.onActivity { a -> a.window.insetsController?.hide(android.view.WindowInsets.Type.ime()) }
+        rule.waitUntil(60_000) {
+            var ok=false;rule.activityRule.scenario.onActivity { a ->
+                ok=a.hasWindowFocus() && a.window.decorView.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime())==false
+            };ok
+        }
+        val node=rule.onNode(m)
         if(!node.isDisplayed())node.performScrollTo()
-        node.performClick();rule.waitForIdle()
+        node.assertIsEnabled().performClick();rule.waitForIdle()
     }
     private fun tag(value:String)=hasTestTag(value)
-    private fun waitStatus(value:String)=rule.waitUntil(300_000) { runCatching {
-        rule.onAllNodes(tag("alpha-g2-status") and hasText(value,substring=true)).fetchSemanticsNodes().size==1
-    }.getOrDefault(false) }
+    private fun waitStatus(value:String) {
+        try { rule.waitUntil(300_000) { runCatching {
+            rule.onAllNodes(tag("alpha-g2-status") and hasText(value,substring=true)).fetchSemanticsNodes().size==1
+        }.getOrDefault(false) } } catch(failure: Throwable) {
+            val observed=runCatching { rule.onNodeWithTag("alpha-g2-status").fetchSemanticsNode()
+                .config[SemanticsProperties.Text].joinToString { it.text } }.getOrDefault("status ausente")
+            throw AssertionError("Expected status "+value+"; observed="+observed,failure)
+        }
+    }
     private fun draft():String {
         expect(tag("alpha-g1-draft"))
         return rule.onNodeWithTag("alpha-g1-draft").fetchSemanticsNode().config[SemanticsProperties.EditableText].text

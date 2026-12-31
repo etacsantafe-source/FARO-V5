@@ -28,8 +28,8 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD)
-          test "${#changed[@]}" -eq 2
-          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 2
+          test "${#changed[@]}" -eq 4
+          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 4
           args=()
           for path in "${changed[@]}"; do
             git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null
@@ -151,10 +151,11 @@ jobs:
           update_class=ar.com.faro.v5.app.FaroV5PrivateAlphaUpdateApi35Test
           finance_class=ar.com.faro.v5.app.FaroV5PrivateAlphaFinanceUpdateApi35Test
           visual_class=ar.com.faro.v5.app.FaroV5PrivateAlphaG2Api35Test
+          PHASE="${1:-unknown}"
           diagnostics() {
-            timeout 15s adb shell dumpsys activity activities > "$E/activity-state.txt" 2>&1 || true
-            timeout 15s adb shell dumpsys window > "$E/window-state.txt" 2>&1 || true
-            timeout 30s adb logcat -d > "$E/diagnostic-logcat.txt" 2>&1 || true
+            timeout 15s adb shell dumpsys activity activities > "$E/activity-$PHASE-state.txt" 2>&1 || true
+            timeout 15s adb shell dumpsys window > "$E/window-$PHASE-state.txt" 2>&1 || true
+            timeout 30s adb logcat -d > "$E/diagnostic-$PHASE-logcat.txt" 2>&1 || true
           }
           trap diagnostics ERR
           init_session() {
@@ -330,9 +331,12 @@ jobs:
               grep -F "POPULATED_79_CANONICAL_SHA256=$digest_before" "$E/populated79-finance-marker.txt"
               instrument "$finance_class#g2WorkspaceFinanceCoexistence" coexist79
               adb logcat -d -s FARO_G2:I > "$E/coexist79-marker.txt"
+              adb logcat -d -s FARO_G2_CHAT:I > "$E/coexist79-chat-phases.txt"
               grep -F COEXISTENCE_WORKSPACE_FINANCE_PENDING_GUARD_PASS "$E/coexist79-marker.txt"
               adb logcat -b crash -d > "$E/populated-crash.txt"
               test ! -s "$E/populated-crash.txt"
+              ;;
+            clean)
               # Disposable emulator only, after preserving populated originals.
               test "$ANDROID_SERIAL" = emulator-5554
               adb shell am force-stop "$APP_PACKAGE"
@@ -344,6 +348,7 @@ jobs:
               verify_device "$APP_PACKAGE" "$A/FARO-alpha-$TARGET_VERSION.apk" clean79-app.txt
               instrument "$visual_class#g2CleanLocalVoiceAndExplicitSave" clean79
               adb logcat -d -s FARO_G2:I > "$E/clean79-marker.txt"
+              adb logcat -d -s FARO_G2_CHAT:I > "$E/clean79-chat-phases.txt"
               grep -F G2_CLEAN_EXPLICIT_SAVE_LOCAL_VOICE_CONTRACT_PASS "$E/clean79-marker.txt"
               grep -F G2_ACOUSTIC_ON_DEVICE_NOT_CERTIFIED "$E/clean79-marker.txt"
               for screen in chat-dark chat-light; do
@@ -368,6 +373,7 @@ jobs:
       - name: Enable emulator KVM
         run: if [ -e /dev/kvm ]; then sudo chmod 666 /dev/kvm; fi
       - name: Start API35 Android once
+        id: boot
         run: |
           set -Eeuo pipefail
           sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
@@ -406,6 +412,9 @@ jobs:
           bash "$RUNNER_TEMP/faro-g2.sh" init
       - name: Actual published Alpha78 to signed Alpha79, Workspace, Finance coexistence and local voice
         run: bash "$RUNNER_TEMP/faro-g2.sh" populated
+      - name: Independent clean Chat and local voice (same emulator, even if coexistence fails)
+        if: ${{ !cancelled() && steps.boot.outcome == 'success' }}
+        run: bash "$RUNNER_TEMP/faro-g2.sh" clean
       - name: Seal original results
         run: bash "$RUNNER_TEMP/faro-g2.sh" finish
       - name: Retain full original evidence

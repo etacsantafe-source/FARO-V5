@@ -325,9 +325,19 @@ class FaroV5PrivateAlphaFinanceUpdateApi35Test {
     private fun g2Click(tag:String) {
         val m=hasTestTag(tag)
         rule.waitUntil(90_000){runCatching{rule.onAllNodes(m).fetchSemanticsNodes().size==1}.getOrDefault(false)}
+        // Make the target physically reachable after text input; IME can cover a
+        // partly displayed Compose button. Real click, never invoke its callback directly.
+        if(tag.startsWith("alpha-g2-")) {
+            rule.activityRule.scenario.onActivity { a -> a.window.insetsController?.hide(android.view.WindowInsets.Type.ime()) }
+            rule.waitUntil(60_000) {
+                var ok=false;rule.activityRule.scenario.onActivity { a ->
+                    ok=a.hasWindowFocus() && a.window.decorView.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime())==false
+                };ok
+            }
+        }
         val node=rule.onNode(m)
         if(!node.isDisplayed())node.performScrollTo()
-        node.performClick();rule.waitForIdle()
+        node.assertIsEnabled().performClick();rule.waitForIdle()
     }
     private fun g2Text(value:String) {
         rule.waitUntil(90_000){runCatching{rule.onAllNodes(hasTestTag("alpha-g1-draft")).fetchSemanticsNodes().size==1}.getOrDefault(false)}
@@ -335,9 +345,16 @@ class FaroV5PrivateAlphaFinanceUpdateApi35Test {
         rule.waitForIdle()
     }
     private fun g2Wait(part:String) {
-        rule.waitUntil(150_000){runCatching {
-            rule.onAllNodes(hasTestTag("alpha-g2-status") and hasText(part,substring=true)).fetchSemanticsNodes().size==1
-        }.getOrDefault(false)}
+        try {
+            rule.waitUntil(150_000){runCatching {
+                rule.onAllNodes(hasTestTag("alpha-g2-status") and hasText(part,substring=true)).fetchSemanticsNodes().size==1
+            }.getOrDefault(false)}
+        } catch(failure: Throwable) {
+            // Synthetic test only. Include observed status rather than a bare timeout.
+            val observed=runCatching { rule.onNodeWithTag("alpha-g2-status").fetchSemanticsNode()
+                .config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString { it.text } }.getOrDefault("status ausente")
+            throw AssertionError("Expected status "+part+"; observed="+observed,failure)
+        }
     }
     private fun g2SavedId():String = wsCut().workspace.conversations.single{isAlphaChatId(it.id)}.id.value
     @Test fun g2WorkspaceFinanceCoexistence() {
@@ -349,9 +366,13 @@ class FaroV5PrivateAlphaFinanceUpdateApi35Test {
         assertEquals(1,initial.workspace.conversations.size)
         g2Text("Temporal G2 no guardar")
         g2Click("alpha-g2-discard")
+        assertEquals("",rule.onNodeWithTag("alpha-g1-draft").fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
         assertEquals(initial.revision,wsCut().revision)
         rule.onNodeWithTag("alpha-g1-send").assertIsNotEnabled()
         g2Text("Consulta guardada G2")
+        assertEquals("Consulta guardada G2",rule.onNodeWithTag("alpha-g1-draft").fetchSemanticsNode()
+            .config[androidx.compose.ui.semantics.SemanticsProperties.EditableText].text)
         g2Click("alpha-g2-save");g2Wait("guardada localmente")
         val id=g2SavedId()
         assertNotEquals(ALPHA_FINANCE_WORKSPACE.value,id)

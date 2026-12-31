@@ -41,6 +41,8 @@ internal class FaroV5PrivateAlphaChatController(
     private var voiceEpoch = 0L
     private var closed = false
     private fun main() = check(Looper.myLooper() == Looper.getMainLooper())
+    // Fixed phase codes only: no draft, identity, keys, amounts or exception messages.
+    private fun trace(phase: String) { android.util.Log.i("FARO_G2_CHAT", phase) }
     private fun key(prefix: String) = IdempotencyKey(prefix + UUID.randomUUID())
     private fun live(token: Long) = check(epoch.get() == token) { "Alpha Chat revoked" }
     private fun canEdit() = !closed && foreground() && !mutable.value.busy && !mutable.value.recording
@@ -68,13 +70,20 @@ internal class FaroV5PrivateAlphaChatController(
         val owner=BetaGenesisAlphaChatRead.open(platform,gate)
         return authority(token, owner::foregroundLost, owner::foregroundEntered, owner::close) {
             owner.confirm()
+            trace("READ_WORKSPACE_START")
             val v=(owner.workspace() as? BetaGenesisReadResult.Available<WorkspaceRevisionSnapshot>)?.value
                 ?: error("Workspace no disponible")
+            trace("READ_WORKSPACE_DONE")
             val selected=target?.let {
                 check(isAlphaChatId(it) && v.workspace.activeConversationId==it)
+                // Same explicit user gesture and exact revision, but a fresh bounded grant
+                // for the second authenticated cut; never reuse an expired read grant.
+                owner.confirm()
+                trace("READ_SELECTED_START")
                 (owner.selected(it,v.revision) as? BetaGenesisReadResult.Available<BetaWorkspaceSelectedReadback>)?.value
                     ?: error("Conversación no disponible")
             }
+            trace("READ_CUT_DONE")
             Cut(v,selected)
         }
     }
@@ -91,12 +100,14 @@ internal class FaroV5PrivateAlphaChatController(
         .sortedWith(compareByDescending<ConversationWorkspaceEntry> { it.lastActivityEpochMillis }.thenBy { it.id.value })
     private fun mutate(platform: BetaGenesisAlphaFinancePlatform, token: Long, cut: Cut, intent: BetaWorkspaceIntent) {
         requireChatMutationAllowed(cut)
+        trace("MUTATION_OPEN_"+intent.javaClass.simpleName)
         check(pending.compareAndSet(null,intent))
         val owner=BetaGenesisAlphaChatWorkspace.open(platform,gate)
         val outcome=authority(token,owner::foregroundLost,owner::foregroundEntered,owner::close) {
             owner.confirm(intent)
             owner.execute(intent)
         }
+        trace("MUTATION_RESULT_"+outcome.javaClass.simpleName)
         when(outcome) {
             is BetaWorkspaceMutationResult.Committed -> pending.compareAndSet(intent,null)
             BetaWorkspaceMutationResult.Denied, BetaWorkspaceMutationResult.Rejected -> {
@@ -148,11 +159,17 @@ internal class FaroV5PrivateAlphaChatController(
     private data class Result(val list: List<ConversationWorkspaceEntry>,val readback: BetaWorkspaceSelectedReadback?=null,
         val status: String)
     private fun work(block: (Long) -> Result, replaceDraft: Boolean = false) {
-        main(); if (!canEdit()) return
+        main(); if (!canEdit()) { trace("WORK_NOT_ADMITTED");return }
         val token=epoch.get()
         mutable.value=mutable.value.copy(busy=true,status="Consultando Workspace local…")
         executor.execute {
+            trace("WORK_START")
             val answer=runCatching { live(token); block(token) }
+            answer.exceptionOrNull()?.let { failure ->
+                val frame=failure.stackTrace.firstOrNull { it.className.startsWith("ar.com.faro.v5.") }
+                trace("WORK_FAILED_"+failure.javaClass.simpleName+"@"+frame?.className+":"+frame?.lineNumber)
+            }
+            trace(if(answer.isSuccess) "WORK_COMPLETE" else "WORK_FAILED")
             activity.runOnUiThread {
                 if (!closed && token==epoch.get() && foreground()) {
                     val r=answer.getOrNull()
@@ -168,7 +185,8 @@ internal class FaroV5PrivateAlphaChatController(
                         }
                         mutable.value=mutable.value.copy(saved=r.list,busy=false,status=r.status)
                     }
-                }
+                    trace("WORK_RENDERED")
+                } else trace("WORK_RENDER_REVOKED")
             }
         }
     }
@@ -195,9 +213,9 @@ internal class FaroV5PrivateAlphaChatController(
         },true)
     }
     override fun save() {
-        main();if(!canEdit()||pending.get()!=null) return
+        main();trace("SAVE_GESTURE");if(!canEdit()||pending.get()!=null) { trace("SAVE_NOT_ADMITTED");return }
         val text=mutable.value.text;val base=persisted
-        if(text.isBlank()||!mutable.value.dirty) return
+        if(text.isBlank()||!mutable.value.dirty) { trace("SAVE_NO_EDIT");return }
         val target=base?.conversationId ?: newTarget ?: ConversationId("alpha-chat-"+UUID.randomUUID()).also{newTarget=it}
         work({token->
             val (platform,initial)=ensureRoot(token)
