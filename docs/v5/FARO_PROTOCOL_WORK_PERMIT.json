@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "ed513b7c9f5a07d621a4a485cef23ac87ad9ba30",
+    "sha": "1dd530a6528a3168d6e08f518c006e321d4e1f0c",
     "unit_id": "S4_PRIVATE_ALPHA_G1_GLOBAL_CHAT_VISUAL_UPDATE",
-    "result": "RED_FIX",
-    "scope": "ANDROID_IME_BACK_SYNC_TEST_AND_EXACT2_CI",
+    "result": "PASS",
+    "scope": "SIGNED_ALPHA77_TO_78_NATIVE_5_OF_5_GLOBAL_CHAT_VISUAL_PRESERVATION",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ALPHA_G1_IME_SYNC_RED_FIX_EXACT2_20261231.md",
-        "blob_sha": "1a460bf025d44a0d2a2ef67bb20fe83ed94e3951",
+        "path": "docs/v5/FARO_ALPHA_G1_GLOBAL_CHAT_VISUAL_SIGNED_UPDATE_B7_PASS_20261231.md",
+        "blob_sha": "5def2fe7fb055f29200ac2d2d4522d44b30c47fc",
         "marker": "## B7"
       }
     ]
@@ -80,5 +80,5 @@
     "FINANCE_29_CERTIFIED_NO_CODE_OR_DATA_CONTRACT_CHANGE",
     "SYNTHETIC_77_TO_78_SIGNED_UPDATE_PUBLIC_APK_ONLY_AFTER_B7_GUARD"
   ],
-  "next": "G1 RED_FIX exact2 implementado. Esperar CI 52880720165, guard 52880720218, verificar originales y publicar Alfa78 sólo si B7 verde."
+  "next": "G1 B7 PASS; tras guardia documental publicar exclusivamente APK 78 y manifest. G2 posterior NO READY."
 }
