@@ -1,17 +1,20 @@
 {
   "schema": 1,
-  "status": "BLOCKED",
-  "paths": [],
+  "status": "READY",
+  "paths": [
+    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaGlobalChatApi35Test.kt",
+    ".github/workflows/faro-v5-private-alpha-g1-global-chat-update-directed.yml"
+  ],
   "unit_id": "S4_PRIVATE_ALPHA_G1_GLOBAL_CHAT_VISUAL_UPDATE",
-  "reviewed_head": "fc47a726aa0abd3b9bc0e294151d6add2332d33b",
-  "pre_audit_head": "fc47a726aa0abd3b9bc0e294151d6add2332d33b",
+  "reviewed_head": "38c1140815cd88b99a2adb44118fc964150892f9",
+  "pre_audit_head": "38c1140815cd88b99a2adb44118fc964150892f9",
   "stages": {
     "B1": {
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G1_GLOBAL_CHAT_VISUAL_SIGNED_UPDATE_EXACT7_NO_READY_20261230.md",
-          "blob_sha": "ffcab0259f57d3e1e0019c1e57b49cbec5f80c6a",
+          "path": "docs/v5/FARO_ALPHA_G1_IME_SYNC_RED_FIX_EXACT2_20261231.md",
+          "blob_sha": "1a460bf025d44a0d2a2ef67bb20fe83ed94e3951",
           "marker": "## B1"
         }
       ]
@@ -20,8 +23,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G1_GLOBAL_CHAT_VISUAL_SIGNED_UPDATE_EXACT7_NO_READY_20261230.md",
-          "blob_sha": "ffcab0259f57d3e1e0019c1e57b49cbec5f80c6a",
+          "path": "docs/v5/FARO_ALPHA_G1_IME_SYNC_RED_FIX_EXACT2_20261231.md",
+          "blob_sha": "1a460bf025d44a0d2a2ef67bb20fe83ed94e3951",
           "marker": "## B2"
         }
       ]
@@ -30,8 +33,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G1_GLOBAL_CHAT_VISUAL_SIGNED_UPDATE_EXACT7_NO_READY_20261230.md",
-          "blob_sha": "ffcab0259f57d3e1e0019c1e57b49cbec5f80c6a",
+          "path": "docs/v5/FARO_ALPHA_G1_IME_SYNC_RED_FIX_EXACT2_20261231.md",
+          "blob_sha": "1a460bf025d44a0d2a2ef67bb20fe83ed94e3951",
           "marker": "## B3"
         }
       ]
@@ -40,8 +43,8 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G1_GLOBAL_CHAT_VISUAL_SIGNED_UPDATE_EXACT7_NO_READY_20261230.md",
-          "blob_sha": "ffcab0259f57d3e1e0019c1e57b49cbec5f80c6a",
+          "path": "docs/v5/FARO_ALPHA_G1_IME_SYNC_RED_FIX_EXACT2_20261231.md",
+          "blob_sha": "1a460bf025d44a0d2a2ef67bb20fe83ed94e3951",
           "marker": "## B4"
         }
       ]
@@ -50,14 +53,14 @@
       "status": "VERIFIED",
       "evidence": [
         {
-          "path": "docs/v5/FARO_ALPHA_G1_GLOBAL_CHAT_VISUAL_SIGNED_UPDATE_EXACT7_NO_READY_20261230.md",
-          "blob_sha": "ffcab0259f57d3e1e0019c1e57b49cbec5f80c6a",
+          "path": "docs/v5/FARO_ALPHA_G1_IME_SYNC_RED_FIX_EXACT2_20261231.md",
+          "blob_sha": "1a460bf025d44a0d2a2ef67bb20fe83ed94e3951",
           "marker": "## B5"
         }
       ]
     },
-    "B6": "IMPLEMENTED",
-    "B7": "RED_FIX"
+    "B6": "READY_TO_IMPLEMENT",
+    "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
     "sha": "ed513b7c9f5a07d621a4a485cef23ac87ad9ba30",
@@ -73,12 +76,12 @@
     ]
   },
   "authorization": "USER_EXPLICIT Sentinel_4dbe7fdcc18081918e06c2c1665e8437 replying Sentinel_cf07d4ff3e30819191233cf52082fdc8: Autorizo G1 exact7 y publicación si verde",
-  "pre_audit_guard_run_id": 52872099120,
+  "pre_audit_guard_run_id": 52880167746,
   "unit_scoped_restrictions": [
     "PRIVATE_ALPHA_ONLY_GLOBAL_CHAT_VISUAL",
     "NO_REAL_CHAT_OR_MIC_OR_AI_NO_OWNER_BINDING",
     "FINANCE_29_CERTIFIED_NO_CODE_OR_DATA_CONTRACT_CHANGE",
     "SYNTHETIC_77_TO_78_SIGNED_UPDATE_PUBLIC_APK_ONLY_AFTER_B7_GUARD"
   ],
-  "next": "G1 RED_FIX exact2: espera guard documental, READY separado y preflight."
+  "next": "G1 RED_FIX exact2 READY: guard, preflight, B6 y CI dirigida; publicar sólo tras B7 PASS."
 }
