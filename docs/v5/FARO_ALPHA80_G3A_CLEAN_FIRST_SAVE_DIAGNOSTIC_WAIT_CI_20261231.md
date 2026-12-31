@@ -1,0 +1,5 @@
+# Alpha80 G3A clean first completed reply save diagnostic — B6 WAIT CI
+## B6
+B1-B5 docs/v5/FARO_ALPHA80_G3A_CLEAN_FIRST_SAVE_DIAGNOSTIC_EXACT2_20261231.md D0 9b9ebf926bae322d5327e698a81e50e2f3cff0e5 guard 53026548330 SUCCESS; READY 2d8d91192cb1704e19561746eec553a5da8f60dd guard 53026789413 SUCCESS; exact2 real local FARO_PROTOCOL_PREFLIGHT_PASS. Source 7834b5c5ed903e63fbf0b55e2a5d405f0ce07c5b tree 4221873a0b5298b582d3b9f866701559488c84cf exact two new path blobs verified. YAML, Bash, embedded script parse PASS. Directed diagnostic CI 53027079867; source guard 53027079868 pending. Exact public Alpha80 pinned hash, instrumentation only, no production app code or public release change. Native compile/diagnostic not yet run.
+## B7
+PENDING. Preserve originals even red. If clean first send/save/reopen passes, physical failure still unresolved; do not claim device fixed. If red, isolate stage and stack, no blind retry or correction without new exact approval. User authorization Sentinel_615988e565bc8191a2d3f68f647c7353. No real user data/live Groq/phone changes/paid API/publication.
