@@ -28,8 +28,8 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           permit=docs/v5/FARO_PROTOCOL_WORK_PERMIT.json
           mapfile -t changed < <(git diff --name-only --no-renames HEAD^ HEAD)
-          test "${#changed[@]}" -eq 7
-          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 7
+          test "${#changed[@]}" -eq 2
+          test "$(git show HEAD^:$permit | jq '.paths|length')" -eq 2
           args=()
           for path in "${changed[@]}"; do
             git show HEAD^:$permit | jq -e --arg p "$path" '.paths | index($p)!=null' >/dev/null

@@ -119,11 +119,24 @@ class FaroV5PrivateAlphaGlobalChatApi35Test {
         assertComposer(fixture)
         click(tag("alpha-g1-expand"));expect(title("FARO"))
         expect(tag("alpha-g1-chat-unbound"));assertComposer(fixture)
-        // First Android Back may dismiss the keyboard. A second is only sent if
-        // the unit still shows Chat and the recorded return has not happened.
-        shell("input keyevent KEYCODE_BACK");rule.waitForIdle()
+        // Android IME consumes Back until the native hide animation finishes.
+        // Wait for the actual window inset, not merely Compose idle (which
+        // can return while the keyboard still owns the next Android event).
+        fun imeHidden(): Boolean {
+            var hidden = false
+            rule.activityRule.scenario.onActivity { activity ->
+                hidden = activity.window.decorView.rootWindowInsets
+                    ?.isVisible(android.view.WindowInsets.Type.ime()) == false
+            }
+            return hidden
+        }
+        shell("input keyevent KEYCODE_BACK")
+        rule.waitUntil(60_000) { imeHidden() }
+        rule.waitForIdle()
         if(count(title("FARO"))==1) {
-            shell("input keyevent KEYCODE_BACK");rule.waitForIdle()
+            foreground()
+            assertTrue("IME must be hidden before navigation Back", imeHidden())
+            shell("input keyevent KEYCODE_BACK")
         }
         expect(title("Finanzas"));waitFinance();assertComposer(fixture)
         click(tag("alpha-g1-close"));expect(tag("alpha-g1-launcher"))
