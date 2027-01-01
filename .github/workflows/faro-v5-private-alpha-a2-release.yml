@@ -91,6 +91,16 @@ jobs:
               prefix=alpha-g3
               marker=FARO_ALPHA_G3A_GROQ_FINANCE_UPDATE_NATIVE_PASS
               min_source=79 ;;
+            S4_PRIVATE_ALPHA_G3A_CHAT_SAVE_LATENCY_SUPPORT_UPDATE)
+              test "$version" = 81
+              test "$cert" = 341994c516d63020da91c168f1d46fabcd5f5af4d32e1275e854c6e6aa0e6282
+              size="$(jq -er '.size_bytes' "$req")"
+              [[ "$size" =~ ^[1-9][0-9]*$ ]]
+              workflow=.github/workflows/faro-v5-private-alpha-g3a-save-latency-update.yml
+              artifact="faro-alpha-g81-signed-candidate-$source-$attempt"
+              prefix=alpha-g81
+              marker=FARO_ALPHA81_CHAT_SAVE_LATENCY_SUPPORT_NATIVE_PASS
+              min_source=80 ;;
             *) echo "Unrecognized release proof unit"; exit 1 ;;
           esac
           git show "$closed:docs/v5/FARO_PROTOCOL_WORK_PERMIT.json" | jq -e --arg s "$source" --arg u "$unit" '.status=="BLOCKED" and .last_code_review.result=="PASS" and .last_code_review.unit_id==$u and .last_code_review.sha==$s' >/dev/null
@@ -198,6 +208,31 @@ jobs:
             grep -Fx "ar.com.faro.alpha.productbeta $HASH" "$E/donor79-after-app.txt"
             grep -Fx "ar.com.faro.alpha.productbeta $HASH" "$E/clean80-app.txt"
             test "$(stat -c %s "$E/chat-dark.png")" -gt 10000
+          fi
+          if [ "$PREFIX" = alpha-g81 ]; then
+            test "$(stat -c %s "$file")" = "$EXPECTED_SIZE"
+            E="candidate/$PREFIX-evidence"
+            for label in donor80-chat donor80-stage donor80-installed populated81-chat clean81-chat; do
+              grep -F 'OK (1 test)' "$E/$label-original.txt"
+              grep -F 'INSTRUMENTATION_STATUS_CODE: 0' "$E/$label-original.txt"
+              grep -F 'INSTRUMENTATION_CODE: -1' "$E/$label-original.txt"
+              ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_STATUS_CODE: -[12]' "$E/$label-original.txt"
+            done
+            for name in populated-crash clean-crash; do test -f "$E/$name.txt"; test ! -s "$E/$name.txt"; done
+            observed="$(sed -n 's/.*ALPHA80_DONOR_CHAT_LEDGER_SHA256=\([a-f0-9]*\).*/\1/p' "$E/donor80-chat-marker.txt")"
+            [[ "$observed" =~ ^[a-f0-9]{64}$ ]]
+            grep -F "ALPHA81_DONOR_CHAT_LEDGER_SHA256=$observed" "$E/populated81-chat-marker.txt"
+            grep -F ALPHA81_CLEAN_FIRST_SAVE_REOPEN_PASS "$E/clean81-marker.txt"
+            grep -F ALPHA81_CONTROLLED_FOCUS_LOSS_PASS "$E/clean81-marker.txt"
+            grep -F ALPHA81_INTERRUPT_RECONCILE_NO_DUPLICATE_PASS "$E/clean81-marker.txt"
+            ms="$(sed -n 's/.*ALPHA81_FIRST_SAVE_MS=\([0-9]*\).*/\1/p' "$E/clean81-marker.txt")"
+            [[ "$ms" =~ ^[0-9]+$ ]]
+            test "$ms" -le 184000
+            grep -Fx "ar.com.faro.alpha.productbeta 6e91b527abb1ea89fa7929fdaf449555c221c544bc099bb67df8b58984451e29" "$E/donor80-before-app.txt"
+            for label in donor80-after-app clean81-app clean81-after-app; do
+              grep -Fx "ar.com.faro.alpha.productbeta $HASH" "$E/$label.txt"
+            done
+            grep -F "version=81 preference=DARK" "$E/donor80-installed-callback.txt"
           fi
           sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -maxdepth 3 -type f -name sdkmanager -print -quit)"
           "$sdkmanager" --sdk_root="$ANDROID_HOME" --install "build-tools;36.0.0"

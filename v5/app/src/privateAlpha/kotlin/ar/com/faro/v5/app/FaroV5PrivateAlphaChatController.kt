@@ -46,6 +46,17 @@ internal class FaroV5PrivateAlphaChatController(
     private var recording: AndroidVoiceRecognitionIntentAdapter.OnDeviceSession? = null
     private var voiceEpoch = 0L
     private var closed = false
+    // Only Main mutates these flags. A revoked save keeps the worker slot busy
+    // until the original terminates; subsequent gestures cannot race it.
+    private var saveActive = false
+    private var saveNeedsCheck = false
+    private val savePhase = AtomicReference("ROOT")
+    private class SaveBlocked(val code: String) : IllegalStateException(code)
+    private fun phase(code: String) { savePhase.set(code); trace("SAVE_PHASE_"+code) }
+    private fun needsOriginalCheck(): Boolean = saveNeedsCheck || pending.get()!=null
+    private fun showCheckRequired() {
+        mutable.value=mutable.value.copy(status="Verificá el guardado original en Consultar chats guardados. [CHAT-SAVE-CHECK]")
+    }
     private fun main() = check(Looper.myLooper() == Looper.getMainLooper())
     // Fixed phase codes only: no draft, identity, keys, amounts or exception messages.
     private fun trace(phase: String) { android.util.Log.i("FARO_G2_CHAT", phase) }
@@ -89,7 +100,9 @@ internal class FaroV5PrivateAlphaChatController(
         epoch.incrementAndGet()
         revokeOwner.get()?.invoke()
         cancelVoice()
-        mutable.value = mutable.value.copy(busy=false, saved=emptyList(), timeline=null, proposal=null, review=null, sendAvailable=false)
+        if(saveActive) saveNeedsCheck=true
+        mutable.value = mutable.value.copy(busy=saveActive, saved=emptyList(), timeline=null, proposal=null, review=null, sendAvailable=false,
+            status=if(saveActive || saveNeedsCheck) "Guardado interrumpido. Verificá el original. [CHAT-SAVE-INT]" else mutable.value.status)
         proposal=null
     }
     override fun close() { main(); revoke(); closed = true }
@@ -124,9 +137,9 @@ internal class FaroV5PrivateAlphaChatController(
     private fun hasPendingFile(): Boolean =
         listOf("",".bak",".new").any { File(app.noBackupFilesDir, "faro-alpha-finance-pending-v1.bin"+it).exists() }
     private fun requireChatMutationAllowed(cut: Cut) {
-        check(!hasPendingFile() && cut.revision.workspace.conversations.none {
+        if(hasPendingFile() || cut.revision.workspace.conversations.any {
             it.id == ALPHA_FINANCE_WORKSPACE && it.hasPendingReview
-        }) { "Finance pending" }
+        }) throw SaveBlocked("REVIEW")
     }
     private fun context(cut: Cut) = BetaWorkspaceContext(cut.revision.revision,cut.revision.workspace.activeConversationId)
     private fun list(cut: Cut) = cut.revision.workspace.conversations.filter { isAlphaChatId(it.id) && !it.archived }
@@ -149,6 +162,34 @@ internal class FaroV5PrivateAlphaChatController(
             else -> error("Resultado no verificado")
         }
     }
+    // Every step still obtains the exact canonical mutation grant and checks
+    // the reserved Review atomically in the Workspace owner. No cached grant.
+    private fun executeMutation(platform: BetaGenesisAlphaFinancePlatform, token: Long, intent: BetaWorkspaceIntent): BetaWorkspaceReceipt {
+        live(token)
+        if(hasPendingFile()) throw SaveBlocked("REVIEW")
+        trace("MUTATION_OPEN_"+intent.javaClass.simpleName)
+        val owner=BetaGenesisAlphaChatWorkspace.open(platform,gate)
+        val outcome=authority(token,owner::foregroundLost,owner::foregroundEntered,owner::close) {
+            owner.confirm(intent)
+            live(token)
+            check(pending.compareAndSet(null,intent))
+            owner.execute(intent).also { result ->
+                if(result==BetaWorkspaceMutationResult.Denied || result==BetaWorkspaceMutationResult.Rejected)
+                    pending.compareAndSet(intent,null)
+            }
+        }
+        trace("MUTATION_RESULT_"+outcome.javaClass.simpleName)
+        return when(outcome) {
+            is BetaWorkspaceMutationResult.Committed -> {
+                check(pending.compareAndSet(intent,null))
+                outcome.receipt
+            }
+            BetaWorkspaceMutationResult.Denied, BetaWorkspaceMutationResult.Rejected -> {
+                pending.compareAndSet(intent,null); throw SaveBlocked("DENIED")
+            }
+            else -> throw SaveBlocked("UNKNOWN")
+        }
+    }
     // Reconcile exact original only; never automatically issue a new mutation.
     private fun reconcile(platform: BetaGenesisAlphaFinancePlatform, token: Long) {
         val original=pending.get() ?: return
@@ -162,7 +203,7 @@ internal class FaroV5PrivateAlphaChatController(
     }
     private fun ensureRoot(token: Long): Pair<BetaGenesisAlphaFinancePlatform,Cut> {
         live(token)
-        check(!hasPendingFile())
+        if(hasPendingFile()) throw SaveBlocked("REVIEW")
         if (!FaroV5PrivateAlphaFinanceRoot.isEnrollmentPresent(app)) FaroV5PrivateAlphaFinanceRoot.enroll(app)
         val platform=platform()
         var cut=read(platform,token)
@@ -181,22 +222,36 @@ internal class FaroV5PrivateAlphaChatController(
         check(cut.revision.workspace.conversations.any{it.id==ALPHA_FINANCE_WORKSPACE && !it.archived})
         return platform to cut
     }
-    private fun selected(platform: BetaGenesisAlphaFinancePlatform,token:Long,initial:Cut,id:ConversationId): Cut {
+    private fun selected(platform: BetaGenesisAlphaFinancePlatform,token:Long,initial:Cut,id:ConversationId, reuseExactRead:Boolean=false): Cut {
         requireChatMutationAllowed(initial)
         check(isAlphaChatId(id) && initial.revision.workspace.conversations.any{it.id==id&&!it.archived})
         if(initial.revision.workspace.activeConversationId!=id) {
             mutate(platform,token,initial,BetaWorkspaceIntent.Select(context(initial),id,key("alpha-chat-select-")))
+            return read(platform,token,id)
         }
-        return read(platform,token,id)
+        if(!reuseExactRead) return read(platform,token,id)
+        // Exact selected readback at the already authenticated workspace revision.
+        // Never reconstitute metadata; the owner denies a stale cut.
+        val owner=BetaGenesisAlphaChatRead.open(platform,gate)
+        return authority(token,owner::foregroundLost,owner::foregroundEntered,owner::close) {
+            owner.confirm()
+            trace("READ_SELECTED_START")
+            val selected=(owner.selected(id,initial.revision.revision) as? BetaGenesisReadResult.Available<BetaWorkspaceSelectedReadback>)?.value
+                ?: error("Conversación no disponible")
+            check(selected.workspaceRevision==initial.revision.revision)
+            trace("READ_CUT_DONE")
+            Cut(initial.revision,selected)
+        }
     }
     private data class Result(val list: List<ConversationWorkspaceEntry>,val readback: BetaWorkspaceSelectedReadback?=null,
         val status: String, val transcript:ConversationTimelineSnapshot?=null,val clearComposer:Boolean=false,
         val suggestion:FaroV5PrivateAlphaFinanceChatBridge.Proposal?=null,val financeState:AlphaFinanceUiState?=null,
-        val reviewOrigin:String?=null)
-    private fun work(block: (Long) -> Result, replaceDraft: Boolean = false) {
+        val reviewOrigin:String?=null, val verifiedSave:Boolean=false)
+    private fun work(block: (Long) -> Result, replaceDraft: Boolean = false, saving: Boolean = false) {
         main(); if (!canEdit()) { trace("WORK_NOT_ADMITTED");return }
         val token=epoch.get()
-        mutable.value=mutable.value.copy(busy=true,status="Consultando Workspace local…")
+        if(saving) { saveActive=true; phase("ROOT") }
+        mutable.value=mutable.value.copy(busy=true,status=if(saving) "Guardando conversación localmente…" else "Consultando Workspace local…")
         executor.execute {
             trace("WORK_START")
             val answer=runCatching { live(token); block(token) }
@@ -206,11 +261,21 @@ internal class FaroV5PrivateAlphaChatController(
             }
             trace(if(answer.isSuccess) "WORK_COMPLETE" else "WORK_FAILED")
             activity.runOnUiThread {
+                if(saving) saveActive=false
                 if (!closed && token==epoch.get() && foreground()) {
                     val r=answer.getOrNull()
                     if (r==null) {
-                        mutable.value=mutable.value.copy(busy=false,status=if(pending.get()!=null)
-                            "Resultado pendiente. Consultá chats guardados para verificar el original."
+                        if(saving) saveNeedsCheck=true
+                        val code=if(pending.get()!=null) "UNKNOWN" else
+                            (answer.exceptionOrNull() as? SaveBlocked)?.code ?: savePhase.get()
+                        val support=when(code) {
+                            "REVIEW" -> "Review pendiente en Finanzas. [CHAT-SAVE-REVIEW]"
+                            "UNKNOWN" -> "Guardado sin confirmar. Consultá chats guardados. [CHAT-SAVE-UNKNOWN]"
+                            "DENIED" -> "Guardado rechazado. Consultá chats guardados. [CHAT-SAVE-DENIED]"
+                            else -> "Guardado no confirmado. Consultá chats guardados. [CHAT-SAVE-"+code+"]"
+                        }
+                        mutable.value=mutable.value.copy(busy=false,status=if(saving || saveNeedsCheck) support
+                            else if(pending.get()!=null) "Resultado pendiente. Consultá chats guardados para verificar el original."
                         else "No disponible. Si hay un Review pendiente, resolvelo en Finanzas.")
                     } else {
                         if(replaceDraft && r.readback!=null) {
@@ -228,10 +293,17 @@ internal class FaroV5PrivateAlphaChatController(
                             mutable.value=mutable.value.copy(proposal=null,review=financeState.preview?.text,
                                 reviewState=financeState.preview?.state?.name)
                         }
+                        if(saving || r.verifiedSave) saveNeedsCheck=false
                         mutable.value=mutable.value.copy(saved=r.list,busy=false,status=r.status)
                     }
                     trace("WORK_RENDERED")
-                } else trace("WORK_RENDER_REVOKED")
+                } else {
+                    if(saving && !closed) {
+                        saveNeedsCheck=true
+                        mutable.value=mutable.value.copy(busy=false,status="Guardado interrumpido. Verificá el original. [CHAT-SAVE-INT]")
+                    }
+                    trace("WORK_RENDER_REVOKED")
+                }
             }
         }
     }
@@ -240,24 +312,27 @@ internal class FaroV5PrivateAlphaChatController(
         if(persisted==null && temp.snapshot().messages.isNotEmpty())
             mutable.value=mutable.value.copy(timeline=temp.snapshot())
         work({ token ->
-            if (!FaroV5PrivateAlphaFinanceRoot.isEnrollmentPresent(app))
-                Result(emptyList(),status="No hay conversaciones guardadas.")
-            else {
+            if (!FaroV5PrivateAlphaFinanceRoot.isEnrollmentPresent(app)) {
+                check(pending.get()==null)
+                Result(emptyList(),status="No hay conversaciones guardadas.",verifiedSave=true)
+            } else {
                 val platform=platform();reconcile(platform,token)
                 val cut=read(platform,token)
-                Result(list(cut),status=if(hasPendingFile() || cut.revision.workspace.conversations.any{it.id==ALPHA_FINANCE_WORKSPACE&&it.hasPendingReview})
-                    "Review pendiente en Finanzas. Resolvelo antes de cambiar de chat."
-                    else "Chats guardados actualizados.")
+                val blocked=hasPendingFile() || cut.revision.workspace.conversations.any{it.id==ALPHA_FINANCE_WORKSPACE&&it.hasPendingReview}
+                Result(list(cut),status=if(blocked) "Review pendiente en Finanzas. [CHAT-SAVE-REVIEW]"
+                    else "Chats guardados actualizados.",verifiedSave=!blocked)
             }
         })
     }
     override fun open(id: String) {
-        main();if(!canEdit()||mutable.value.dirty||pending.get()!=null || proposal!=null || mutable.value.review!=null ||
+        main();if(!canEdit()) return
+        if(needsOriginalCheck()) { showCheckRequired();return }
+        if(mutable.value.dirty||proposal!=null || mutable.value.review!=null ||
             (persisted==null && temp.snapshot().messages.isNotEmpty())) return
         val target=ConversationId(id); if(!isAlphaChatId(target)) return
         work({ token ->
             val platform=platform();val initial=read(platform,token)
-            var cut=selected(platform,token,initial,target)
+            var cut=selected(platform,token,initial,target,reuseExactRead=true)
             // Worker is serial: opening an interrupted original is an explicit
             // recovery gesture, never a repeat request to Groq.
             for(reply in checkNotNull(cut.selected).timeline.messages.filter { it.state==ConversationMessageState.PROCESSING }) {
@@ -294,8 +369,9 @@ internal class FaroV5PrivateAlphaChatController(
         }
     }
     override fun send() {
-        main();if(!canEdit() || pending.get()!=null || mutable.value.text.isBlank() ||
-            !mutable.value.sendAvailable || mutable.value.review!=null || proposal!=null) return
+        main();if(!canEdit()) return
+        if(needsOriginalCheck()) { showCheckRequired();return }
+        if(mutable.value.text.isBlank() || !mutable.value.sendAvailable || mutable.value.review!=null || proposal!=null) return
         val input=mutable.value.text
         val base=persisted
         val originalTemp=temp
@@ -388,67 +464,133 @@ internal class FaroV5PrivateAlphaChatController(
         })
     }
     override fun dismissProposal() { main(); if(canEdit()) {proposal=null;mutable.value=mutable.value.copy(proposal=null)} }
+    // Ephemeral cursor from the *authoritative* receipt, not a synthetic
+    // workspace snapshot. It is never reused across gestures or published as UI.
+    private data class SaveCursor(val context: BetaWorkspaceContext,
+        val draft: ConversationDraftSnapshot, val timeline: ConversationTimelineSnapshot)
+    private fun cursor(cut: Cut): SaveCursor {
+        val v=checkNotNull(cut.selected)
+        check(v.workspaceRevision==cut.revision.revision && v.timeline.revision==v.workspaceRevision)
+        check(v.draft.conversationId==v.timeline.conversationId && v.draft.authorityToken==v.timeline.authorityToken)
+        return SaveCursor(context(cut),v.draft,v.timeline)
+    }
+    private fun receiptCursor(platform: BetaGenesisAlphaFinancePlatform,token:Long,intent:BetaWorkspaceIntent,
+        prior:SaveCursor?=null):SaveCursor {
+        val receipt=executeMutation(platform,token,intent)
+        val draft=receipt.selectedDraft
+        val timeline=receipt.selectedTimeline
+        if(receipt.key==intent.key && !receipt.replayed && receipt.committedRevision==receipt.currentRevision &&
+            receipt.currentRevision==intent.context.revision+(if(receipt.changed)1L else 0L) &&
+            draft!=null && timeline!=null && draft.conversationId==intent.target && timeline.conversationId==intent.target &&
+            draft.authorityToken==timeline.authorityToken && timeline.revision==receipt.currentRevision &&
+            (prior==null || draft.authorityToken==prior.draft.authorityToken)) {
+            trace("SAVE_RECEIPT_CURSOR")
+            return SaveCursor(BetaWorkspaceContext(receipt.currentRevision,intent.target),draft,timeline)
+        }
+        // A committed receipt that is not a fresh selected cut is never guessed.
+        val actual=read(platform,token,intent.target)
+        requireChatMutationAllowed(actual)
+        val result=cursor(actual)
+        check(result.context.revision==receipt.currentRevision && receipt.key==intent.key &&
+            (prior==null || result.draft.authorityToken==prior.draft.authorityToken))
+        return result
+    }
+    private fun timelineCursor(platform:BetaGenesisAlphaFinancePlatform,token:Long,prior:SaveCursor,
+        request:ConversationTimelineWriteRequest):SaveCursor {
+        val outcome=timelineWrite(platform,token,request)
+        if(outcome !is ConversationTimelineWriteResult.Saved) throw SaveBlocked("TIMELINE")
+        val snap=outcome.snapshot
+        if(!outcome.replayed && snap.conversationId==prior.draft.conversationId &&
+            snap.authorityToken==prior.draft.authorityToken && snap.revision==prior.context.revision+1L) {
+            trace("SAVE_TIMELINE_CURSOR")
+            return SaveCursor(BetaWorkspaceContext(snap.revision,snap.conversationId),prior.draft,snap)
+        }
+        val actual=cursor(read(platform,token,prior.draft.conversationId))
+        check(actual.timeline==snap && actual.draft==prior.draft)
+        return actual
+    }
     override fun save() {
-        main();trace("SAVE_GESTURE");if(!canEdit()||pending.get()!=null || mutable.value.review!=null || proposal!=null) { trace("SAVE_NOT_ADMITTED");return }
+        main();trace("SAVE_GESTURE");if(!canEdit()) { trace("SAVE_NOT_ADMITTED");return }
+        if(needsOriginalCheck()) { showCheckRequired();return }
+        if(mutable.value.review!=null || proposal!=null) { trace("SAVE_NOT_ADMITTED");return }
         val text=mutable.value.text;val base=persisted
         val transcript=if(base==null) temp.snapshot().takeIf{it.messages.isNotEmpty()} else null
         if((text.isBlank()||!mutable.value.dirty) && transcript==null) { trace("SAVE_NO_EDIT");return }
         val target=base?.conversationId ?: newTarget ?: (transcript?.conversationId ?: ConversationId("alpha-chat-"+UUID.randomUUID())).also{newTarget=it}
         work({token->
+            phase("ROOT")
             val (platform,initial)=ensureRoot(token)
-            var cut=initial
-            requireChatMutationAllowed(cut)
-            if(cut.revision.workspace.conversations.none{it.id==target}) {
+            requireChatMutationAllowed(initial)
+            phase("SELECT")
+            var cur=if(initial.revision.workspace.conversations.none{it.id==target}) {
                 check(base==null)
-                mutate(platform,token,cut,BetaWorkspaceIntent.Create(context(cut),target,System.currentTimeMillis(),
+                receiptCursor(platform,token,BetaWorkspaceIntent.Create(context(initial),target,System.currentTimeMillis(),
                     key("alpha-chat-create-"),distinct=true))
-                cut=read(platform,token,target)
-            } else cut=selected(platform,token,cut,target)
+            } else if(initial.revision.workspace.activeConversationId!=target) {
+                receiptCursor(platform,token,BetaWorkspaceIntent.Select(context(initial),target,key("alpha-chat-select-")))
+            } else cursor(selected(platform,token,initial,target,reuseExactRead=true))
+            if(base!=null) check(cur.draft==base)
             if(transcript!=null) {
                 for(user in transcript.messages.filter { it.role==ConversationMessageRole.USER }) {
                     val reply=transcript.messages.singleOrNull { it.turnId==user.turnId && it.role==ConversationMessageRole.FARO }
                     check(reply!=null && reply.state!=ConversationMessageState.PROCESSING)
-                    if(cut.selected!!.timeline.messages.none{it.id==user.id})
-                        cut=sendCanonical(platform,token,cut,user.text,user.id,user.turnId,user.createdAtEpochMillis)
-                    val stored=cut.selected!!.timeline.messages.singleOrNull{it.id==reply.id}
-                    if(stored==null) {
-                        val tl=cut.selected!!.timeline
-                        val start=ConversationTimelineWriteRequest(target,tl.authorityToken,tl.revision,
+                    val existing=cur.timeline.messages.singleOrNull{it.id==user.id}
+                    if(existing==null) {
+                        phase("DRAFT")
+                        if(cur.draft.text!=user.text) {
+                            val req=ConversationDraftSaveRequest(target,cur.draft.authorityToken,cur.draft.revision,user.text,key("alpha-send-save-"))
+                            cur=receiptCursor(platform,token,BetaWorkspaceIntent.Save(cur.context,req),cur)
+                        }
+                        check(cur.draft.text==user.text)
+                        phase("USER")
+                        val req=ConversationDraftSendRequest(ConversationDraftSendCandidate(target,cur.draft.authorityToken,cur.draft.revision,user.text),
+                            user.id,user.turnId,user.createdAtEpochMillis,IdempotencyKey("alpha-send-"+user.turnId.value))
+                        cur=receiptCursor(platform,token,BetaWorkspaceIntent.Send(cur.context,req),cur)
+                    }
+                    check(cur.timeline.messages.single{it.id==user.id}==user)
+                    if(cur.timeline.messages.none{it.id==reply.id}) {
+                        phase("REPLY_START")
+                        val start=ConversationTimelineWriteRequest(target,cur.timeline.authorityToken,cur.timeline.revision,
                             IdempotencyKey("alpha-save-start-"+user.turnId.value),ConversationTimelineIntent.StartFaro(
                                 reply.copy(state=ConversationMessageState.PROCESSING,text="")))
-                        check(timelineWrite(platform,token,start) is ConversationTimelineWriteResult.Saved)
-                        cut=read(platform,token,target)
+                        cur=timelineCursor(platform,token,cur,start)
                     }
-                    val tl=cut.selected!!.timeline
-                    if(tl.messages.single{it.id==reply.id}.state==ConversationMessageState.PROCESSING) {
-                        val resolve=ConversationTimelineWriteRequest(target,tl.authorityToken,tl.revision,
+                    if(cur.timeline.messages.single{it.id==reply.id}.state==ConversationMessageState.PROCESSING) {
+                        phase("REPLY_END")
+                        val resolve=ConversationTimelineWriteRequest(target,cur.timeline.authorityToken,cur.timeline.revision,
                             IdempotencyKey("alpha-save-resolve-"+user.turnId.value),ConversationTimelineIntent.ResolveFaro(reply.id,user.turnId,reply.state,reply.text))
-                        check(timelineWrite(platform,token,resolve) is ConversationTimelineWriteResult.Saved)
-                        cut=read(platform,token,target)
+                        cur=timelineCursor(platform,token,cur,resolve)
                     }
-                    check(cut.selected!!.timeline.messages.single{it.id==reply.id}==reply)
+                    check(cur.timeline.messages.single{it.id==reply.id}==reply)
                 }
+                check(cur.timeline.messages==transcript.messages)
             }
-            val before=checkNotNull(cut.selected).draft
-            if(base!=null) check(before==base)
-            if(before.text!=text) {
-                val request=ConversationDraftSaveRequest(target,before.authorityToken,before.revision,text,key("alpha-chat-save-"))
-                mutate(platform,token,cut,BetaWorkspaceIntent.Save(context(cut),request))
-                cut=read(platform,token,target)
+            if(cur.draft.text!=text) {
+                phase("DRAFT")
+                val request=ConversationDraftSaveRequest(target,cur.draft.authorityToken,cur.draft.revision,text,key("alpha-chat-save-"))
+                cur=receiptCursor(platform,token,BetaWorkspaceIntent.Save(cur.context,request),cur)
             }
-            check(cut.selected?.draft?.text==text)
-            Result(list(cut),checkNotNull(cut.selected),"Conversación guardada localmente.")
-        },true)
+            phase("FINAL")
+            val final=read(platform,token,target)
+            requireChatMutationAllowed(final)
+            val verified=cursor(final)
+            check(verified==cur && verified.draft.text==text)
+            if(transcript!=null) check(verified.timeline.messages==transcript.messages)
+            trace("SAVE_FINAL_READBACK")
+            Result(list(final),checkNotNull(final.selected),"Conversación guardada localmente.")
+        },replaceDraft=true,saving=true)
     }
     override fun discard() {
-        main();if(!canEdit()||pending.get()!=null) return
+        main();if(!canEdit()) return
+        if(needsOriginalCheck()) { showCheckRequired();return }
         setText(persisted?.text ?: "")
         if(persisted==null) newTarget=null
         mutable.value=mutable.value.copy(status="Cambios sin guardar descartados.")
     }
     override fun newTemporary() {
-        main();if(!canEdit()||mutable.value.dirty||pending.get()!=null) return
-        if(mutable.value.review!=null || proposal!=null) return
+        main();if(!canEdit()) return
+        if(needsOriginalCheck()) { showCheckRequired();return }
+        if(mutable.value.dirty || mutable.value.review!=null || proposal!=null) return
         persisted=null;newTarget=null;temp=FaroV5PrivateAlphaReasoningPort.Temporary()
         mutable.value=mutable.value.copy(text="",selected=null,timeline=null,dirty=false,status="Consulta temporal · no se guarda sola.")
     }
