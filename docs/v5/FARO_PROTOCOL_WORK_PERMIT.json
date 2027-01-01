@@ -1,12 +1,7 @@
 {
   "schema": 1,
-  "status": "READY",
-  "paths": [
-    "v5/app/src/privateAlpha/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaChatController.kt",
-    "v5/app/src/privateAlphaAndroidTest/kotlin/ar/com/faro/v5/app/FaroV5PrivateAlphaChatSaveUiApi35Test.kt",
-    ".github/workflows/faro-v5-private-alpha-g3a-save-latency-update.yml",
-    ".github/workflows/faro-v5-private-alpha-a2-release.yml"
-  ],
+  "status": "BLOCKED",
+  "paths": [],
   "unit_id": "S4_PRIVATE_ALPHA_G3A_CHAT_SAVE_LATENCY_SUPPORT_UPDATE",
   "reviewed_head": "eab861c6fdb9ba1311c8da09bf8f46670eeb2747",
   "pre_audit_head": "eab861c6fdb9ba1311c8da09bf8f46670eeb2747",
@@ -61,7 +56,7 @@
         }
       ]
     },
-    "B6": "READY_TO_IMPLEMENT",
+    "B6": "IMPLEMENTED",
     "B7": "PENDING_FINAL_AUDIT"
   },
   "last_code_review": {
@@ -84,6 +79,6 @@
     "SYNTHETIC_NO_LIVE_PROVIDER_NO_PHONE_DATA",
     "PUBLIC_APK_ONLY_IF_GREEN"
   ],
-  "next": "Alpha81 exact4 implementation, one directed API35 candidate CI",
+  "next": "Alpha81 WAIT CI 53059544874 source guard 53059544654",
   "pre_audit_guard_run_id": 53058063165
 }
