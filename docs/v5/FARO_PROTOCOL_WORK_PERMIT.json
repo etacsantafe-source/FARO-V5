@@ -57,17 +57,17 @@
       ]
     },
     "B6": "IMPLEMENTED",
-    "B7": "PENDING_FINAL_AUDIT"
+    "B7": "PASS"
   },
   "last_code_review": {
-    "sha": "7834b5c5ed903e63fbf0b55e2a5d405f0ce07c5b",
-    "unit_id": "S4_PRIVATE_ALPHA_G3A_CLEAN_SAVE_DIAGNOSTIC",
+    "sha": "6296f1689d1c1d74adccf2af680e1c1787c598a4",
+    "unit_id": "S4_PRIVATE_ALPHA_G3A_CHAT_SAVE_LATENCY_SUPPORT_UPDATE",
     "result": "PASS",
-    "scope": "NATIVE_DIAGNOSTIC_CLEAN_SAVE_PASS_SCOPED",
+    "scope": "NATIVE_5_OF_5_CHAT_SAVE_SIGNED_UPDATE",
     "evidence": [
       {
-        "path": "docs/v5/FARO_ALPHA80_G3A_CLEAN_FIRST_SAVE_DIAGNOSTIC_B7_PASS_SCOPED_20261231.md",
-        "blob_sha": "b6a26f48531368f2778d6082d3daad35787112cb",
+        "path": "docs/v5/FARO_ALPHA81_G3A_CHAT_SAVE_LATENCY_SUPPORT_B7_PASS_20270101.md",
+        "blob_sha": "c477a6d88f0594141485bf1449d9e9a17839c7a3",
         "marker": "## B7"
       }
     ]
@@ -79,6 +79,6 @@
     "SYNTHETIC_NO_LIVE_PROVIDER_NO_PHONE_DATA",
     "PUBLIC_APK_ONLY_IF_GREEN"
   ],
-  "next": "Alpha81 WAIT CI 53059544874 source guard 53059544654",
+  "next": "Alpha81 B7 PASS scoped, publication after B7 guard",
   "pre_audit_guard_run_id": 53058063165
 }
