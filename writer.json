@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "status": "RELEASED",
-  "owner": null,
-  "token_hash": null,
+  "status": "HELD",
+  "owner": "dot",
+  "token_hash": "efc0a00136b985247185b1f51cdf4f76cd0500328798a010607bdcc3556153dc",
   "target_head": "71352b882772b2281d321d3ee6a38565b2ee88b8",
   "target_branch": "work/s3-night-20261102",
-  "epoch": 6068,
-  "timestamp": 1798761470
+  "epoch": 6069,
+  "timestamp": 1798761892
 }
