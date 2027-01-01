@@ -79,6 +79,6 @@
     "SYNTHETIC_NO_LIVE_PROVIDER_NO_PHONE_DATA",
     "PUBLIC_APK_ONLY_IF_GREEN"
   ],
-  "next": "Alpha81 B7 PASS scoped, publication after B7 guard",
+  "next": "Alpha81 published; physical acceptance by Diego; G3B remains unapproved",
   "pre_audit_guard_run_id": 53058063165
 }
